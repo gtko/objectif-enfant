@@ -78,6 +78,8 @@
 .p-tiles .tap .emoji .art { width: 56px; height: 56px; }
 .p-tools { display: flex; flex-wrap: wrap; gap: 10px; }
 .p-tools .btn .art { width: 24px; height: 24px; }
+.p-check { align-items: flex-start; font-weight: 700; cursor: pointer; }
+.p-check input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent-color: var(--coral, #ff6b5e); }
 .p-cap { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; }
 
 /* Historique */

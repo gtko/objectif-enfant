@@ -68,12 +68,13 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
       {modal === "code" && <PairingModal ctx={ctx} child={child} onClose={() => setModal(null)} />}
       {modal === "custom" && <CustomModal ctx={ctx} child={child} onClose={() => setModal(null)} onDone={loadEvents} />}
       {modal === "wallet" && <WalletModal ctx={ctx} child={child} onClose={() => setModal(null)} />}
+      {modal === "history" && <HistoryModal ctx={ctx} child={child} onClose={() => setModal(null)} onDone={loadEvents} />}
       {modal === "edit" && <EditModal ctx={ctx} child={child} onClose={() => setModal(null)} onRemoved={onBack} />}
     </div>
   );
 }
 
-type Tool = "code" | "custom" | "edit" | "wallet";
+type Tool = "code" | "custom" | "edit" | "history" | "wallet";
 
 function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   const week = child.week;
@@ -122,6 +123,7 @@ const TOOLS: ReadonlyArray<[Tool, string, string]> = [
   ["custom", "bh-thumb", "Autre chose…"],
   ["code", "rw-tablet", "Connecter sa tablette"],
   ["wallet", "coin", "Corriger la cagnotte"],
+  ["history", "bh-broom", "Nettoyer l'historique"],
   ["edit", "av-fox", "Modifier"],
 ];
 
@@ -211,6 +213,44 @@ function WalletModal({ ctx, child, onClose }: { ctx: ParentCtx; child: Child; on
       <button className="btn" disabled={delta === 0 || balance < 0} onClick={save}>Nouveau solde : {balance} pts</button>
     </Modal>
   );
+}
+
+interface HistoryModalProps { ctx: ParentCtx; child: Child; onClose: () => void; onDone: () => Promise<void> }
+
+/** Efface l'historique d'un enfant (les points de la période en cours restent), et sa cagnotte si le parent le demande. */
+function HistoryModal({ ctx, child, onClose, onDone }: HistoryModalProps) {
+  const [emptyWallet, setEmptyWallet] = useState(false);
+  const period = rhythmWords(ctx.data.family).now;
+  const clear = async () => {
+    try {
+      const res = await api.clearHistory(child.id, emptyWallet);
+      await Promise.all([ctx.reload(), onDone()]);
+      ctx.toast(clearedText(res.removed, emptyWallet));
+      onClose();
+    } catch (e) {
+      ctx.fail(e);
+    }
+  };
+  return (
+    <Modal title={`Nettoyer l'historique de ${child.name}`} onClose={onClose}>
+      <p className="muted" style={{ margin: 0 }}>
+        Les bilans passés, les corrections de cagnotte et les achats disparaissent de l'historique, pour toi comme sur sa tablette.
+        Les points gagnés ou perdus {period} ne bougent pas.
+      </p>
+      <label className="row p-check">
+        <input type="checkbox" checked={emptyWallet} onChange={(e) => setEmptyWallet(e.target.checked)} />
+        <span>Remettre aussi la cagnotte à zéro (elle contient {child.wallet} pts)</span>
+      </label>
+      <p className="muted small" style={{ margin: 0 }}>Cette action ne s'annule pas.</p>
+      <button className="btn tomato" onClick={() => void clear()}>{emptyWallet ? "Effacer l'historique et vider la cagnotte" : "Effacer l'historique"}</button>
+    </Modal>
+  );
+}
+
+/** Message de confirmation après un nettoyage. */
+export function clearedText(removed: number, emptyWallet: boolean): string {
+  const lines = removed === 0 ? "Historique déjà propre" : `Historique nettoyé (${removed} ligne${removed > 1 ? "s" : ""})`;
+  return emptyWallet ? `${lines}, cagnotte remise à zéro` : lines;
 }
 
 function EditModal({ ctx, child, onClose, onRemoved }: { ctx: ParentCtx; child: Child; onClose: () => void; onRemoved: () => void }) {

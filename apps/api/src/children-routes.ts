@@ -3,7 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { applyDelta } from "@objectif-enfant/core";
 import type { AppEnv } from "./env";
 import { requireParent } from "./auth-middleware";
-import { all, first, newId, run } from "./platform/db";
+import { all, first, newId, run, stmt } from "./platform/db";
 import { randomDigits } from "./platform/crypto";
 import { int, notFound, readJson, reqStr, str } from "./platform/input";
 import { childEvents, childSummary, eventView, findChild } from "./platform/views";
@@ -112,6 +112,24 @@ export const childrenRoutes = new Hono<AppEnv>()
         .bind(newId(), s.familyId, child.id, label, delta, s.parentId, c.get("now")),
     ]);
     return c.json({ child: await childSummary(c.env.DB, await mustChild(c.env.DB, s.familyId, child.id)) });
+  })
+  /**
+   * Nettoie l'historique d'un enfant : bilans passés, corrections, achats et appuis annulés disparaissent.
+   * Les points de la période en cours restent. Avec emptyWallet, la cagnotte repart aussi de zéro.
+   */
+  .post("/:id/clear-history", async (c) => {
+    const s = c.get("session");
+    const db = c.env.DB;
+    const child = await mustChild(db, s.familyId, c.req.param("id"));
+    const emptyWallet = (await readJson(c.req.raw)).emptyWallet === true;
+    const open = await first<WeekRow>(db, "SELECT * FROM weeks WHERE child_id = ? AND status = 'open'", child.id);
+    const written = await db.batch([
+      stmt(db, "DELETE FROM events WHERE child_id = ? AND (week_id IS NULL OR week_id <> ? OR undone_at IS NOT NULL)", child.id, open?.id ?? ""),
+      stmt(db, "DELETE FROM weeks WHERE child_id = ? AND status = 'settled'", child.id),
+      // Remise à zéro : écrire 0 deux fois donne toujours 0, aucun risque de double effet.
+      ...(emptyWallet ? [stmt(db, "UPDATE children SET wallet = 0 WHERE id = ?", child.id)] : []),
+    ]);
+    return c.json({ removed: written[0]?.meta.changes ?? 0, child: await childSummary(db, await mustChild(db, s.familyId, child.id)) });
   });
 
 /** Annulation d'un appui par erreur (seulement tant que la période n'est pas validée). */
