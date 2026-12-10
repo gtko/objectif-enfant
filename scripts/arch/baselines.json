@@ -1,4 +1,5 @@
 {
+  "cqrs-queries-that-write": [],
   "cross-package-relative-imports": [],
   "domain-dependencies": [
     "web: pages -> data",
