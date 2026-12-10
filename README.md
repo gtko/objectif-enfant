@@ -84,3 +84,9 @@ VITE_API_URL=https://objectif-enfant.gtux-prog.workers.dev pnpm tauri android bu
 ## Pistes pour la version commerciale
 
 Mot de passe oublié par e-mail, notifications push (« −1 pour Léo »), abonnement Stripe, limitation des tentatives de connexion, export de l'historique, mode hors ligne, traductions.
+
+## Licence
+
+Objectif Enfant est distribué sous licence [PolyForm Noncommercial 1.0.0](LICENSE.md) : vous pouvez lire, utiliser, modifier et partager le code pour un usage non commercial uniquement. Toute vente ou tout usage commercial de l'application, de son code ou de ses illustrations est interdit sans accord écrit de l'auteur, qui est seul détenteur des droits commerciaux.
+
+Required Notice: Copyright (c) 2026 gtko (https://github.com/gtko)
