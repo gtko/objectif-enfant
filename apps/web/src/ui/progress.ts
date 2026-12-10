@@ -42,8 +42,10 @@ const BADGE_WORDS: Readonly<Record<string, BadgeWords>> = {
   "xp-100": { title: () => "100 points", how: () => "Gagne 100 points en tout", art: "coin" },
   "gold-5": { title: (p) => `5 ${p}s en or`, how: (p) => `Réussis 5 ${p}s sans perdre un point`, art: "bh-thumb" },
   "heart-5": { title: () => "Grand cœur", how: () => "Reçois 5 coups de cœur", art: "bh-hands" },
+  "streak-1": { title: () => "Belle série", how: () => "Réussis une série : 5 bonnes journées sur 7", art: "bh-clock" },
   "xp-500": { title: () => "500 points", how: () => "Gagne 500 points en tout", art: "mascot-coins" },
   "gold-20": { title: (p) => `20 ${p}s en or`, how: (p) => `Réussis 20 ${p}s sans perdre un point`, art: "mascot-wave" },
+  "streak-4": { title: () => "4 belles séries", how: () => "Réussis 4 séries de la semaine", art: "rw-cake" },
   "xp-1000": { title: () => "1 000 points", how: () => "Gagne 1 000 points en tout", art: "mascot-gift" },
 };
 

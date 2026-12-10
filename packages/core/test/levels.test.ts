@@ -50,13 +50,13 @@ describe("xpGain / isPerfect", () => {
 });
 
 describe("badges", () => {
-  const state = (xp: number, perfectPeriods: number, hearts: number) =>
-    Object.fromEntries(badgesFor({ xp, perfectPeriods, hearts }).map((b) => [b.key, b.earned ? "ok" : `${b.value}/${b.goal}`]));
-  it("liste neuf badges dans l'ordre d'affichage", () => {
-    expect(BADGES.map((b) => b.key)).toEqual(["xp-1", "gold-1", "heart-1", "xp-100", "gold-5", "heart-5", "xp-500", "gold-20", "xp-1000"]);
+  const state = (xp: number, perfectPeriods: number, hearts: number, streaks = 0) =>
+    Object.fromEntries(badgesFor({ xp, perfectPeriods, hearts, streaks }).map((b) => [b.key, b.earned ? "ok" : `${b.value}/${b.goal}`]));
+  it("liste onze badges dans l'ordre d'affichage", () => {
+    expect(BADGES.map((b) => b.key)).toEqual(["xp-1", "gold-1", "heart-1", "xp-100", "gold-5", "heart-5", "streak-1", "xp-500", "gold-20", "streak-4", "xp-1000"]);
   });
   it("aucun badge au départ", () => {
-    expect(badgesFor({ xp: 0, perfectPeriods: 0, hearts: 0 }).some((b) => b.earned)).toBe(false);
+    expect(badgesFor({ xp: 0, perfectPeriods: 0, hearts: 0, streaks: 0 }).some((b) => b.earned)).toBe(false);
     expect(state(0, 0, 0)["xp-1"]).toBe("0/1");
   });
   it("débloque chaque badge pile à son objectif et montre la progression des autres", () => {
@@ -64,9 +64,11 @@ describe("badges", () => {
     expect(state(99, 4, 4)).toMatchObject({ "xp-100": "99/100", "gold-1": "ok", "gold-5": "4/5", "heart-1": "ok", "heart-5": "4/5" });
     expect(state(100, 5, 5)).toMatchObject({ "xp-100": "ok", "gold-5": "ok", "heart-5": "ok", "xp-500": "100/500", "gold-20": "5/20" });
     expect(state(1000, 20, 9)).toMatchObject({ "xp-500": "ok", "xp-1000": "ok", "gold-20": "ok" });
-    expect(badgesFor({ xp: 5000, perfectPeriods: 99, hearts: 99 }).every((b) => b.earned && b.value === b.goal)).toBe(true);
+    expect(state(0, 0, 0, 1)).toMatchObject({ "streak-1": "ok", "streak-4": "1/4" });
+    expect(state(0, 0, 0, 4)).toMatchObject({ "streak-1": "ok", "streak-4": "ok" });
+    expect(badgesFor({ xp: 5000, perfectPeriods: 99, hearts: 99, streaks: 99 }).every((b) => b.earned && b.value === b.goal)).toBe(true);
   });
   it("borne un compteur négatif à zéro", () => {
-    expect(state(-5, -1, -1)).toMatchObject({ "xp-1": "0/1", "gold-1": "0/1", "heart-1": "0/1" });
+    expect(state(-5, -1, -1, -1)).toMatchObject({ "xp-1": "0/1", "gold-1": "0/1", "heart-1": "0/1", "streak-1": "0/1" });
   });
 });

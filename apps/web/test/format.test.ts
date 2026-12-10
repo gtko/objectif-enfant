@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afford, boughtThisWeek, byTier, capitalize, comeBack, countdown, goalText, limitLabel, rewardLock, shopAdvice, TIER_WORDS, interestOn, interestWhen, plural, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount, waitText } from "../src/ui/format";
+import { afford, boughtThisWeek, byTier, capitalize, comeBack, countdown, goalText, limitLabel, rewardLock, shopAdvice, streakReady, streakText, TIER_WORDS, interestOn, interestWhen, plural, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount, waitText } from "../src/ui/format";
 import type { Family, Redemption } from "../src/data/types";
 
 const family = { centsPerPoint: 5, currency: "EUR" } as Family;
@@ -54,7 +54,7 @@ describe("formats affichés aux enfants", () => {
 });
 
 describe("intérêts sur l'épargne", () => {
-  const daily: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 10, centsPerPoint: 5, currency: "EUR", settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 20, interestPercent: 5 };
+  const daily: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 10, centsPerPoint: 5, currency: "EUR", settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 20, interestPercent: 5, streakBonus: 0 };
   const weekly: Family = { ...daily, periodPoints: 50, settleDays: [5], settleHour: 18 };
   // jeudi 10 décembre 2026, midi à Paris : le dernier versement date du dimanche 6 à 20 h
   const THURSDAY = Date.parse("2026-12-10T11:00:00Z");
@@ -162,6 +162,22 @@ describe("boutique en trois vitesses", () => {
     expect(goalText(200, 60, weekly)).toBe("encore 140 pts, environ 3 semaines");
     expect(goalText(200, 200, daily)).toBe("Ça y est, tu peux l'avoir !");
     expect(goalText(200, 260, daily)).toBe("Ça y est, tu peux l'avoir !");
+  });
+});
+
+describe("série de la semaine", () => {
+  const WHEN = "dimanche à 20 h";
+  it("n'est proposée que si les points se valident au moins 5 jours par semaine", () => {
+    expect(streakReady({ settleDays: [0, 1, 2, 3, 4, 5, 6] })).toBe(true);
+    expect(streakReady({ settleDays: [1, 2, 3, 4, 5] })).toBe(true);
+    expect(streakReady({ settleDays: [5] })).toBe(false);
+  });
+  it("encourage l'enfant selon ses journées", () => {
+    expect(streakText({ bonus: 10, days: [], alive: true }, WHEN)).toBe("Réussis 5 journées sur 7 cette semaine pour gagner 10 points bonus dimanche à 20 h.");
+    expect(streakText({ bonus: 10, days: [false], alive: true }, WHEN)).toBe("Réussis 5 journées sur 7 cette semaine pour gagner 10 points bonus dimanche à 20 h.");
+    expect(streakText({ bonus: 10, days: [true], alive: true }, WHEN)).toBe("1 bonne journée cette semaine. Garde le rythme : 10 points bonus dimanche à 20 h !");
+    expect(streakText({ bonus: 1, days: [true, false, true, true], alive: true }, WHEN)).toBe("3 bonnes journées cette semaine. Garde le rythme : 1 point bonus dimanche à 20 h !");
+    expect(streakText({ bonus: 10, days: [false, false, false, true], alive: false }, WHEN)).toBe("Série manquée cette semaine. Une nouvelle série repart dimanche à 20 h !");
   });
 });
 

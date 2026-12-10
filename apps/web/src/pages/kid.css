@@ -86,6 +86,17 @@
 .k-badge-how { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.25; }
 .k-badge.earned .k-badge-how { color: var(--gold-ink); }
 
+/* Série de la semaine : pastilles des journées et bonus à la clé */
+.k-streak { display: flex; align-items: center; gap: 12px; background: var(--mint-soft); border-radius: 22px; padding: 12px 16px; }
+.k-streak.lost { background: var(--violet-soft); }
+.k-streak > .art { flex: none; }
+.k-streak-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.k-streak p { margin: 0; font-weight: 700; font-size: 15px; line-height: 1.3; }
+.k-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.k-dots li { width: 20px; height: 20px; border-radius: 50%; }
+.k-dots li.ok { background: var(--mint); }
+.k-dots li.ko { background: var(--card); box-shadow: inset 0 0 0 3px var(--coral-soft); }
+
 /* Objectif épinglé : la tirelire en haut de l'écran */
 .k-goal {
   display: flex; align-items: center; gap: 14px; text-align: left; border: 0; cursor: pointer; color: var(--ink);
@@ -146,7 +157,7 @@
 /* Tablette paysage : semaine en haut, envies et journal côte à côte */
 @media (min-width: 900px) {
   .k-home { display: grid; grid-template-columns: 1.4fr 1fr; align-items: start; gap: 22px; }
-  .k-home > .k-week, .k-home > .k-goal { grid-column: 1 / -1; }
+  .k-home > .k-week, .k-home > .k-goal, .k-home > .k-streak { grid-column: 1 / -1; }
   .k-home .k-wishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .k-shop .k-wishes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

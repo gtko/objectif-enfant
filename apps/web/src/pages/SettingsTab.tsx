@@ -3,12 +3,12 @@ import { ALL_DAYS, isDaily, pointsPerWeek } from "@objectif-enfant/core";
 import { api } from "../data/api";
 import type { Family } from "../data/types";
 import { SectionHead } from "../ui/components";
-import { afford, DAYS, interestOn, interestWhen, money, pointsValue, rhythmWords, waitText } from "../ui/format";
+import { afford, DAYS, interestOn, interestWhen, money, pointsValue, rhythmWords, streakReady, waitText } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import { ParentsSection } from "./ParentsSection";
 import "./config.css";
 
-type Form = Pick<Family, "name" | "periodPoints" | "centsPerPoint" | "settleDays" | "settleHour" | "timezone" | "interestPercent">;
+type Form = Pick<Family, "name" | "periodPoints" | "centsPerPoint" | "settleDays" | "settleHour" | "timezone" | "interestPercent" | "streakBonus">;
 type SetForm = (patch: Partial<Form>) => void;
 
 /** Réglages proposés quand on change de rythme : 50 points le vendredi à 18 h, ou 10 points chaque soir à 20 h. */
@@ -16,6 +16,8 @@ export const WEEKLY_PRESET = { periodPoints: 50, settleDays: [5], settleHour: 18
 export const DAILY_PRESET = { periodPoints: 10, settleDays: [...ALL_DAYS], settleHour: 20 };
 /** Taux d'intérêt proposés, en pourcentage par semaine (0 = pas d'intérêts). */
 export const INTEREST_RATES = [0, 2, 5, 10];
+/** Bonus de série proposés, en points (0 = pas de bonus). */
+export const STREAK_BONUSES = [0, 5, 10, 20];
 /** Jours dans l'ordre du calendrier français, du lundi au dimanche. */
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -23,7 +25,7 @@ const sameDays = (a: number[], b: number[]) => [...a].sort().join() === [...b].s
 
 export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: string | null; onLogout: () => void }) {
   const f = ctx.data.family;
-  const [form, setFormState] = useState<Form>({ name: f.name, periodPoints: f.periodPoints, centsPerPoint: f.centsPerPoint, settleDays: f.settleDays, settleHour: f.settleHour, timezone: f.timezone, interestPercent: f.interestPercent });
+  const [form, setFormState] = useState<Form>({ name: f.name, periodPoints: f.periodPoints, centsPerPoint: f.centsPerPoint, settleDays: f.settleDays, settleHour: f.settleHour, timezone: f.timezone, interestPercent: f.interestPercent, streakBonus: f.streakBonus });
   const setForm: SetForm = (patch) => setFormState((old) => ({ ...old, ...patch }));
   const save = async () => {
     const changesRhythm = !sameDays(form.settleDays, f.settleDays);
@@ -41,6 +43,7 @@ export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: str
       <RhythmSection form={form} setForm={setForm} />
       <ValueSection preview={{ ...f, ...form }} setForm={setForm} />
       <SavingsSection preview={{ ...f, ...form }} setForm={setForm} />
+      <StreakSection preview={{ ...f, ...form }} setForm={setForm} />
       <button className="btn c-save" onClick={() => void save()}>Enregistrer</button>
       <ParentsSection ctx={ctx} meId={meId} />
       <ActionsSection ctx={ctx} onLogout={onLogout} />
@@ -144,6 +147,32 @@ function SavingsSection({ preview, setForm }: { preview: Family; setForm: SetFor
       </p>
     </section>
   );
+}
+
+/** Séries souples : un bonus de fin de semaine pour 5 bonnes journées sur 7, avec le droit à l'erreur. */
+function StreakSection({ preview, setForm }: { preview: Family; setForm: SetForm }) {
+  const bonus = preview.streakBonus;
+  const bonuses = STREAK_BONUSES.includes(bonus) ? STREAK_BONUSES : [...STREAK_BONUSES, bonus].sort((a, b) => a - b);
+  const ready = streakReady(preview);
+  return (
+    <section className="card stack c-section">
+      <SectionHead icon="mascot-cheer" title="Les séries" />
+      <label className="field">Bonus de série <span className="hint">pour récompenser la régularité, sans punir un jour raté</span>
+        <select className="input" value={bonus} disabled={!ready} onChange={(e) => setForm({ streakBonus: Number(e.target.value) })}>
+          {bonuses.map((b) => <option key={b} value={b}>{b === 0 ? "Pas de bonus" : `+${b} points par semaine réussie`}</option>)}
+        </select>
+      </label>
+      <p className="muted small">{streakHelp(preview, ready)}</p>
+    </section>
+  );
+}
+
+/** Explication de la carte « Les séries », selon le rythme et le bonus choisis. */
+export function streakHelp(f: Pick<Family, "streakBonus" | "periodPoints" | "settleDays" | "settleHour">, ready: boolean): string {
+  if (!ready) return "Les séries demandent des points validés au moins 5 jours par semaine : choisis « Chaque jour » dans le rythme pour les activer.";
+  const good = Math.ceil(f.periodPoints * 0.8);
+  if (f.streakBonus <= 0) return `Avec un bonus, 5 bonnes journées sur 7 (au moins ${good} points gardés sur ${f.periodPoints}) rapportent des points en plus : rater un jour ou deux ne remet pas tout à zéro.`;
+  return `Chaque ${interestWhen(f)}, l'enfant qui a réussi 5 journées sur 7 (au moins ${good} points gardés sur ${f.periodPoints}) reçoit ${f.streakBonus} points en plus dans sa cagnotte. Un enfant qui n'est pas là tous les jours a droit à moins d'écarts.`;
 }
 
 function ActionsSection({ ctx, onLogout }: { ctx: ParentCtx; onLogout: () => void }) {

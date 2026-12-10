@@ -17,6 +17,7 @@ export function familyView(f: FamilyRow) {
     settleDays,
     settleHour: f.settle_hour,
     interestPercent: f.interest_percent,
+    streakBonus: f.streak_bonus,
     // Anciens noms, lus par l'app Android 0.1.0 (une seule validation par semaine).
     weeklyPoints: f.weekly_points,
     settleDow: settleDays[0] ?? 5,
@@ -83,7 +84,7 @@ export async function childSummary(db: D1Database, child: ChildRow) {
     wallet: child.wallet,
     targetRewardId: child.target_reward_id,
     onDemand: child.on_demand === 1,
-    progress: { xp: child.xp, perfectPeriods: child.perfect_periods, hearts: child.hearts },
+    progress: { xp: child.xp, perfectPeriods: child.perfect_periods, hearts: child.hearts, streaks: child.streaks },
     week: week
       ? {
           id: week.id,

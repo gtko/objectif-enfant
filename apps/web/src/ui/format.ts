@@ -1,4 +1,4 @@
-import { boostedCost, daysLeft, formatMoney, interestDay, isDaily, lastSettleAt, lockedUntil, pointsPerWeek, pointsToCents, SHOP_TIERS, shopTier, tierLimits, timeToAfford, weeklyInterest, type ShopTier, type Wait } from "@objectif-enfant/core";
+import { boostedCost, daysLeft, formatMoney, interestDay, isDaily, lastSettleAt, lockedUntil, pointsPerWeek, pointsToCents, SHOP_TIERS, shopTier, streakAvailable, tierLimits, timeToAfford, weeklyInterest, type ShopTier, type Wait } from "@objectif-enfant/core";
 import type { Child, Family, PointEvent, Redemption, Reward } from "../data/types";
 
 export const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
@@ -149,4 +149,16 @@ export function shopAdvice(rewards: readonly (Priced & Pick<Reward, "active">)[]
 export function goalText(price: number, wallet: number, f: Rhythmed): string {
   if (wallet >= price) return "Ça y est, tu peux l'avoir !";
   return `encore ${price - wallet} pts, environ ${waitCount(afford(price, wallet, f))}`;
+}
+
+/** Les séries n'ont de sens que si les points se valident au moins 5 jours par semaine. */
+export const streakReady = (f: Pick<Family, "settleDays">): boolean => streakAvailable(f.settleDays);
+
+/** Ce que la tablette dit de la série de la semaine : jours réussis, bonus à la clé, ou série à retenter. */
+export function streakText(streak: { bonus: number; days: readonly boolean[]; alive: boolean }, when: string): string {
+  const good = streak.days.filter(Boolean).length;
+  const prize = `${plural(streak.bonus, "point")} bonus ${when}`;
+  if (!streak.alive) return `Série manquée cette semaine. Une nouvelle série repart ${when} !`;
+  if (good === 0) return `Réussis 5 journées sur 7 cette semaine pour gagner ${prize}.`;
+  return `${good} ${good > 1 ? "bonnes journées" : "bonne journée"} cette semaine. Garde le rythme : ${prize} !`;
 }
