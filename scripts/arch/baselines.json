@@ -11,10 +11,12 @@
   "env-outside-config": [],
   "file-size-ceilings": {},
   "floors": {
-    "unit-test-files": 7,
+    "unit-test-files": 8,
     "integration-test-files": 5,
     "e2e-steps": 4,
-    "fast-check-properties": 6
+    "fast-check-properties": 7,
+    "formal-models": 1,
+    "formal-invariants": 5
   },
   "function-complexity-ceilings": {
     "apps/api/src/children-routes.ts": 1,
