@@ -1,20 +1,24 @@
 /** Lectures composées (aucune écriture). */
-import { weekScore } from "@objectif-enfant/core";
+import { maskToDays, weekScore } from "@objectif-enfant/core";
 import { all, first } from "./db";
 import type { ChildRow, EventRow, FamilyRow, RedemptionRow, RewardRow, WeekRow } from "./rows";
 
 export const fileUrl = (key: string | null): string | null => (key ? `/api/files/${key}` : null);
 
 export function familyView(f: FamilyRow) {
+  const settleDays = maskToDays(f.settle_days);
   return {
     id: f.id,
     name: f.name,
     timezone: f.timezone,
-    weeklyPoints: f.weekly_points,
+    periodPoints: f.weekly_points,
     centsPerPoint: f.cents_per_point,
     currency: f.currency,
-    settleDow: f.settle_dow,
+    settleDays,
     settleHour: f.settle_hour,
+    // Anciens noms, lus par l'app Android 0.1.0 (une seule validation par semaine).
+    weeklyPoints: f.weekly_points,
+    settleDow: settleDays[0] ?? 5,
   };
 }
 

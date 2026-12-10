@@ -89,7 +89,7 @@ export const childrenRoutes = new Hono<AppEnv>()
     const score = await currentScore(db, week);
     const delta = applyDelta(score, kind === "penalty" ? -points : points, week.max_points);
     if (delta === 0) {
-      const message = kind === "bonus" ? `Plafond de ${week.max_points} points déjà atteint cette semaine` : "Plus aucun point à retirer cette semaine";
+      const message = kind === "bonus" ? `Plafond de ${week.max_points} points déjà atteint` : "Plus aucun point à retirer";
       throw new HTTPException(409, { message });
     }
     const id = newId();
@@ -114,15 +114,15 @@ export const childrenRoutes = new Hono<AppEnv>()
     return c.json({ child: await childSummary(c.env.DB, await mustChild(c.env.DB, s.familyId, child.id)) });
   });
 
-/** Annulation d'un appui par erreur (seulement pendant la semaine en cours). */
+/** Annulation d'un appui par erreur (seulement tant que la période n'est pas validée). */
 export const eventRoutes = new Hono<AppEnv>().use(requireParent).post("/:id/undo", async (c) => {
   const s = c.get("session");
   const db = c.env.DB;
   const event = await first<EventRow>(db, "SELECT * FROM events WHERE id = ? AND family_id = ?", c.req.param("id"), s.familyId);
   if (!event) notFound("Événement");
-  if (event.kind !== "penalty" && event.kind !== "bonus") throw new HTTPException(400, { message: "Seuls les points de la semaine s'annulent" });
+  if (event.kind !== "penalty" && event.kind !== "bonus") throw new HTTPException(400, { message: "Seuls les points en cours s'annulent" });
   const week = await first<WeekRow>(db, "SELECT * FROM weeks WHERE id = ?", event.week_id);
-  if (!week || week.status !== "open") throw new HTTPException(409, { message: "Cette semaine est déjà clôturée" });
+  if (!week || week.status !== "open") throw new HTTPException(409, { message: "Ces points sont déjà validés" });
   await run(db, "UPDATE events SET undone_at = ? WHERE id = ? AND undone_at IS NULL", c.get("now"), event.id);
   const child = await mustChild(db, s.familyId, event.child_id);
   return c.json({ child: await childSummary(db, child) });

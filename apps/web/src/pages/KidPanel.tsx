@@ -3,7 +3,7 @@ import { api } from "../data/api";
 import type { Behavior, Child, PointEvent } from "../data/types";
 import { artLabel, artValue, pastel } from "../ui/art";
 import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
-import { countdown, pointsValue } from "../ui/format";
+import { countdown, pointsValue, rhythmWords } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import { Timeline } from "./Timeline";
 
@@ -55,7 +55,7 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
           <TapSection kind="rule" title="Règle pas respectée" art="mascot-sad" items={active} disabled={busy || week?.score === 0} onTap={tap} />
           <TapSection kind="bonus" title="Bonne action" art="bh-star" items={active} disabled={busy || full} onTap={tap} />
           {week && full && (
-            <div className="pill gold p-cap"><Art value={artValue("mascot-cheer")} size={28} />Plafond de {week.max} points atteint cette semaine</div>
+            <div className="pill gold p-cap"><Art value={artValue("mascot-cheer")} size={28} />Plafond de {week.max} points atteint {rhythmWords(ctx.data.family).now}</div>
           )}
           <PanelTools onOpen={setModal} />
         </div>
@@ -77,17 +77,18 @@ type Tool = "code" | "custom" | "edit" | "wallet";
 
 function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   const week = child.week;
+  const words = rhythmWords(ctx.data.family);
   return (
     <div className="card p-kid-hero" style={{ background: pastel(child.color, 0.9) }}>
       <Avatar child={child} size={88} />
       <div className="p-kid-id" style={{ flex: 1 }}>
         <h1>{child.name}</h1>
         <Coin value={`Cagnotte : ${child.wallet} pts ≈ ${pointsValue(child.wallet, ctx.data.family)}`} />
-        {week && <span className="muted small">Bilan de la semaine dans {countdown(week.endAt)}</span>}
+        {week && <span className="muted small">Bilan de la {words.period} dans {countdown(week.endAt)}</span>}
       </div>
       {week && (
         <div className="p-ring" role="img" aria-label={`${week.score} sur ${week.max}`}>
-          <Ring value={week.score} max={week.max} size={120} color={child.color} label="cette semaine" />
+          <Ring value={week.score} max={week.max} size={120} color={child.color} label={words.now} />
         </div>
       )}
     </div>

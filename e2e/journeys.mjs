@@ -49,6 +49,7 @@ try {
   browser = await chromium.launch({ headless: true, ...(CHROME ? { executablePath: CHROME } : {}) });
   const parent = await device(browser, server.base, { width: 412, height: 915 });
   let code = '';
+  let tablet;
 
   await check('un parent crée l’espace famille', async () => {
     await parent.goto(server.base);
@@ -80,13 +81,30 @@ try {
   });
 
   await check('la tablette de l’enfant s’appaire et voit ses 49 points', async () => {
-    const tablet = await device(browser, server.base, { width: 1024, height: 768 });
+    tablet = await device(browser, server.base, { width: 1024, height: 768 });
     await tablet.goto(server.base);
     await tablet.getByText('Je suis un enfant').click();
     await tablet.getByPlaceholder('••••••').fill(code);
     await tablet.getByRole('button', { name: "C'est parti !" }).click();
     await tablet.getByRole('heading', { name: 'Léo !' }).waitFor();
     await tablet.getByLabel('49 sur 50').waitFor();
+  });
+
+  await check('la famille passe à 10 points par jour et le parent valide la journée', async () => {
+    parent.on('dialog', (dialog) => dialog.accept());
+    const nav = parent.getByRole('navigation', { name: 'Navigation principale' });
+    await parent.getByRole('button', { name: 'Fermer' }).click();
+    await nav.getByRole('button', { name: 'Réglages' }).click();
+    await parent.getByLabel('Les points se gagnent').selectOption('day');
+    await parent.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+    await parent.getByText('Réglages enregistrés, bilan fait pour 1 enfant(s)').waitFor();
+    await nav.getByRole('button', { name: 'Enfants' }).click();
+    await parent.getByRole('button', { name: 'Valider la journée' }).click();
+    await parent.getByText('Journée validée : Léo +10').waitFor();
+    await parent.getByText('Journée validée, à demain !').waitFor();
+    await tablet.reload();
+    await tablet.getByLabel('10 sur 10').waitFor();
+    await tablet.getByLabel('Ma cagnotte : 59 points').waitFor();
   });
 } finally {
   await browser?.close();

@@ -1,78 +1,148 @@
 import { useState } from "react";
-import { weeksToAfford } from "@objectif-enfant/core";
+import { ALL_DAYS, isDaily, pointsPerWeek } from "@objectif-enfant/core";
 import { api } from "../data/api";
+import type { Family } from "../data/types";
 import { SectionHead } from "../ui/components";
-import { DAYS, money, pointsValue } from "../ui/format";
+import { afford, DAYS, money, pointsValue, rhythmWords, waitText } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import { ParentsSection } from "./ParentsSection";
 import "./config.css";
 
+type Form = Pick<Family, "name" | "periodPoints" | "centsPerPoint" | "settleDays" | "settleHour" | "timezone">;
+type SetForm = (patch: Partial<Form>) => void;
+
+/** Réglages proposés quand on change de rythme : 50 points le vendredi à 18 h, ou 10 points chaque soir à 20 h. */
+export const WEEKLY_PRESET = { periodPoints: 50, settleDays: [5], settleHour: 18 };
+export const DAILY_PRESET = { periodPoints: 10, settleDays: [...ALL_DAYS], settleHour: 20 };
+/** Jours dans l'ordre du calendrier français, du lundi au dimanche. */
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+const sameDays = (a: number[], b: number[]) => [...a].sort().join() === [...b].sort().join();
+
 export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: string | null; onLogout: () => void }) {
   const f = ctx.data.family;
-  const [form, setForm] = useState({ name: f.name, weeklyPoints: f.weeklyPoints, centsPerPoint: f.centsPerPoint, settleDow: f.settleDow, settleHour: f.settleHour, timezone: f.timezone });
-  const preview = { ...f, ...form };
+  const [form, setFormState] = useState<Form>({ name: f.name, periodPoints: f.periodPoints, centsPerPoint: f.centsPerPoint, settleDays: f.settleDays, settleHour: f.settleHour, timezone: f.timezone });
+  const setForm: SetForm = (patch) => setFormState((old) => ({ ...old, ...patch }));
   const save = async () => {
+    const changesRhythm = !sameDays(form.settleDays, f.settleDays);
+    if (changesRhythm && !window.confirm("Changer de rythme fait le bilan tout de suite : les points en cours vont dans les cagnottes. Continuer ?")) return;
     try {
-      await api.updateFamily(form);
+      const r = await api.updateFamily(form);
       await ctx.reload();
-      ctx.toast("Réglages enregistrés");
+      ctx.toast(r.settled > 0 ? `Réglages enregistrés, bilan fait pour ${r.settled} enfant(s)` : "Réglages enregistrés");
     } catch (e) {
       ctx.fail(e);
     }
   };
+  return (
+    <div className="stack c-settings">
+      <RhythmSection form={form} setForm={setForm} />
+      <ValueSection preview={{ ...f, ...form }} setForm={setForm} />
+      <button className="btn c-save" onClick={() => void save()}>Enregistrer</button>
+      <ParentsSection ctx={ctx} meId={meId} />
+      <ActionsSection ctx={ctx} onLogout={onLogout} />
+    </div>
+  );
+}
+
+function RhythmSection({ form, setForm }: { form: Form; setForm: SetForm }) {
+  const words = rhythmWords(form);
+  const hours = Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h} h</option>);
+  return (
+    <section className="card stack c-section">
+      <SectionHead icon="bh-clock" title="Le rythme" />
+      <label className="field">Nom de la famille<input className="input" value={form.name} onChange={(e) => setForm({ name: e.target.value })} /></label>
+      <label className="field">Les points se gagnent
+        <select className="input" value={words.daily ? "day" : "week"} onChange={(e) => setForm(e.target.value === "day" ? DAILY_PRESET : WEEKLY_PRESET)}>
+          <option value="week">Chaque semaine</option>
+          <option value="day">Chaque jour</option>
+        </select>
+      </label>
+      <label className="field">Points donnés {words.each.toLowerCase()} <span className="hint">c'est aussi le maximum gagnable {words.per}</span>
+        <input className="input" type="number" min={1} max={1000} value={form.periodPoints} onChange={(e) => setForm({ periodPoints: Number(e.target.value) })} />
+      </label>
+      {words.daily && <DayChips days={form.settleDays} onChange={(settleDays) => setForm({ settleDays })} />}
+      <div className="row wrap">
+        {!words.daily && (
+          <label className="field" style={{ flex: 1 }}>Jour du bilan
+            <select className="input" value={form.settleDays[0]} onChange={(e) => setForm({ settleDays: [Number(e.target.value)] })}>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
+          </label>
+        )}
+        <label className="field" style={{ flex: 1 }}>{words.daily ? "Heure de la validation du soir" : "Heure"}
+          <select className="input" value={form.settleHour} onChange={(e) => setForm({ settleHour: Number(e.target.value) })}>{hours}</select>
+        </label>
+      </div>
+      <label className="field">Fuseau horaire<input className="input" value={form.timezone} onChange={(e) => setForm({ timezone: e.target.value })} /></label>
+      <p className="muted small">
+        {words.daily
+          ? `Chaque soir à ${form.settleHour} h, les points restants vont dans la cagnotte. Tu peux aussi valider la journée plus tôt depuis l'onglet Enfants.`
+          : "Le jour du bilan, les points restants de la semaine vont dans la cagnotte."}
+        {" "}Changer de rythme fait le bilan tout de suite ; les autres réglages s'appliquent à la {words.period} suivante.
+      </p>
+    </section>
+  );
+}
+
+/** Jours où la journée se valide (rythme quotidien) : au moins deux, sinon c'est le rythme hebdomadaire. */
+function DayChips({ days, onChange }: { days: number[]; onChange: (days: number[]) => void }) {
+  const toggle = (d: number) => onChange(days.includes(d) ? days.filter((x) => x !== d) : [...days, d]);
+  return (
+    <div className="field">Jours de validation
+      <div className="c-days" role="group" aria-label="Jours de validation">
+        {WEEK_ORDER.map((d) => (
+          <button key={d} type="button" className="c-day" aria-pressed={days.includes(d)} disabled={days.includes(d) && days.length <= 2} onClick={() => toggle(d)}>
+            {DAYS[d]?.slice(0, 3)}.
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ValueSection({ preview, setForm }: { preview: Family; setForm: SetForm }) {
+  const words = rhythmWords(preview);
+  const week = pointsPerWeek(preview);
+  const robux = Math.ceil(999 / preview.centsPerPoint);
+  return (
+    <section className="card stack c-section">
+      <SectionHead icon="coin" title="Valeur des points" />
+      <label className="field">Valeur d'un point en centimes <span className="hint">5 centimes conseillé : 800 Robux (9,99 €) = 200 pts</span>
+        <input className="input" type="number" min={1} max={10000} value={preview.centsPerPoint} onChange={(e) => setForm({ centsPerPoint: Number(e.target.value) })} />
+      </label>
+      <table className="bareme">
+        <tbody>
+          <tr><th>1 point</th><td>{money(preview.centsPerPoint, preview)}</td></tr>
+          {words.daily && <tr><th>Une journée parfaite ({preview.periodPoints} pts)</th><td>{pointsValue(preview.periodPoints, preview)}</td></tr>}
+          <tr><th>Une semaine parfaite ({week} pts)</th><td>{pointsValue(week, preview)}</td></tr>
+          <tr><th>Un mois parfait (≈ 4 semaines)</th><td>{pointsValue(week * 4, preview)}</td></tr>
+          <tr><th>Récompense à 9,99 €</th><td>{robux} pts · {waitText(afford(robux, 0, preview))}</td></tr>
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function ActionsSection({ ctx, onLogout }: { ctx: ParentCtx; onLogout: () => void }) {
+  const daily = isDaily(ctx.data.family.settleDays);
   const settle = async () => {
-    if (!window.confirm("Faire le bilan maintenant ? Les points de la semaine vont dans les cagnottes et une nouvelle semaine commence.")) return;
+    const question = daily
+      ? "Valider la journée maintenant ? Les points restants vont dans les cagnottes et la journée suivante commence."
+      : "Faire le bilan maintenant ? Les points de la semaine vont dans les cagnottes et une nouvelle semaine commence.";
+    if (!window.confirm(question)) return;
     try {
       const r = await api.settleNow();
       await ctx.reload();
-      ctx.toast(`Bilan fait pour ${r.settled} enfant(s)`);
+      const already = daily ? "Journée déjà validée" : "Bilan déjà fait pour cette semaine";
+      ctx.toast(r.settled > 0 ? `Bilan fait pour ${r.settled} enfant(s)` : already);
     } catch (e) {
       ctx.fail(e);
     }
   };
-  const num = (k: "weeklyPoints" | "centsPerPoint" | "settleDow" | "settleHour") => (e: { target: { value: string } }) => setForm({ ...form, [k]: Number(e.target.value) });
   return (
-    <div className="stack c-settings">
-      <section className="card stack c-section">
-        <SectionHead icon="bh-clock" title="La semaine" />
-        <label className="field">Nom de la famille<input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-        <label className="field">Points donnés chaque semaine <span className="hint">c'est aussi le maximum gagnable par semaine</span>
-          <input className="input" type="number" min={1} max={1000} value={form.weeklyPoints} onChange={num("weeklyPoints")} />
-        </label>
-        <div className="row wrap">
-          <label className="field" style={{ flex: 1 }}>Jour du bilan
-            <select className="input" value={form.settleDow} onChange={num("settleDow")}>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
-          </label>
-          <label className="field" style={{ flex: 1 }}>Heure
-            <select className="input" value={form.settleHour} onChange={num("settleHour")}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h} h</option>)}</select>
-          </label>
-        </div>
-        <label className="field">Fuseau horaire<input className="input" value={form.timezone} onChange={(e) => setForm({ ...form, timezone: e.target.value })} /></label>
-        <p className="muted small">Les nouveaux réglages s'appliquent à partir de la prochaine semaine.</p>
-      </section>
-
-      <section className="card stack c-section">
-        <SectionHead icon="coin" title="Valeur des points" />
-        <label className="field">Valeur d'un point en centimes <span className="hint">5 centimes conseillé : 800 Robux (9,99 €) = 200 pts = 4 semaines parfaites</span>
-          <input className="input" type="number" min={1} max={10000} value={form.centsPerPoint} onChange={num("centsPerPoint")} />
-        </label>
-        <table className="bareme">
-          <tbody>
-            <tr><th>1 point</th><td>{money(preview.centsPerPoint, preview)}</td></tr>
-            <tr><th>Une semaine parfaite ({preview.weeklyPoints} pts)</th><td>{pointsValue(preview.weeklyPoints, preview)}</td></tr>
-            <tr><th>Un mois parfait (≈ 4 semaines)</th><td>{pointsValue(preview.weeklyPoints * 4, preview)}</td></tr>
-            <tr><th>Récompense à 9,99 €</th><td>{Math.ceil(999 / preview.centsPerPoint)} pts · {weeksToAfford(Math.ceil(999 / preview.centsPerPoint), 0, preview.weeklyPoints)} semaines parfaites</td></tr>
-          </tbody>
-        </table>
-      </section>
-
-      <button className="btn c-save" onClick={save}>Enregistrer</button>
-      <ParentsSection ctx={ctx} meId={meId} />
-      <section className="card stack c-section">
-        <SectionHead icon="mascot-coins" title="Actions" />
-        <button className="btn sun" onClick={() => void settle()}>Faire le bilan de la semaine maintenant</button>
-        <button className="btn ghost" onClick={onLogout}>Se déconnecter</button>
-      </section>
-    </div>
+    <section className="card stack c-section">
+      <SectionHead icon="mascot-coins" title="Actions" />
+      <button className="btn sun" onClick={() => void settle()}>{daily ? "Valider la journée maintenant" : "Faire le bilan de la semaine maintenant"}</button>
+      <button className="btn ghost" onClick={onLogout}>Se déconnecter</button>
+    </section>
   );
 }

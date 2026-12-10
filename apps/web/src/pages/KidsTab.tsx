@@ -1,9 +1,10 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { api, assetUrl } from "../data/api";
+import { pointsPerWeek, validatedEarly } from "@objectif-enfant/core";
+import { api, assetUrl, type SettledChild } from "../data/api";
 import type { Child, PointEvent, Reward } from "../data/types";
 import { artValue } from "../ui/art";
-import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, EmptyState, Modal, Ring } from "../ui/components";
-import { countdown, pointsValue } from "../ui/format";
+import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyState, Modal, Ring } from "../ui/components";
+import { countdown, pointsValue, rhythmWords } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import { KidPanel } from "./KidPanel";
 
@@ -22,7 +23,7 @@ export function KidsTab({ ctx, parentName = "", onShop }: KidsTabProps) {
     return (
       <div className="card">
         <EmptyState pose="wave" title="Ajoute ton premier enfant"
-          text={`Chaque semaine il reçoit ${family.weeklyPoints} points. Chaque règle oubliée lui en retire.`}
+          text={`${rhythmWords(family).each} il reçoit ${family.periodPoints} points. Chaque règle oubliée lui en retire.`}
           action={{ label: "Ajouter un enfant", onClick: () => setAdding(true) }} />
         {modal}
       </div>
@@ -53,13 +54,19 @@ function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
   const kept = weeks.reduce((s, w) => s + w.score, 0);
   const max = weeks.reduce((s, w) => s + w.max, 0);
   const wallets = ctx.data.children.reduce((s, c) => s + c.wallet, 0);
+  const { family } = ctx.data;
+  const words = rhythmWords(family);
+  // Rythme quotidien : une fois la journée validée avant l'heure, plus rien à valider avant le lendemain.
+  const validated = words.daily && weeks.length > 0 && weeks.every((w) => validatedEarly(w.endAt, Date.now(), { timeZone: family.timezone, days: family.settleDays, hour: family.settleHour }));
+  const title = validated ? "Journée validée, à demain !" : `Bilan de la ${words.period} dans ${countdown(endAt ?? 0)}`;
   return (
     <section className="p-hero">
       <Art value={artValue("mascot-coins")} size={132} className="p-hero-mascot mascot-img" />
       <div className="p-hero-text">
         <span className="p-eyebrow">Bonjour {parentName}</span>
-        <h1>{endAt === null ? "Votre semaine commence" : `Bilan de la semaine dans ${countdown(endAt)}`}</h1>
-        <p>Pépite versera les points restants dans les cagnottes.</p>
+        <h1>{endAt === null ? `Votre ${words.period} commence` : title}</h1>
+        <p>{validated ? "Les points sont dans les cagnottes, une nouvelle journée a commencé." : "Pépite versera les points restants dans les cagnottes."}</p>
+        {words.daily && weeks.length > 0 && !validated && <ValidateDay ctx={ctx} />}
       </div>
       <div className="p-stats">
         {max > 0 && <div className="p-stat"><b>{kept} / {max}</b><span>points gardés</span></div>}
@@ -67,6 +74,33 @@ function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
       </div>
     </section>
   );
+}
+
+/** « Journée validée : Léo +8, Mia +10 ». */
+export function validatedText(results: SettledChild[], children: Pick<Child, "id" | "name">[]): string {
+  const parts = results.map((r) => `${children.find((c) => c.id === r.childId)?.name ?? "?"} +${r.earned}`);
+  return parts.length > 0 ? `Journée validée : ${parts.join(", ")}` : "Journée déjà validée";
+}
+
+/** Rythme quotidien : le parent valide la journée avec l'enfant sans attendre l'heure automatique, une fois par jour. */
+function ValidateDay({ ctx }: { ctx: ParentCtx }) {
+  const { children } = ctx.data;
+  const [busy, setBusy] = useState(false);
+  const validate = async () => {
+    if (!window.confirm("Valider la journée ? Les points restants vont dans les cagnottes et la journée suivante commence.")) return;
+    setBusy(true);
+    try {
+      const r = await api.settleNow();
+      await ctx.reload();
+      if (r.settled > 0) celebrate();
+      ctx.toast(validatedText(r.results, children));
+    } catch (e) {
+      ctx.fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <button className="btn gold p-validate" disabled={busy} onClick={() => void validate()}>Valider la journée</button>;
 }
 
 /** Dernière action non annulée d'un enfant, rechargée quand sa cagnotte ou son score bouge. */
@@ -157,6 +191,7 @@ function QuickActions({ ctx, child }: { ctx: ParentCtx; child: Child }) {
 /** Colonne de droite : aperçu de la boutique (données déjà chargées) et astuce sur la valeur d'un point. */
 function FamilyAside({ ctx, onShop }: { ctx: ParentCtx; onShop?: () => void }) {
   const { family, rewards } = ctx.data;
+  const words = rhythmWords(family);
   const top = rewards.filter((r) => r.active).sort((a, b) => a.sort - b.sort).slice(0, 3);
   return (
     <aside className="p-aside">
@@ -169,8 +204,8 @@ function FamilyAside({ ctx, onShop }: { ctx: ParentCtx; onShop?: () => void }) {
       <section className="p-tip">
         <Art value={artValue("mascot-think")} size={72} />
         <p>
-          Astuce : 1 point vaut {pointsValue(1, family)}. {family.weeklyPoints} points par semaine,
-          c'est {pointsValue(family.weeklyPoints, family)} à dépenser.
+          Astuce : 1 point vaut {pointsValue(1, family)}. {family.periodPoints} points {words.per},
+          c'est {pointsValue(family.periodPoints, family)} à dépenser{words.daily && `, soit ${pointsValue(pointsPerWeek(family), family)} par semaine`}.
         </p>
       </section>
     </aside>

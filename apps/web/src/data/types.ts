@@ -2,10 +2,10 @@ export interface Family {
   id: string;
   name: string;
   timezone: string;
-  weeklyPoints: number;
+  periodPoints: number;
   centsPerPoint: number;
   currency: string;
-  settleDow: number;
+  settleDays: number[];
   settleHour: number;
 }
 export interface Week {

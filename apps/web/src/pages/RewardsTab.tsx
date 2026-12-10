@@ -1,19 +1,17 @@
 import { useState } from "react";
-import { suggestCost, weeksToAfford } from "@objectif-enfant/core";
+import { suggestCost } from "@objectif-enfant/core";
 import { api, assetUrl } from "../data/api";
 import type { Family, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, Coin, EmptyState, IconPicker, Modal } from "../ui/components";
-import { money, plural, pointsValue } from "../ui/format";
+import { afford, money, pointsValue, rhythmWords, waitText } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import "./config.css";
 
 export const DEFAULT_REWARD_ART = artValue("rw-gift");
 
-const perfectWeeks = (cost: number, f: Family) => {
-  const n = weeksToAfford(cost, 0, f.weeklyPoints);
-  return `${plural(n, "semaine")} parfaite${n > 1 ? "s" : ""}`;
-};
+/** « 4 semaines parfaites » ou « 5 jours parfaits » pour gagner `cost` points en partant de zéro. */
+const perfectWeeks = (cost: number, f: Family) => waitText(afford(cost, 0, f));
 
 /** « 9,99 » ou « 9.99 » → centimes ; vide → null ; illisible → NaN. */
 export function eurosToCents(euros: string): number | null {
@@ -31,7 +29,7 @@ export function RewardsTab({ ctx }: { ctx: ParentCtx }) {
         <div className="c-head-text">
           <h2>La boutique</h2>
           <div className="muted small">
-            1 point = {money(family.centsPerPoint, family)} · une semaine parfaite = {family.weeklyPoints} pts ≈ {pointsValue(family.weeklyPoints, family)}
+            1 point = {money(family.centsPerPoint, family)} · une {rhythmWords(family).period} parfaite = {family.periodPoints} pts ≈ {pointsValue(family.periodPoints, family)}
           </div>
         </div>
         <button className="btn" onClick={create}>Nouvelle récompense</button>

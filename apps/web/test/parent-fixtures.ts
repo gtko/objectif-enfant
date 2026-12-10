@@ -4,8 +4,11 @@ import type { Behavior, Child, Family, PointEvent, Reward } from "../src/data/ty
 import type { ParentCtx, ParentData } from "../src/pages/ParentApp";
 
 export const family: Family = {
-  id: "f1", name: "Famille Martin", timezone: "Europe/Paris", weeklyPoints: 50, centsPerPoint: 5, currency: "EUR", settleDow: 5, settleHour: 18,
+  id: "f1", name: "Famille Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18,
 };
+
+/** La même famille passée à 10 points par jour, validés chaque soir à 20 h. */
+export const dailyFamily: Family = { ...family, periodPoints: 10, settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 20 };
 
 export const child = (over: Partial<Child> = {}): Child => ({
   id: "c1", name: "Léo", emoji: "i:av-dino", color: "#22C79A", avatarUrl: null, wallet: 160, targetRewardId: null,
@@ -49,6 +52,6 @@ export function apiMock() {
   return {
     family: vi.fn(), children: vi.fn(), behaviors: vi.fn(), rewards: vi.fn(), redemptions: vi.fn(),
     child: vi.fn(), tap: vi.fn(), undo: vi.fn(), addChild: vi.fn(), pairingCode: vi.fn(), adjust: vi.fn(),
-    updateChild: vi.fn(), removeChild: vi.fn(), upload: vi.fn(),
+    updateChild: vi.fn(), removeChild: vi.fn(), upload: vi.fn(), settleNow: vi.fn(),
   };
 }

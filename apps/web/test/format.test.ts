@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdown, plural, pointsValue, relativeTime } from "../src/ui/format";
+import { afford, capitalize, countdown, plural, pointsValue, relativeTime, rhythmWords, waitCount, waitText } from "../src/ui/format";
 import type { Family } from "../src/data/types";
 
 const family = { centsPerPoint: 5, currency: "EUR" } as Family;
@@ -26,5 +26,24 @@ describe("formats affichés aux enfants", () => {
     expect(countdown(NOW + 3_600_000 + 5 * 60_000, NOW)).toBe("1 heure et 5 min");
     expect(countdown(NOW + 7 * 60_000, NOW)).toBe("7 min");
     expect(countdown(NOW - 1, NOW)).toBe("0 min");
+  });
+
+  it("parle de semaine avec un seul jour de bilan, de journée avec plusieurs", () => {
+    expect(rhythmWords({ settleDays: [5] })).toMatchObject({ daily: false, period: "semaine", now: "cette semaine", each: "Chaque semaine", per: "par semaine", last: "La semaine dernière" });
+    expect(rhythmWords({ settleDays: [0, 1, 2, 3, 4, 5, 6] })).toMatchObject({ daily: true, period: "journée", now: "aujourd'hui", each: "Chaque jour", per: "par jour", last: "La dernière fois" });
+    expect(capitalize("aujourd'hui")).toBe("Aujourd'hui");
+    expect(capitalize("")).toBe("");
+  });
+
+  it("annonce l'attente avant une récompense en jours ou en semaines", () => {
+    const daily = { periodPoints: 10, settleDays: [0, 1, 2, 3, 4, 5, 6] };
+    const weekly = { periodPoints: 50, settleDays: [5] };
+    expect(waitText(afford(200, 0, weekly))).toBe("4 semaines parfaites");
+    expect(waitText(afford(50, 0, weekly))).toBe("1 semaine parfaite");
+    expect(waitText(afford(200, 0, daily))).toBe("3 semaines parfaites");
+    expect(waitText(afford(40, 0, daily))).toBe("4 jours parfaits");
+    expect(waitText(afford(40, 30, daily))).toBe("1 jour parfait");
+    expect(waitCount(afford(200, 160, daily))).toBe("4 jours");
+    expect(waitCount(afford(200, 0, weekly))).toBe("4 semaines");
   });
 });

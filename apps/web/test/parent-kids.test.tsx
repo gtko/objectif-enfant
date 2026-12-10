@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/data/api";
-import { KidsTab } from "../src/pages/KidsTab";
+import { nextSettleAt } from "@objectif-enfant/core";
+import { KidsTab, validatedText } from "../src/pages/KidsTab";
 import { ART_SRC } from "../src/ui/art";
-import { child, event, makeCtx } from "./parent-fixtures";
+import { child, event, makeCtx, dailyFamily } from "./parent-fixtures";
 
 vi.mock("../src/data/api", async () => {
   const { apiMock } = await import("./parent-fixtures");
@@ -11,6 +12,7 @@ vi.mock("../src/data/api", async () => {
 });
 
 const m = vi.mocked(api);
+vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 beforeEach(() => {
   vi.clearAllMocks();
   m.child.mockResolvedValue({ child: child(), events: [event({ id: "e0", undone: true, label: "Annulé" }), event()] });
@@ -152,5 +154,60 @@ describe("<KidsTab> tableau de bord", () => {
     fireEvent.click(screen.getByRole("button", { name: /Tous les enfants/ }));
     fireEvent.keyDown(card(), { key: "Enter" });
     expect(await screen.findByRole("heading", { name: /Règle pas respectée/ })).toBeTruthy();
+  });
+});
+
+describe("<KidsTab> au rythme d'un jour", () => {
+  /** Fin de la journée en cours : ce soir à 20 h (ou demain si 20 h est passé). */
+  const tonight = () => nextSettleAt(Date.now(), dailyFamily.timezone, dailyFamily.settleDays, dailyFamily.settleHour);
+  const today = (endAt: number) => ({ id: "w1", startAt: 0, endAt, max: 10, score: 8 });
+  const daily = (kid = child({ week: today(tonight()) })) => makeCtx({ family: dailyFamily, children: [kid] });
+
+  it("propose de valider la journée et annonce les points versés", async () => {
+    const ctx = daily();
+    m.settleNow.mockResolvedValueOnce({ settled: 1, results: [{ childId: "c1", earned: 8, max: 10 }] }).mockRejectedValueOnce(new Error("non"));
+    render(<KidsTab ctx={ctx} parentName="Grégoire" />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Bilan de la journée dans /);
+    expect(screen.getByText(/10 points par jour/).textContent).toMatch(/soit 3,50\s€ par semaine/);
+    const button = screen.getByRole("button", { name: "Valider la journée" });
+    window.confirm = vi.fn(() => false);
+    fireEvent.click(button);
+    expect(m.settleNow).not.toHaveBeenCalled();
+    window.confirm = vi.fn(() => true);
+    fireEvent.click(button);
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Journée validée : Léo +8"));
+    expect(ctx.reload).toHaveBeenCalled();
+    fireEvent.click(button);
+    await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+  });
+
+  it("une fois validée, la journée ne se valide plus avant le lendemain", () => {
+    render(<KidsTab ctx={daily(child({ week: today(tonight() + 86_400_000) }))} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Journée validée, à demain !");
+    expect(screen.getByText(/une nouvelle journée a commencé/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Valider la journée" })).toBeNull();
+  });
+
+  it("sans journée ouverte, rien à valider ; à la semaine, pas de bouton", () => {
+    render(<KidsTab ctx={daily(child({ week: null }))} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Votre journée commence");
+    expect(screen.queryByRole("button", { name: "Valider la journée" })).toBeNull();
+    cleanup();
+    render(<KidsTab ctx={makeCtx()} />);
+    expect(screen.queryByRole("button", { name: "Valider la journée" })).toBeNull();
+    expect(screen.getByText(/50 points par semaine/).textContent).not.toMatch(/soit/);
+  });
+
+  it("résume la validation enfant par enfant", () => {
+    const kids = [{ id: "c1", name: "Léo" }, { id: "c2", name: "Mia" }];
+    expect(validatedText([{ childId: "c1", earned: 8, max: 10 }, { childId: "c2", earned: 10, max: 10 }], kids)).toBe("Journée validée : Léo +8, Mia +10");
+    expect(validatedText([{ childId: "zz", earned: 3, max: 10 }], kids)).toBe("Journée validée : ? +3");
+    expect(validatedText([], kids)).toBe("Journée déjà validée");
+  });
+
+  it("accueille le premier enfant avec les points du jour", () => {
+    render(<KidsTab ctx={makeCtx({ family: dailyFamily, children: [] })} />);
+    expect(screen.getByText(/Chaque jour il reçoit 10 points/)).toBeTruthy();
   });
 });

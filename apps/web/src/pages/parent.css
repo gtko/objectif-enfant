@@ -107,3 +107,6 @@
 }
 
 .p-add .art { width: 48px; height: 48px; }
+
+/* Validation de la journée (rythme quotidien) */
+.p-validate { margin-top: 12px; align-self: flex-start; }

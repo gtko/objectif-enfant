@@ -3,10 +3,12 @@ export interface FamilyRow {
   id: string;
   name: string;
   timezone: string;
+  /** Points donnés à chaque période (semaine ou journée) : c'est aussi son plafond. */
   weekly_points: number;
   cents_per_point: number;
   currency: string;
-  settle_dow: number;
+  /** Masque de bits des jours de validation (bit n = jour n, 0 = dimanche). */
+  settle_days: number;
   settle_hour: number;
 }
 export interface ChildRow {

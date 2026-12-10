@@ -3,6 +3,7 @@ import { api } from "../data/api";
 import type { Behavior } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
 import { Art, EmptyState, IconPicker, Modal } from "../ui/components";
+import { rhythmWords } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import "./config.css";
 
@@ -17,12 +18,13 @@ const SECTIONS: Record<Behavior["kind"], { icon: string; title: string; add: str
 export function RulesTab({ ctx }: { ctx: ParentCtx }) {
   const [editing, setEditing] = useState<Partial<Behavior> | null>(null);
   const { behaviors } = ctx.data;
+  const words = rhythmWords(ctx.data.family);
   const create = (kind: Behavior["kind"]) => setEditing({ kind, emoji: DEFAULT_BEHAVIOR_ART[kind], points: 1, title: "" });
   return (
     <div className="stack">
-      <BehaviorSection kind="rule" hint="Un appui = des points en moins pour la semaine"
+      <BehaviorSection kind="rule" hint={`Un appui = des points en moins pour la ${words.period}`}
         items={behaviors.filter((b) => b.kind === "rule")} onAdd={create} onEdit={setEditing} />
-      <BehaviorSection kind="bonus" hint={`Rendent des points, sans dépasser ${ctx.data.family.weeklyPoints} par semaine`}
+      <BehaviorSection kind="bonus" hint={`Rendent des points, sans dépasser ${ctx.data.family.periodPoints} ${words.per}`}
         items={behaviors.filter((b) => b.kind === "bonus")} onAdd={create} onEdit={setEditing} />
       {editing && <BehaviorModal ctx={ctx} value={editing} onClose={() => setEditing(null)} />}
     </div>
