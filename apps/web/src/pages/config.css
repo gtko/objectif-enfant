@@ -1,0 +1,49 @@
+/* Onglets de configuration parent (règles, boutique, achats, réglages). Préfixe .c- */
+.c-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.c-head-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.c-banner { padding: 18px 22px; }
+.c-section .empty-state { padding: 12px 8px 4px; }
+.c-section .empty-state .art { width: 104px; height: 104px; }
+
+/* Listes illustrées (règles, achats) */
+.c-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.c-item {
+  display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; border-radius: 18px;
+  background: #FFFBF4; border: 1px solid var(--line);
+}
+.c-item.off { opacity: .55; }
+.c-item-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 800; }
+.c-preview { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 20px; background: var(--violet-soft); flex-wrap: wrap; }
+
+/* Boutique : tuiles illustrées, 2 colonnes sur téléphone */
+.c-rewards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.c-reward {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  border: 0; cursor: pointer; color: var(--ink); padding: 16px 12px; transition: transform .15s, box-shadow .15s;
+}
+.c-reward:hover { box-shadow: 0 2px 0 var(--line), 0 22px 44px -22px rgba(30, 20, 70, 0.32); }
+.c-reward:active { transform: scale(.98); }
+.c-reward.off { opacity: .6; }
+.c-reward-title { font-family: var(--font-title); font-size: 18px; font-weight: 600; line-height: 1.15; }
+.c-price { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.c-euros { font-weight: 800; color: var(--muted); font-size: 14px; }
+.c-flag { position: absolute; top: 10px; right: 10px; }
+.c-photo { object-fit: cover; border-radius: 18px; }
+.c-suggest { padding: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Achats */
+.c-purchase { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 16px 18px; }
+.c-purchase-body { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.c-purchase-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; }
+.c-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Réglages */
+.c-save { align-self: flex-start; min-width: 200px; }
+
+@media (min-width: 700px) {
+  .c-rewards { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .c-settings { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 20px; }
+  .c-settings > .c-save { grid-column: 1 / -1; }
+}

@@ -1,47 +1,72 @@
 import { useCallback, useEffect, useState } from "react";
 import { canBuy, weeksToAfford } from "@objectif-enfant/core";
 import { api, ApiError, assetUrl } from "../data/api";
-import type { KidHome, Reward } from "../data/types";
-import { Avatar, Bar, celebrate, Modal, Ring, Toast, useToast } from "../ui/components";
-import { countdown, plural, pointsValue } from "../ui/format";
-import { Timeline } from "./Timeline";
+import type { Child, Family, KidHome, PointEvent, Reward } from "../data/types";
+import { artLabel, artValue } from "../ui/art";
+import { Art, Avatar, Bar, celebrate, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
+import { countdown, plural, pointsValue, relativeTime } from "../ui/format";
+import "./kid.css";
 
 const SEEN_KEY = "oe.kid.seenWallet";
+type KidTab = "home" | "shop" | "history";
+const TABS: ReadonlyArray<readonly [KidTab, string, string]> = [
+  ["home", "nav-home", "Moi"],
+  ["shop", "nav-shop", "Boutique"],
+  ["history", "nav-history", "Histoire"],
+];
+/** Nombre d'envies montrées sur l'écran « Moi » (la boutique les montre toutes). */
+const HOME_WISHES = 4;
 
-export function KidApp({ onLogout }: { onLogout: () => void }) {
+/** Message de Pépite selon la part de la semaine encore en poche. */
+export function weekMood(score: number, max: number): { pose: MascotPose; text: string } {
+  const ratio = max > 0 ? score / max : 0;
+  if (ratio >= 0.8) return { pose: "cheer", text: "Super semaine, continue !" };
+  if (ratio >= 0.5) return { pose: "wave", text: "Pas mal ! Encore un effort et ce sera une belle semaine." };
+  return { pose: "sad", text: "Semaine difficile… Tu peux encore te rattraper !" };
+}
+
+/** Envies dans l'ordre : l'objectif d'abord, puis les autres. */
+export function sortWishes(rewards: Reward[], targetId: string | null): Reward[] {
+  return [...rewards].sort((a, b) => Number(b.id === targetId) - Number(a.id === targetId));
+}
+
+function useKidHome(show: (text: string) => void) {
   const [home, setHome] = useState<KidHome | null>(null);
-  const [buying, setBuying] = useState<Reward | null>(null);
-  const [tab, setTab] = useState<"home" | "shop" | "history">("home");
-  const toast = useToast();
-
   const load = useCallback(async () => {
     const data = await api.kid();
     setHome(data);
     const seen = Number(localStorage.getItem(SEEN_KEY) ?? data.child.wallet);
     if (data.child.wallet > seen) {
       celebrate();
-      toast.show(`🏆 +${data.child.wallet - seen} points dans ta cagnotte !`);
+      show(`+${data.child.wallet - seen} points dans ta cagnotte !`);
     }
     localStorage.setItem(SEEN_KEY, String(data.child.wallet));
-  }, [toast.show]);
-
+  }, [show]);
   useEffect(() => {
     void load().catch(() => undefined);
     const t = setInterval(() => void load().catch(() => undefined), 20_000);
     return () => clearInterval(t);
   }, [load]);
+  return { home, load };
+}
 
-  if (!home) return <div className="page hero"><img className="logo" src="/icon.svg" alt="Chargement" /></div>;
+export function KidApp({ onLogout }: { onLogout: () => void }) {
+  const toast = useToast();
+  const { home, load } = useKidHome(toast.show);
+  const [buying, setBuying] = useState<Reward | null>(null);
+  const [tab, setTab] = useState<KidTab>("home");
+
+  if (!home) {
+    return <div className="page k-loading" role="status" aria-label="Chargement"><Mascot pose="sleep" size={140} /></div>;
+  }
   const { child, family, rewards, events } = home;
-  const week = child.week;
-  const target = rewards.find((r) => r.id === child.targetRewardId) ?? null;
 
   const buy = async (r: Reward) => {
     try {
       await api.buy(r.id);
       localStorage.setItem(SEEN_KEY, String(child.wallet - r.costPoints));
       celebrate();
-      toast.show(`${r.emoji} Acheté ! Papa ou maman va te le donner.`);
+      toast.show(`${r.title || artLabel(r.emoji)} : c'est acheté ! Papa ou maman va te le donner.`);
       setBuying(null);
       await load();
     } catch (e) {
@@ -56,115 +81,183 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
 
   return (
     <>
-      <div className="page stack">
-        <div className="kid-hero stack" style={{ background: `linear-gradient(135deg, ${child.color}, #7c5cff)` }}>
-          <div className="row">
-            <Avatar child={child} size={72} />
-            <div>
-              <div style={{ opacity: 0.85 }}>Salut</div>
-              <h1>{child.name} !</h1>
-            </div>
-          </div>
-          <div className="row wrap" style={{ gap: 18, zIndex: 1 }}>
-            {week && (
-              <div className="card" style={{ padding: 14 }}>
-                <Ring value={week.score} max={week.max} size={130} color={child.color} label="cette semaine" />
-              </div>
-            )}
-            <div className="stack" style={{ gap: 6, flex: 1, minWidth: 200 }}>
-              <div style={{ opacity: 0.9 }}>Ma cagnotte</div>
-              <div className="big-number">🪙 {child.wallet}</div>
-              <div style={{ opacity: 0.9 }}>≈ {pointsValue(child.wallet, family)} en vrai</div>
-              {week && <div className="pill" style={{ alignSelf: "flex-start" }}>🏆 Bilan dans {countdown(week.endAt)}</div>}
-            </div>
-          </div>
-          {week && <Stars score={week.score} max={week.max} />}
-        </div>
-
-        {tab === "home" && (
-          <>
-            {target ? (
-              <div className="card stack">
-                <div className="row spread"><h2>Mon objectif {target.emoji}</h2><span className="coin">{target.costPoints} pts</span></div>
-                <div>{target.title}</div>
-                <Bar value={child.wallet} max={target.costPoints} />
-                <div className="muted">
-                  {canBuy(child.wallet, target.costPoints)
-                    ? "Tu peux l'acheter ! 🎉"
-                    : `Encore ${target.costPoints - child.wallet} points, soit environ ${plural(weeksToAfford(target.costPoints, child.wallet, family.weeklyPoints), "semaine")} parfaite${weeksToAfford(target.costPoints, child.wallet, family.weeklyPoints) > 1 ? "s" : ""}.`}
-                </div>
-              </div>
-            ) : (
-              <div className="card clickable" onClick={() => setTab("shop")}>🎯 Choisis un objectif dans la boutique pour suivre ta progression !</div>
-            )}
-            <div className="card stack">
-              <h2>Ma semaine</h2>
-              <Timeline events={events.filter((e) => e.weekId === week?.id && !e.undone)} openWeekId={null} />
-            </div>
-            {child.lastWeek && <div className="card">La semaine dernière, tu as gagné <b>{child.lastWeek.points}</b> points sur {child.lastWeek.max} 👏</div>}
-          </>
-        )}
-
-        {tab === "shop" && (
-          <div className="grid tight">
-            {rewards.map((r) => {
-              const ok = canBuy(child.wallet, r.costPoints);
-              return (
-                <div key={r.id} className={`card clickable shop-item ${ok ? "" : "locked"}`} onClick={() => setBuying(r)}>
-                  {child.targetRewardId === r.id && <span className="target-flag">🎯</span>}
-                  {r.imageUrl ? <img src={assetUrl(r.imageUrl) ?? ""} alt="" /> : <span className="emoji">{r.emoji}</span>}
-                  <h3>{r.title}</h3>
-                  <span className="coin">{r.costPoints}</span>
-                  <Bar value={child.wallet} max={r.costPoints} />
-                  {r.realCents !== null && <span className="muted small">vaut {pointsValue(r.costPoints, family)}</span>}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {tab === "history" && (
-          <div className="card stack">
-            <h2>Mon histoire</h2>
-            <Timeline events={events} openWeekId={null} />
-            <button className="btn ghost small" onClick={onLogout}>Déconnecter cette tablette</button>
-          </div>
-        )}
+      <div className="page k-page">
+        <KidHeader child={child} />
+        {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} />}
+        {tab === "shop" && <Wishes title="La boutique" rewards={sortWishes(rewards, child.targetRewardId)} child={child} onPick={setBuying} />}
+        {tab === "history" && <HistoryTab events={events} onLogout={onLogout} />}
       </div>
-
-      <nav className="tabbar">
-        {([["home", "🏠", "Moi"], ["shop", "🎁", "Boutique"], ["history", "📖", "Histoire"]] as const).map(([id, i, l]) => (
-          <button key={id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}><span className="i">{i}</span>{l}</button>
-        ))}
-      </nav>
-
+      <KidTabbar tab={tab} onChange={setTab} />
       {buying && (
-        <Modal title={buying.title} onClose={() => setBuying(null)}>
-          <div style={{ textAlign: "center", fontSize: 72 }}>{buying.imageUrl ? <img src={assetUrl(buying.imageUrl) ?? ""} alt="" style={{ width: 120, borderRadius: 20 }} /> : buying.emoji}</div>
-          {buying.description && <p className="muted" style={{ margin: 0 }}>{buying.description}</p>}
-          <div className="row spread"><span>Prix</span><span className="coin">{buying.costPoints} pts</span></div>
-          <div className="row spread"><span>Ta cagnotte</span><span className="coin">{child.wallet} pts</span></div>
-          {canBuy(child.wallet, buying.costPoints) ? (
-            <button className="btn mint block" onClick={() => void buy(buying)}>Je l'achète ! 🎉</button>
-          ) : (
-            <div className="pill" style={{ padding: 10 }}>
-              Il te manque {buying.costPoints - child.wallet} points : environ {plural(weeksToAfford(buying.costPoints, child.wallet, family.weeklyPoints), "semaine")} sans bêtise 💪
-            </div>
-          )}
-          <button className="btn ghost block" onClick={() => void aim(buying)}>{child.targetRewardId === buying.id ? "Ce n'est plus mon objectif" : "🎯 C'est mon objectif"}</button>
-        </Modal>
+        <BuyModal reward={buying} child={child} family={family} onClose={() => setBuying(null)}
+          onBuy={() => void buy(buying)} onAim={() => void aim(buying)} />
       )}
       <Toast msg={toast.msg} onDone={toast.clear} />
     </>
   );
 }
 
-function Stars({ score, max }: { score: number; max: number }) {
-  // 10 étoiles : chacune vaut un dixième de la semaine.
-  const lit = max > 0 ? Math.round((score / max) * 10) : 0;
+function KidHeader({ child }: { child: Child }) {
   return (
-    <div className="stars" aria-label={`${score} sur ${max}`}>
-      {Array.from({ length: 10 }, (_, i) => <span key={i} className={i < lit ? "" : "off"}>⭐</span>)}
+    <header className="k-header">
+      <Avatar child={child} size={60} />
+      <div className="k-hello">
+        <span className="k-salut">Salut</span>
+        <h1>{child.name} !</h1>
+      </div>
+      <span className="k-wallet" aria-label={`Ma cagnotte : ${child.wallet} points`}>
+        <Coin size={26} />
+        {child.wallet}
+      </span>
+    </header>
+  );
+}
+
+function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) => void; onShop: () => void }) {
+  const { child, family, rewards, events } = home;
+  const week = child.week;
+  const wishes = sortWishes(rewards, child.targetRewardId);
+  return (
+    <div className="k-home">
+      <WeekCard child={child} family={family} />
+      <div className="k-col">
+        <Wishes title="Mes envies" rewards={wishes.slice(0, HOME_WISHES)} child={child} onPick={onPick} />
+        {wishes.length > HOME_WISHES && <button className="btn ghost block" onClick={onShop}>Voir toute la boutique</button>}
+      </div>
+      <section className="k-section k-col" aria-labelledby="k-week-title">
+        <h2 id="k-week-title">Cette semaine</h2>
+        <EventList events={events.filter((e) => e.weekId === week?.id && !e.undone)} />
+        {child.lastWeek && (
+          <p className="k-last">La semaine dernière, tu as gagné <b>{child.lastWeek.points}</b> points sur {child.lastWeek.max}.</p>
+        )}
+      </section>
     </div>
+  );
+}
+
+function WeekCard({ child, family }: { child: Child; family: Family }) {
+  const week = child.week;
+  if (!week) {
+    return (
+      <section className="card dark k-week">
+        <Mascot pose="sleep" size={96} bubble="Ta semaine commence bientôt. Pépite se repose en attendant !" />
+      </section>
+    );
+  }
+  const mood = weekMood(week.score, week.max);
+  const pct = week.max > 0 ? Math.min(100, Math.round((week.score / week.max) * 100)) : 0;
+  return (
+    <section className="card dark k-week">
+      <div className="k-ring" role="img" aria-label={`${week.score} sur ${week.max}`} style={{ ["--pct" as string]: `${pct}%` }}>
+        <div className="k-ring-in" aria-hidden="true">
+          <span className="big-number">{week.score}</span>
+          <span className="k-ring-max">sur {week.max}</span>
+        </div>
+      </div>
+      <div className="k-week-text">
+        <Mascot pose={mood.pose} size={72} bubble={mood.text} />
+        <p className="muted small">Bilan dans {countdown(week.endAt)} : tes points iront dans ta cagnotte.</p>
+        <p className="muted small">Ta cagnotte vaut environ {pointsValue(child.wallet, family)}.</p>
+      </div>
+    </section>
+  );
+}
+
+function RewardPic({ reward, size }: { reward: Reward; size: number }) {
+  const url = assetUrl(reward.imageUrl);
+  if (url) return <img className="k-photo" src={url} alt="" width={size} height={size} />;
+  return <Art value={reward.emoji} size={size} />;
+}
+
+function Wishes({ title, rewards, child, onPick }: { title: string; rewards: Reward[]; child: Child; onPick: (r: Reward) => void }) {
+  return (
+    <section className="k-section" aria-label={title}>
+      <h2>{title}</h2>
+      {rewards.length === 0 ? (
+        <EmptyState pose="gift" title="Pas encore de récompense" text="Demande à papa ou maman d'en ajouter dans la boutique." />
+      ) : (
+        <div className="k-wishes">
+          {rewards.map((r) => <WishCard key={r.id} reward={r} child={child} onPick={onPick} />)}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function WishCard({ reward, child, onPick }: { reward: Reward; child: Child; onPick: (r: Reward) => void }) {
+  const ok = canBuy(child.wallet, reward.costPoints);
+  const isTarget = child.targetRewardId === reward.id;
+  return (
+    <button type="button" className={`k-wish${ok ? " ok" : ""}${isTarget ? " target" : ""}`} onClick={() => onPick(reward)}>
+      {isTarget && <span className="k-flag">Mon objectif</span>}
+      <RewardPic reward={reward} size={72} />
+      <span className="k-wish-title">{reward.title}</span>
+      <Coin value={`${reward.costPoints} pts`} />
+      <span className={ok ? "k-can" : "k-left"}>{ok ? "Je peux l'avoir !" : `Encore ${reward.costPoints - child.wallet} pts`}</span>
+      <Bar value={child.wallet} max={reward.costPoints} />
+    </button>
+  );
+}
+
+function EventList({ events, withDate = false }: { events: PointEvent[]; withDate?: boolean }) {
+  if (events.length === 0) {
+    return <EmptyState pose="think" title="Rien pour l'instant" text="Une semaine parfaite en vue !" />;
+  }
+  return (
+    <ul className="k-events">
+      {events.map((e) => (
+        <li key={e.id} className={`k-event${e.undone ? " undone" : ""}`}>
+          <Art value={e.emoji} size={36} />
+          <span className="k-event-label">
+            {e.label}
+            {withDate && <span className="muted small">{relativeTime(e.createdAt)}</span>}
+          </span>
+          <span className={e.delta >= 0 ? "plus" : "minus"}>{e.delta > 0 ? "+" : ""}{e.delta}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function HistoryTab({ events, onLogout }: { events: PointEvent[]; onLogout: () => void }) {
+  return (
+    <section className="k-section">
+      <h2>Mon histoire</h2>
+      <EventList events={events} withDate />
+      <button className="btn ghost small k-logout" onClick={onLogout}>Déconnecter cette tablette</button>
+    </section>
+  );
+}
+
+function KidTabbar({ tab, onChange }: { tab: KidTab; onChange: (t: KidTab) => void }) {
+  return (
+    <nav className="tabbar k-tabbar" aria-label="Navigation enfant">
+      {TABS.map(([id, icon, label]) => (
+        <button key={id} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => onChange(id)}>
+          <span className="i"><Art value={artValue(icon)} size={34} /></span>{label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function BuyModal({ reward, child, family, onClose, onBuy, onAim }: {
+  reward: Reward; child: Child; family: Family; onClose: () => void; onBuy: () => void; onAim: () => void;
+}) {
+  const ok = canBuy(child.wallet, reward.costPoints);
+  const weeks = weeksToAfford(reward.costPoints, child.wallet, family.weeklyPoints);
+  return (
+    <Modal title={reward.title} onClose={onClose}>
+      <div className="k-buy-pic"><RewardPic reward={reward} size={140} /></div>
+      {reward.description && <p className="muted">{reward.description}</p>}
+      <div className="k-buy-row"><span>Prix</span><Coin value={`${reward.costPoints} pts`} /></div>
+      <div className="k-buy-row"><span>Ta cagnotte</span><Coin value={`${child.wallet} pts`} /></div>
+      {ok ? (
+        <button className="btn mint block" onClick={onBuy}>Je l'achète !</button>
+      ) : (
+        <Mascot pose="think" size={64} bubble={`Il te manque ${reward.costPoints - child.wallet} points : environ ${plural(weeks, "semaine")} sans bêtise.`} />
+      )}
+      <button className="btn ghost block" onClick={onAim}>{child.targetRewardId === reward.id ? "Ce n'est plus mon objectif" : "C'est mon objectif"}</button>
+    </Modal>
   );
 }

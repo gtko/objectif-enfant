@@ -1,0 +1,116 @@
+/* Écran enfant (tablette d'abord) : maquette Enfant.dc.html. Préfixe .k- */
+.k-page { max-width: 980px; display: flex; flex-direction: column; gap: 18px; }
+.k-loading { min-height: 70vh; display: grid; place-items: center; }
+
+/* En-tête : avatar, « Salut », prénom, pastille cagnotte */
+.k-header { display: flex; align-items: center; gap: 12px; }
+.k-hello { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.k-salut { font-size: 14px; font-weight: 800; color: var(--muted); }
+.k-hello h1 { font-size: 28px; line-height: 1; overflow-wrap: anywhere; }
+.k-wallet {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px 8px 10px; border-radius: 999px;
+  background: var(--gold-soft); color: var(--gold-ink); font-weight: 800; font-size: 20px; white-space: nowrap;
+}
+
+/* Écran « Moi » : une colonne sur téléphone, deux sur tablette paysage */
+.k-home { display: flex; flex-direction: column; gap: 18px; }
+.k-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.k-section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.k-section h2 { font-size: 22px; }
+
+/* Carte sombre de la semaine : anneau or + message de Pépite */
+.k-week { display: flex; align-items: center; gap: 16px; padding: 18px; flex-wrap: wrap; }
+.k-ring {
+  --pct: 0%;
+  width: 124px; height: 124px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--gold) 0 var(--pct), rgba(255, 255, 255, 0.14) var(--pct) 100%);
+  transition: background .6s;
+}
+.k-ring-in {
+  width: 98px; height: 98px; border-radius: 50%; background: var(--ink); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px;
+}
+.k-ring .big-number { font-size: 40px; }
+.k-ring-max { font-size: 13px; font-weight: 700; color: #D9D2F5; }
+.k-week-text { flex: 1 1 220px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.k-week .bubble { font-family: var(--font-title); font-size: 17px; font-weight: 600; }
+.k-week .mascot { gap: 16px; }
+
+/* Mes envies : grille 2 colonnes, plus sur grande tablette */
+.k-wishes { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.k-wish {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left;
+  border: 0; background: var(--card); border-radius: 22px; padding: 14px; box-shadow: var(--shadow); cursor: pointer;
+  color: var(--ink); min-height: 200px; transition: transform .15s;
+}
+.k-wish:active { transform: scale(.97); }
+.k-wish .art, .k-wish .k-photo { width: 72px; height: 72px; }
+.k-wish .bar { align-self: stretch; height: 8px; margin-top: auto; }
+.k-wish.ok .bar > span { background: var(--mint); }
+.k-wish.target { box-shadow: 0 0 0 3px var(--gold), var(--shadow); }
+.k-wish-title { font-weight: 800; font-size: 16px; line-height: 1.2; }
+.k-can { font-size: 14px; font-weight: 800; color: var(--mint-text); }
+.k-left { font-size: 14px; font-weight: 800; color: var(--muted); }
+.k-flag {
+  position: absolute; top: 10px; right: 10px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800;
+  background: var(--gold); color: var(--ink);
+}
+.k-photo { object-fit: cover; border-radius: 18px; }
+
+/* Événements illustrés */
+.k-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.k-event { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 18px; padding: 8px 14px; box-shadow: 0 2px 0 var(--line); }
+.k-event-label { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 700; font-size: 15px; }
+.k-event .plus, .k-event .minus { font-weight: 800; font-size: 17px; white-space: nowrap; }
+.k-event.undone { opacity: .45; text-decoration: line-through; }
+.k-last { color: var(--muted); font-size: 15px; }
+.k-logout { align-self: center; margin-top: 8px; }
+.k-section .empty-state { background: var(--card); border-radius: 22px; padding: 20px 14px; }
+.k-section .empty-state .art { width: 96px; height: 96px; }
+
+/* Onglets : gros boutons tactiles */
+.k-tabbar button { min-width: 84px; min-height: 56px; }
+
+/* Modale d'achat */
+.k-buy-pic { display: grid; place-items: center; padding: 6px; border-radius: 24px; background: var(--violet-soft); }
+.k-buy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; }
+.modal .mascot .bubble { font-size: 15px; }
+
+@media (min-width: 600px) {
+  .k-wishes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .k-hello h1 { font-size: 34px; }
+  .k-ring { width: 150px; height: 150px; }
+  .k-ring-in { width: 120px; height: 120px; }
+  .k-ring .big-number { font-size: 52px; }
+}
+
+/* Tablette paysage : semaine en haut, envies et journal côte à côte */
+@media (min-width: 900px) {
+  .k-home { display: grid; grid-template-columns: 1.4fr 1fr; align-items: start; gap: 22px; }
+  .k-home > .k-week { grid-column: 1 / -1; }
+  .k-home .k-wishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .k-page > .k-section .k-wishes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Accueil (Welcome) : Pépite en grand, marque, deux grandes cartes. Préfixe .w- */
+.w-page { max-width: 760px; display: flex; flex-direction: column; gap: 22px; }
+.w-hero { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 20px 8px 4px; }
+.w-brand { font-size: 38px; }
+.w-pitch { max-width: 40ch; font-size: 17px; }
+.w-choice { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.w-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; border: 0; cursor: pointer;
+  color: var(--ink); padding: 26px 18px; min-height: 230px; transition: transform .15s, box-shadow .15s;
+}
+.w-card:hover { box-shadow: 0 2px 0 var(--line), 0 22px 44px -22px rgba(30, 20, 70, 0.32); }
+.w-card:active { transform: scale(.98); }
+.w-card-title { font-family: var(--font-title); font-size: 26px; font-weight: 700; line-height: 1.1; }
+.w-parent { background: linear-gradient(180deg, var(--gold-soft), var(--card) 70%); }
+.w-kid { background: linear-gradient(180deg, var(--violet-soft), var(--card) 70%); }
+.w-form { display: flex; flex-direction: column; gap: 14px; max-width: 460px; width: 100%; margin: 0 auto; }
+.w-form-head { display: flex; align-items: center; gap: 12px; }
+.w-error { padding: 10px; }
+@media (min-width: 600px) {
+  .w-brand { font-size: 46px; }
+  .w-card { min-height: 280px; }
+}
