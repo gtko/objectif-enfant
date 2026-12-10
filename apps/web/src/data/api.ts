@@ -72,6 +72,7 @@ export const api = {
     request<{ event: PointEvent; child: Child }>(`/children/${id}/events`, { body: b }),
   undo: (eventId: string) => request<{ child: Child }>(`/events/${eventId}/undo`, { body: {} }),
   adjust: (id: string, delta: number, label?: string) => request<{ child: Child }>(`/children/${id}/adjust`, { body: { delta, label } }),
+  clearHistory: (id: string, emptyWallet: boolean) => request<{ removed: number; child: Child }>(`/children/${id}/clear-history`, { body: { emptyWallet } }),
 
   behaviors: () => request<{ behaviors: Behavior[] }>("/behaviors"),
   addBehavior: (b: Omit<Behavior, "id" | "active" | "sort">) => request<{ behavior: Behavior }>("/behaviors", { body: b }),

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/data/api";
-import { digitsOnly, KidPanel } from "../src/pages/KidPanel";
+import { clearedText, digitsOnly, KidPanel } from "../src/pages/KidPanel";
 import { Timeline } from "../src/pages/Timeline";
 import { ART_SRC } from "../src/ui/art";
 import { child, event, makeCtx, dailyFamily } from "./parent-fixtures";
@@ -173,6 +173,41 @@ describe("<KidPanel>", () => {
     expect(digitsOnly("1 200,5 pts")).toBe("12005");
     expect(digitsOnly("12345678")).toBe("123456");
     expect(digitsOnly("")).toBe("");
+  });
+
+  it("nettoie l'historique, avec ou sans remise à zéro de la cagnotte", async () => {
+    const { ctx } = panel();
+    m.clearHistory.mockResolvedValueOnce({ removed: 3, child: child() }).mockResolvedValueOnce({ removed: 0, child: child({ wallet: 0 }) }).mockRejectedValueOnce(new Error("non"));
+    const open = () => {
+      fireEvent.click(screen.getByRole("button", { name: /Nettoyer l'historique/ }));
+      return within(screen.getByRole("dialog", { name: "Nettoyer l'historique de Léo" }));
+    };
+    let dlg = open();
+    expect(dlg.getByText(/Les points gagnés ou perdus cette semaine ne bougent pas/)).toBeTruthy();
+    const box = dlg.getByLabelText("Remettre aussi la cagnotte à zéro (elle contient 160 pts)") as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    m.child.mockClear();
+    fireEvent.click(dlg.getByRole("button", { name: "Effacer l'historique" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Historique nettoyé (3 lignes)"));
+    expect(m.clearHistory).toHaveBeenCalledWith("c1", false);
+    expect(m.child).toHaveBeenCalledWith("c1");
+    expect(ctx.reload).toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    dlg = open();
+    fireEvent.click(dlg.getByLabelText(/Remettre aussi la cagnotte à zéro/));
+    fireEvent.click(dlg.getByRole("button", { name: "Effacer l'historique et vider la cagnotte" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Historique déjà propre, cagnotte remise à zéro"));
+    expect(m.clearHistory).toHaveBeenLastCalledWith("c1", true);
+    dlg = open();
+    fireEvent.click(dlg.getByRole("button", { name: "Effacer l'historique" }));
+    await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
+    expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("résume un nettoyage en une phrase", () => {
+    expect(clearedText(0, false)).toBe("Historique déjà propre");
+    expect(clearedText(1, false)).toBe("Historique nettoyé (1 ligne)");
+    expect(clearedText(2, true)).toBe("Historique nettoyé (2 lignes), cagnotte remise à zéro");
   });
 
   it("modifie et retire l'enfant", async () => {
