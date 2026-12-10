@@ -17,7 +17,7 @@ Les gros cadeaux arrivent plus vite : l'épargne rapporte, et les parents peuven
 - Le coup de pouce est affiché sur la récompense, côté parent comme côté enfant.
 
 ### Nettoyer l'historique
-- Dans la fiche d'un enfant, **« Nettoyer l'historique »** efface l'historique de ses journées et semaines passées. La journée en cours n'est pas touchée.
+- Dans la fiche d'un enfant, **« Nettoyer l'historique »** efface l'historique de ses journées et semaines passées. Les points de la période en cours (jour ou semaine) ne sont pas touchés.
 - En option, la cagnotte peut aussi être **remise à zéro**, par exemple après des points versés par erreur.
 
 ### Installer ou mettre à jour l'app
