@@ -69,9 +69,10 @@ function RewardTile({ reward: r, family, onEdit }: { reward: Reward; family: Fam
       {r.description && <span className="muted small">{r.description}</span>}
       <span className="c-price">
         <Coin value={`${price} pts`} />
+        {r.boostPercent > 0 && <s className="c-old" aria-label={`au lieu de ${r.costPoints} points`}>{r.costPoints} pts</s>}
         <span className="c-euros">≈ {pointsValue(price, family)}</span>
       </span>
-      {r.boostPercent > 0 && <span className="pill green">Coup de pouce −{r.boostPercent} % (au lieu de {r.costPoints} pts)</span>}
+      {r.boostPercent > 0 && <span className="pill green">Coup de pouce −{r.boostPercent} %</span>}
       <span className="muted small">
         {r.realCents !== null ? `Vaut ${money(r.realCents, family)} · ` : ""}{perfectWeeks(price, family)}
       </span>

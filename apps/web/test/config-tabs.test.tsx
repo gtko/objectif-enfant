@@ -336,7 +336,8 @@ describe("<SettingsTab> rythme des points", () => {
     render(<RewardsTab ctx={ctx} />);
     const tile = screen.getByText("Récompense r1").closest("button") as HTMLElement;
     expect(within(tile).getByText("500 pts")).toBeTruthy();
-    expect(within(tile).getByText("Coup de pouce −50 % (au lieu de 1000 pts)")).toBeTruthy();
+    expect(within(tile).getByText("Coup de pouce −50 %")).toBeTruthy();
+    expect(within(tile).getByLabelText("au lieu de 1000 points").textContent).toBe("1000 pts");
     expect(tile.textContent).toMatch(/25,00\s€/);
     expect(tile.textContent).toContain("10 semaines parfaites");
     fireEvent.click(tile);
