@@ -175,9 +175,15 @@ function CustomModal({ ctx, child, onClose, onDone }: { ctx: ParentCtx; child: C
   );
 }
 
+/** Garde seulement les chiffres d'une saisie (pas de signe : le sens est choisi avec Retirer / Ajouter). */
+export const digitsOnly = (text: string): string => text.replace(/\D/g, "").slice(0, 6);
+
 function WalletModal({ ctx, child, onClose }: { ctx: ParentCtx; child: Child; onClose: () => void }) {
-  const [delta, setDelta] = useState(0);
+  const [mode, setMode] = useState<"remove" | "add">("add");
+  const [amount, setAmount] = useState("");
   const [label, setLabel] = useState("");
+  const delta = mode === "add" ? Number(amount) : -Number(amount);
+  const balance = child.wallet + delta;
   const save = async () => {
     try {
       await api.adjust(child.id, delta, label || undefined);
@@ -189,10 +195,20 @@ function WalletModal({ ctx, child, onClose }: { ctx: ParentCtx; child: Child; on
   };
   return (
     <Modal title="Corriger la cagnotte" onClose={onClose}>
-      <p className="muted" style={{ margin: 0 }}>Actuellement {child.wallet} points. Utile pour reprendre un ancien solde ou offrir un cadeau d'anniversaire.</p>
-      <label className="field">Ajouter (ou retirer avec un nombre négatif)<input className="input" type="number" value={delta} onChange={(e) => setDelta(Math.trunc(Number(e.target.value)))} /></label>
-      <label className="field">Motif<input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Cadeau d'anniversaire" /></label>
-      <button className="btn" disabled={delta === 0} onClick={save}>Nouveau solde : {child.wallet + delta} pts</button>
+      <p className="muted" style={{ margin: 0 }}>Actuellement {child.wallet} points. Utile pour reprendre un ancien solde, offrir un cadeau ou retirer des points versés par erreur.</p>
+      <div className="row">
+        <button className={`btn small ${mode === "remove" ? "tomato" : "ghost"}`} aria-pressed={mode === "remove"} onClick={() => setMode("remove")}>Retirer</button>
+        <button className={`btn small ${mode === "add" ? "mint" : "ghost"}`} aria-pressed={mode === "add"} onClick={() => setMode("add")}>Ajouter</button>
+      </div>
+      <label className="field">Nombre de points
+        <input className="input" type="text" inputMode="numeric" placeholder="0" value={amount} onChange={(e) => setAmount(digitsOnly(e.target.value))} autoFocus />
+      </label>
+      {mode === "remove" && child.wallet > 0 && (
+        <button className="btn ghost small" onClick={() => setAmount(String(child.wallet))}>Tout retirer ({child.wallet} pts)</button>
+      )}
+      <label className="field">Motif<input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={mode === "add" ? "Cadeau d'anniversaire" : "Points versés par erreur"} /></label>
+      {balance < 0 && <div className="pill red" role="alert">La cagnotte ne contient que {child.wallet} points</div>}
+      <button className="btn" disabled={delta === 0 || balance < 0} onClick={save}>Nouveau solde : {balance} pts</button>
     </Modal>
   );
 }
