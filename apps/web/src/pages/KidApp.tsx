@@ -4,7 +4,7 @@ import { api, ApiError, assetUrl } from "../data/api";
 import type { Child, Family, KidHome, PointEvent, Reward } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
-import { afford, capitalize, countdown, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount } from "../ui/format";
+import { afford, capitalize, countdown, gainText, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount } from "../ui/format";
 import "./kid.css";
 
 const SEEN_KEY = "oe.kid.seenWallet";
@@ -38,7 +38,7 @@ function useKidHome(show: (text: string) => void) {
     const seen = Number(localStorage.getItem(SEEN_KEY) ?? data.child.wallet);
     if (data.child.wallet > seen) {
       celebrate();
-      show(`+${data.child.wallet - seen} points dans ta cagnotte !`);
+      show(gainText(data.child.wallet - seen, data.events));
     }
     localStorage.setItem(SEEN_KEY, String(data.child.wallet));
   }, [show]);

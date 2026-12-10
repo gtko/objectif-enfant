@@ -22,6 +22,7 @@ Des règles claires, des points à garder chaque jour ou chaque semaine, et des 
 | Soirée film / repas au choix / après-midi jeu | 40 / 30 / 60 points |
 | Intérêts sur l'épargne (Réglages, désactivés par défaut) | 2, 5 ou 10 % par semaine sur la cagnotte d'un enfant qui n'a rien acheté de la semaine, sans dépasser une semaine parfaite ; versés le jour du bilan, ou le dimanche soir au rythme quotidien |
 | Enfant qui n'est pas là tous les jours (fiche de l'enfant, « Modifier ») | sa journée (ou sa semaine) reste en pause, sans point à gagner, tant qu'un parent ne la débloque pas depuis sa carte |
+| Coup de cœur (fiche de l'enfant) | 1 à 10 points surprise pour une belle initiative, hors barème : ils vont droit dans la cagnotte, en plus des points de la période, avec la raison affichée sur la tablette |
 | Coup de pouce des parents (par récompense) | les parents offrent 25, 50 ou 75 % d'un gros cadeau, l'enfant paie le reste avec ses points |
 
 Un appui par erreur s'annule (bouton « Annuler » ou ↩️ dans l'historique) tant que la semaine ou la journée n'est pas validée.

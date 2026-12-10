@@ -91,6 +91,15 @@ describe("<KidApp>", () => {
     expect(screen.getByRole("status").textContent).toContain("+50 points dans ta cagnotte !");
   });
 
+  it("annonce un coup de cœur des parents avec sa raison", async () => {
+    localStorage.setItem("oe.kid.seenWallet", "157");
+    const heart = { id: "h1", kind: "adjust", label: "Coup de cœur : a aidé sa sœur", emoji: "i:bh-heart", delta: 3, note: null, weekId: null, createdAt: Date.now(), undone: false };
+    const base = home();
+    await mount({ ...base, child: child({ wallet: 160 }), events: [heart, ...base.events] });
+    expect(confetti).toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("Coup de cœur : a aidé sa sœur ! +3 points surprise dans ta cagnotte");
+  });
+
   it("achète une récompense depuis la modale illustrée", async () => {
     await mount(home());
     const buy = vi.spyOn(api, "buy").mockResolvedValue({ child: child() });
