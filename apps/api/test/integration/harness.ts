@@ -4,6 +4,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { getPlatformProxy } from "wrangler";
 import { app } from "../../src/app";
 import type { Env } from "../../src/env";
@@ -14,7 +15,9 @@ export interface Harness {
   dispose(): Promise<void>;
 }
 
-const MIGRATIONS = join(import.meta.dirname, "..", "..", "migrations");
+// fileURLToPath plutôt que import.meta.dirname : indépendant de la version de @types/node résolue.
+const API_ROOT = fileURLToPath(new URL("../../", import.meta.url).href);
+const MIGRATIONS = join(API_ROOT, "migrations");
 
 async function migrate(db: D1Database): Promise<void> {
   for (const file of readdirSync(MIGRATIONS).filter((f) => f.endsWith(".sql")).sort()) {
@@ -28,7 +31,7 @@ async function migrate(db: D1Database): Promise<void> {
 }
 
 export async function startHarness(): Promise<Harness> {
-  const proxy = await getPlatformProxy<Env>({ configPath: join(import.meta.dirname, "..", "..", "wrangler.jsonc"), persist: false });
+  const proxy = await getPlatformProxy<Env>({ configPath: join(API_ROOT, "wrangler.jsonc"), persist: false });
   const env = proxy.env;
   await migrate(env.DB);
   return {
