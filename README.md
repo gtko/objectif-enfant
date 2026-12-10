@@ -45,6 +45,10 @@ E2E_URL=http://localhost:8787 pnpm --filter api test   # parcours complet contre
 
 ## Déployer sur Cloudflare
 
+En ligne : https://objectif-enfant.gtux-prog.workers.dev (base D1 et bucket R2 déjà créés, migration appliquée). Pour republier : `pnpm deploy`.
+
+Installation sur un nouveau compte :
+
 ```bash
 cd apps/api
 npx wrangler login
