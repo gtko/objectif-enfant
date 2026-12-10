@@ -10,7 +10,7 @@
     "build": "pnpm --filter web build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "deploy": "pnpm --filter web build && pnpm --filter api deploy",
+    "deploy": "pnpm --filter web build && pnpm --filter api run deploy",
     "test:coverage": "pnpm -r --if-present test --coverage.enabled --coverage.reporter=lcov --coverage.reporter=text-summary",
     "e2e": "node e2e/journeys.mjs",
     "check:arch": "node --test scripts/arch/*.test.mjs",
