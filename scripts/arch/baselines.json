@@ -15,6 +15,12 @@
     "apps/web/src/pages/RewardsTab.tsx": 1,
     "packages/core/src/schedule.ts": 1
   },
+  "hexa-api-hono": [],
+  "hexa-api-network": [],
+  "hexa-api-storage": [],
+  "hexa-node-builtins": [],
+  "hexa-web-logic-imports-ui": [],
+  "hexa-web-network": [],
   "inter-domain-scc": [],
   "js-source-files": [],
   "mutation-score-floors": {},
