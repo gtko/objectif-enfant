@@ -30,6 +30,7 @@ function serve(children = [child()], pending = 0) {
     id: `p${i}`, childId: "c1", rewardId: null, title: "Film", emoji: "🍿", costPoints: 10, status: "pending" as const, createdAt: 0,
   })) });
   m.child.mockResolvedValue({ child: child(), events: [event()] });
+  m.claims.mockResolvedValue({ claims: [] });
 }
 
 beforeEach(() => { vi.clearAllMocks(); lastCtx = null; });
@@ -41,6 +42,13 @@ describe("<ParentApp>", () => {
     m.family.mockReturnValue(new Promise(() => undefined));
     render(<ParentApp me={me} onLogout={() => undefined} />);
     expect(screen.getByRole("img", { name: "Chargement" })).toBeTruthy();
+  });
+
+  it("charge les missions cochées par les enfants et les annonce sur la carte", async () => {
+    serve();
+    m.claims.mockResolvedValue({ claims: [{ id: "k1", childId: "c1", behaviorId: "b3", title: "Aide à table", emoji: "i:bh-hands", points: 1, status: "pending" as const, createdAt: 0, late: false }] });
+    render(<ParentApp me={me} onLogout={() => undefined} />);
+    expect(await screen.findByText("1 mission à valider")).toBeTruthy();
   });
 
   it("affiche une erreur illustrée et réessaie", async () => {

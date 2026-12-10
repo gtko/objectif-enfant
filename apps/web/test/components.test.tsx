@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import confetti from "canvas-confetti";
 import {
-  Art, Avatar, Bar, buzz, celebrate, Coin, ColorPicker, COLORS, EmojiPicker, EmptyState, FALLBACK_EMOJIS, IconPicker, Mascot, Modal, Ring, Toast,
+  Art, Avatar, Bar, buzz, celebrate, chime, Coin, ColorPicker, COLORS, EmojiPicker, EmptyState, FALLBACK_EMOJIS, IconPicker, Mascot, Modal, Ring, Toast,
   useToast,
 } from "../src/ui/components";
 import { ART_SRC, AVATAR_KEYS, BEHAVIOR_KEYS, REWARD_KEYS, pastel } from "../src/ui/art";
@@ -204,5 +204,24 @@ describe("célébration", () => {
     Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
     buzz(12);
     expect(vibrate).toHaveBeenCalledWith(12);
+  });
+
+  it("fait tinter deux notes quand l'appareil a du son, et reste muet sinon", () => {
+    expect(() => chime()).not.toThrow();
+    const node = () => ({ connect: vi.fn((next: unknown) => next), start: vi.fn(), stop: vi.fn(), type: "", frequency: { setValueAtTime: vi.fn() }, gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() } });
+    const oscillators: ReturnType<typeof node>[] = [];
+    class FakeAudio {
+      currentTime = 2;
+      destination = {};
+      createOscillator() { const o = node(); oscillators.push(o); return o; }
+      createGain() { return node(); }
+    }
+    vi.stubGlobal("AudioContext", FakeAudio);
+    chime();
+    expect(oscillators.map((o) => o.frequency.setValueAtTime.mock.calls[0])).toEqual([[988, 2], [1319, 2.09]]);
+    expect(oscillators.every((o) => o.start.mock.calls.length === 1 && o.stop.mock.calls.length === 1)).toBe(true);
+    vi.stubGlobal("AudioContext", class { constructor() { throw new Error("bloqué"); } });
+    expect(() => chime()).not.toThrow();
+    vi.unstubAllGlobals();
   });
 });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, ApiError, type ParentAccount } from "../data/api";
-import type { Behavior, Child, Family, Me, Redemption, Reward } from "../data/types";
+import type { Behavior, Child, Claim, Family, Me, Redemption, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, EmptyState, Toast, useToast } from "../ui/components";
 import { KidsTab } from "./KidsTab";
@@ -17,6 +17,8 @@ export interface ParentData {
   behaviors: Behavior[];
   rewards: Reward[];
   pending: Redemption[];
+  /** Missions cochées par les enfants, en attente de validation. */
+  claims: Claim[];
 }
 
 export interface ParentCtx {
@@ -43,8 +45,8 @@ export function ParentApp({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const toast = useToast();
 
   const reload = useCallback(async () => {
-    const [f, c, b, r, p] = await Promise.all([api.family(), api.children(), api.behaviors(), api.rewards(), api.redemptions("pending")]);
-    setData({ family: f.family, parents: f.parents, children: c.children, behaviors: b.behaviors, rewards: r.rewards, pending: p.redemptions });
+    const [f, c, b, r, p, m] = await Promise.all([api.family(), api.children(), api.behaviors(), api.rewards(), api.redemptions("pending"), api.claims()]);
+    setData({ family: f.family, parents: f.parents, children: c.children, behaviors: b.behaviors, rewards: r.rewards, pending: p.redemptions, claims: m.claims });
     setFailed(false);
   }, []);
 

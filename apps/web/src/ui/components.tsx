@@ -99,6 +99,29 @@ export function celebrate(): void {
   void confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ["#FFC233", "#FF6B57", "#22C79A", "#6C4DF6", "#FFE08A"] });
 }
 
+/** Tintement de pièces (deux notes aiguës) pour les validations ; silencieux si l'appareil n'a pas de son. */
+export function chime(): void {
+  const Audio = window.AudioContext;
+  if (!Audio) return;
+  try {
+    const audio = new Audio();
+    [988, 1319].forEach((freq, i) => {
+      const start = audio.currentTime + i * 0.09;
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.18, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(start);
+      osc.stop(start + 0.4);
+    });
+  } catch {
+    /* le son est un plus : jamais une erreur */
+  }
+}
+
 /** Petite vibration sur mobile (Android/Tauri), silencieuse ailleurs. */
 export function buzz(ms = 30): void {
   if ("vibrate" in navigator) navigator.vibrate(ms);

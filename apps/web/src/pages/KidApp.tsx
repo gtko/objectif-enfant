@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { canBuy } from "@objectif-enfant/core";
 import { api, ApiError, assetUrl } from "../data/api";
-import type { Child, Family, KidHome, PointEvent, Redemption, Reward } from "../data/types";
+import type { Child, Family, KidHome, Mission, PointEvent, Redemption, Reward } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
-import { Art, Avatar, Bar, celebrate, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
+import { Art, Avatar, Bar, celebrate, chime, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
 import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, streakText, TIER_WORDS, waitCount } from "../ui/format";
 import { kidNews, seenNow, type Seen } from "../ui/progress";
+import { approvedNews, freshlyApproved, Missions } from "./KidMissions";
 import { LevelChip, ProgressModal } from "./KidProgress";
 import "./kid.css";
 
@@ -54,14 +55,21 @@ function writeSeen(seen: Seen): void {
 
 function useKidHome(show: (text: string) => void) {
   const [home, setHome] = useState<KidHome | null>(null);
+  const missions = useRef<Mission[]>([]);
   const load = useCallback(async () => {
     const data = await api.kid();
     setHome(data);
     const current = seenNow(data.child.wallet, data.child.progress);
-    const news = kidNews(readSeen(current), { wallet: data.child.wallet, progress: data.child.progress, events: data.events, period: rhythmWords(data.family).period });
-    if (news) {
+    const approved = freshlyApproved(missions.current, data.missions);
+    missions.current = data.missions;
+    const news = [
+      approved.length > 0 ? approvedNews(approved) : null,
+      kidNews(readSeen(current), { wallet: data.child.wallet, progress: data.child.progress, events: data.events, period: rhythmWords(data.family).period }),
+    ].filter((t) => t !== null);
+    if (news.length > 0) {
       celebrate();
-      show(news);
+      if (approved.length > 0) chime();
+      show(news.join(" "));
     }
     writeSeen(current);
   }, [show]);
@@ -97,6 +105,16 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
       toast.show(e instanceof ApiError ? e.message : "Oups");
     }
   };
+  const tick = async (m: Mission) => {
+    try {
+      if (m.status === null) await api.claimMission(m.id);
+      else await api.cancelClaim(m.claimId ?? "");
+      toast.show(m.status === null ? "C'est noté ! Papa ou maman valide avec toi ce soir." : `Mission décochée : ${m.title}`);
+      await load();
+    } catch (e) {
+      toast.show(e instanceof ApiError ? e.message : "Oups");
+    }
+  };
   const aim = async (r: Reward) => {
     await api.setTarget(child.targetRewardId === r.id ? null : r.id).catch(() => undefined);
     setBuying(null);
@@ -107,7 +125,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
     <>
       <div className="page k-page">
         <KidHeader child={child} onProgress={() => setProgressOpen(true)} />
-        {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} />}
+        {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} onTick={(m) => void tick(m)} />}
         {tab === "shop" && <ShopTab home={home} onPick={setBuying} />}
         {tab === "history" && <HistoryTab events={events} onLogout={onLogout} />}
       </div>
@@ -139,7 +157,9 @@ function KidHeader({ child, onProgress }: { child: Child; onProgress: () => void
   );
 }
 
-function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) => void; onShop: () => void }) {
+interface HomeTabProps { home: KidHome; onPick: (r: Reward) => void; onShop: () => void; onTick: (m: Mission) => void }
+
+function HomeTab({ home, onPick, onShop, onTick }: HomeTabProps) {
   const { child, family, rewards, events } = home;
   const week = child.week;
   const words = rhythmWords(family);
@@ -150,6 +170,7 @@ function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) 
       <GoalCard home={home} onPick={onPick} onShop={onShop} />
       <WeekCard child={child} family={family} tip={savingsTip(home)} />
       {home.streak && <StreakCard streak={home.streak} when={interestWhen(family)} />}
+      <Missions missions={home.missions} paused={!week || week.paused} onClaim={onTick} onCancel={onTick} />
       <div className="k-col">
         <Wishes title="Mes envies" rewards={wishes.slice(0, HOME_WISHES)} child={child} redemptions={home.redemptions} onPick={onPick} />
         {wishes.length > HOME_WISHES && <button className="btn ghost block" onClick={onShop}>Voir toute la boutique</button>}
