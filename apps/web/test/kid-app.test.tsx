@@ -3,13 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import confetti from "canvas-confetti";
 import { api, ApiError } from "../src/data/api";
 import type { Child, Family, KidHome, PointEvent, Reward } from "../src/data/types";
-import { KidApp, sortWishes, weekMood } from "../src/pages/KidApp";
+import { KidApp, sortWishes, weekMood, wishStatus } from "../src/pages/KidApp";
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 
 const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0 };
 const reward = (id: string, costPoints: number, extra: Partial<Reward> = {}): Reward => ({
-  id, title: `Récompense ${id}`, description: null, emoji: "i:rw-gift", imageUrl: null, imageKey: null, costPoints, boostPercent: 0, realCents: null, active: true, sort: 0, ...extra,
+  id, title: `Récompense ${id}`, description: null, emoji: "i:rw-gift", imageUrl: null, imageKey: null, costPoints, boostPercent: 0, cooldownDays: 0, realCents: null, active: true, sort: 0, ...extra,
 });
 const event = (id: string, delta: number, extra: Partial<PointEvent> = {}): PointEvent => ({
   id, kind: delta < 0 ? "penalty" : "bonus", label: `Événement ${id}`, emoji: "i:bh-shout", delta, note: null, weekId: "w1", createdAt: Date.now() - 3_600_000, undone: false, ...extra,
@@ -63,6 +63,17 @@ describe("weekMood / sortWishes", () => {
   });
 });
 
+describe("wishStatus", () => {
+  const NOW = Date.UTC(2026, 11, 10, 18, 0);
+  it("dit si l'envie est déjà prise, achetable ou encore trop chère", () => {
+    expect(wishStatus(40, 60, null, NOW)).toEqual({ ok: true, text: "Je peux l'avoir !" });
+    expect(wishStatus(40, 40, null)).toEqual({ ok: true, text: "Je peux l'avoir !" });
+    expect(wishStatus(40, 25, null, NOW)).toEqual({ ok: false, text: "Encore 15 pts" });
+    expect(wishStatus(40, 60, NOW + 3 * 86_400_000, NOW)).toEqual({ ok: false, text: "Déjà pris ! Reviens dans 3 jours" });
+    expect(wishStatus(40, 10, NOW + 2 * 3_600_000, NOW)).toEqual({ ok: false, text: "Déjà pris ! Reviens dans 2 heures et 0 min" });
+  });
+});
+
 describe("<KidApp>", () => {
   it("montre Pépite qui dort pendant le chargement", () => {
     vi.spyOn(api, "kid").mockReturnValue(new Promise(() => undefined));
@@ -98,6 +109,34 @@ describe("<KidApp>", () => {
     await mount({ ...base, child: child({ wallet: 160 }), events: [heart, ...base.events] });
     expect(confetti).toHaveBeenCalled();
     expect(screen.getByRole("status").textContent).toContain("Coup de cœur : a aidé sa sœur ! +3 points surprise dans ta cagnotte");
+  });
+
+  it("bloque une récompense limitée déjà prise, et la rend à la fin du délai", async () => {
+    const film = reward("film", 40, { title: "Soirée film", cooldownDays: 7 });
+    const bought = (daysAgo: number, status: "pending" | "cancelled" = "pending") =>
+      ({ id: `r${daysAgo}`, childId: "c1", rewardId: "film", title: "Soirée film", emoji: "🍿", costPoints: 40, status, createdAt: Date.now() - daysAgo * 86_400_000 });
+    await mount(home({ rewards: [film, reward("b", 30)], redemptions: [bought(2)] }));
+    const card = screen.getByText("Soirée film").closest("button") as HTMLElement;
+    expect(card.className).toContain("locked");
+    expect(card.className).not.toContain(" ok");
+    expect(within(card).getByText("1 fois par semaine")).toBeTruthy();
+    expect(within(card).getByText("Déjà pris ! Reviens dans 5 jours")).toBeTruthy();
+    expect((screen.getByText("Récompense b").closest("button") as HTMLElement).className).toContain(" ok");
+    fireEvent.click(card);
+    const dialog = within(screen.getByRole("dialog", { name: "Soirée film" }));
+    expect(dialog.getByText("À prendre").parentElement?.textContent).toContain("1 fois par semaine");
+    expect(dialog.getByText("Tu l'as déjà pris ! Tu pourras le reprendre dans 5 jours.")).toBeTruthy();
+    expect(dialog.queryByRole("button", { name: "Je l'achète !" })).toBeNull();
+    expect(dialog.getByRole("button", { name: "C'est mon objectif" })).toBeTruthy();
+    cleanup();
+    // délai passé, ou achat annulé : elle se reprend
+    await mount(home({ rewards: [film], redemptions: [bought(8), bought(1, "cancelled")] }));
+    const free = screen.getByText("Soirée film").closest("button") as HTMLElement;
+    expect(free.className).not.toContain("locked");
+    expect(within(free).getByText("Je peux l'avoir !")).toBeTruthy();
+    fireEvent.click(free);
+    expect(screen.getByRole("button", { name: "Je l'achète !" })).toBeTruthy();
+    expect(screen.getByText("À prendre")).toBeTruthy();
   });
 
   it("achète une récompense depuis la modale illustrée", async () => {

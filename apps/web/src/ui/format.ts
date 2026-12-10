@@ -1,4 +1,4 @@
-import { boostedCost, formatMoney, interestDay, isDaily, lastSettleAt, pointsPerWeek, pointsToCents, timeToAfford, weeklyInterest, type Wait } from "@objectif-enfant/core";
+import { boostedCost, daysLeft, formatMoney, interestDay, isDaily, lastSettleAt, lockedUntil, pointsPerWeek, pointsToCents, timeToAfford, weeklyInterest, type Wait } from "@objectif-enfant/core";
 import type { Child, Family, PointEvent, Redemption, Reward } from "../data/types";
 
 export const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
@@ -99,4 +99,20 @@ export function gainText(gain: number, events: readonly Pick<PointEvent, "emoji"
   const last = events.find((e) => !e.undone);
   if (last && last.emoji === SURPRISE_ART && last.delta === gain) return `${last.label} ! +${plural(gain, "point")} surprise dans ta cagnotte`;
   return `+${gain} points dans ta cagnotte !`;
+}
+
+const LIMITS: Readonly<Record<number, string>> = { 1: "1 fois par jour", 7: "1 fois par semaine", 14: "1 fois toutes les 2 semaines", 30: "1 fois par mois" };
+
+/** « 1 fois par semaine » : la limite d'achat d'une récompense, en clair. */
+export const limitLabel = (cooldownDays: number): string => LIMITS[cooldownDays] ?? `1 fois tous les ${cooldownDays} jours`;
+
+/** Moment où l'enfant pourra reprendre une récompense limitée, ou null si elle est disponible (un achat annulé ne compte pas). */
+export function rewardLock(reward: Pick<Reward, "id" | "cooldownDays">, redemptions: readonly Redemption[], now: number = Date.now()): number | null {
+  const bought = redemptions.filter((r) => r.rewardId === reward.id && r.status !== "cancelled").map((r) => r.createdAt);
+  return lockedUntil(bought.length > 0 ? Math.max(...bought) : null, reward.cooldownDays, now);
+}
+
+/** « dans 3 jours » ou, le dernier jour, « dans 5 heures et 12 min » : l'attente avant de reprendre une récompense limitée. */
+export function comeBack(until: number, now: number = Date.now()): string {
+  return `dans ${until - now >= 86_400_000 ? plural(daysLeft(until, now), "jour") : countdown(until, now)}`;
 }

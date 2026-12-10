@@ -66,6 +66,7 @@ export interface RewardRow {
   cost_points: number;
   /** Part offerte par les parents, en pourcentage (0 = aucune). */
   boost_percent: number;
+  cooldown_days: number;
   real_cents: number | null;
   active: number;
   sort: number;

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { MAX_BOOST } from "@objectif-enfant/core";
+import { MAX_BOOST, MAX_COOLDOWN_DAYS } from "@objectif-enfant/core";
 import type { AppEnv } from "./env";
 import { requireAny, requireParent } from "./auth-middleware";
 import { all, first, newId, run } from "./platform/db";
@@ -16,11 +16,12 @@ export const rewardRoutes = new Hono<AppEnv>()
   .post("/", requireParent, async (c) => {
     const body = await readJson(c.req.raw);
     const id = newId();
-    await run(c.env.DB, "INSERT INTO rewards (id, family_id, title, description, emoji, image_key, cost_points, real_cents, sort, created_at, boost_percent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    await run(c.env.DB, "INSERT INTO rewards (id, family_id, title, description, emoji, image_key, cost_points, real_cents, sort, created_at, boost_percent, cooldown_days) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       id, c.get("session").familyId, reqStr(body, "title", 80), str(body, "description", { max: 300, optional: true }),
       str(body, "emoji", { max: 16, optional: true }) ?? "🎁", str(body, "imageKey", { max: 120, optional: true }),
       int(body, "costPoints", { min: 1, max: 100_000 }), int(body, "realCents", { min: 0, max: 10_000_000 }, true),
-      int(body, "sort", { min: 0, max: 1000 }, true) ?? 100, c.get("now"), int(body, "boostPercent", { min: 0, max: MAX_BOOST }, true) ?? 0);
+      int(body, "sort", { min: 0, max: 1000 }, true) ?? 100, c.get("now"), int(body, "boostPercent", { min: 0, max: MAX_BOOST }, true) ?? 0,
+      int(body, "cooldownDays", { min: 0, max: MAX_COOLDOWN_DAYS }, true) ?? 0);
     const row = await first<RewardRow>(c.env.DB, "SELECT * FROM rewards WHERE id = ?", id);
     return c.json({ reward: row ? rewardView(row) : null }, 201);
   })
@@ -32,11 +33,12 @@ export const rewardRoutes = new Hono<AppEnv>()
     const changes = await run(c.env.DB,
       `UPDATE rewards SET title = COALESCE(?, title), description = COALESCE(?, description), emoji = COALESCE(?, emoji),
        image_key = COALESCE(?, image_key), cost_points = COALESCE(?, cost_points), boost_percent = COALESCE(?, boost_percent),
+       cooldown_days = COALESCE(?, cooldown_days),
        real_cents = CASE WHEN ? = -1 THEN NULL ELSE COALESCE(?, real_cents) END, active = COALESCE(?, active), sort = COALESCE(?, sort)
        WHERE id = ? AND family_id = ?`,
       str(body, "title", { max: 80, optional: true }), str(body, "description", { max: 300, optional: true }), str(body, "emoji", { max: 16, optional: true }),
       str(body, "imageKey", { max: 120, optional: true }), int(body, "costPoints", { min: 1, max: 100_000 }, true),
-      int(body, "boostPercent", { min: 0, max: MAX_BOOST }, true), realCents, realCents, active, int(body, "sort", { min: 0, max: 1000 }, true), id, c.get("session").familyId);
+      int(body, "boostPercent", { min: 0, max: MAX_BOOST }, true), int(body, "cooldownDays", { min: 0, max: MAX_COOLDOWN_DAYS }, true), realCents, realCents, active, int(body, "sort", { min: 0, max: 1000 }, true), id, c.get("session").familyId);
     if (changes === 0) notFound("Récompense");
     const row = await first<RewardRow>(c.env.DB, "SELECT * FROM rewards WHERE id = ?", id);
     return c.json({ reward: row ? rewardView(row) : null });

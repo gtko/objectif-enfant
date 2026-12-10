@@ -5,7 +5,7 @@ import type { Behavior, Child, Family, Redemption, Reward } from "../src/data/ty
 import type { ParentCtx, ParentData } from "../src/pages/ParentApp";
 import { MIN_PASSWORD, ParentsSection } from "../src/pages/ParentsSection";
 import { PurchasesTab } from "../src/pages/PurchasesTab";
-import { BOOSTS, DEFAULT_REWARD_ART, eurosToCents, RewardsTab } from "../src/pages/RewardsTab";
+import { BOOSTS, LIMITS, DEFAULT_REWARD_ART, eurosToCents, RewardsTab } from "../src/pages/RewardsTab";
 import { DEFAULT_BEHAVIOR_ART, RulesTab } from "../src/pages/RulesTab";
 import { DAILY_PRESET, INTEREST_RATES, SettingsTab, WEEKLY_PRESET } from "../src/pages/SettingsTab";
 
@@ -15,7 +15,7 @@ const behavior = (id: string, kind: Behavior["kind"], extra: Partial<Behavior> =
   id, kind, title: `Comportement ${id}`, emoji: "🙊", points: 1, active: true, sort: 0, ...extra,
 });
 const reward = (id: string, extra: Partial<Reward> = {}): Reward => ({
-  id, title: `Récompense ${id}`, description: null, emoji: "🎁", imageUrl: null, imageKey: null, costPoints: 100, boostPercent: 0, realCents: null, active: true, sort: 0, ...extra,
+  id, title: `Récompense ${id}`, description: null, emoji: "🎁", imageUrl: null, imageKey: null, costPoints: 100, boostPercent: 0, cooldownDays: 0, realCents: null, active: true, sort: 0, ...extra,
 });
 const purchase = (id: string, extra: Partial<Redemption> = {}): Redemption => ({
   id, childId: "c1", rewardId: "r1", title: `Achat ${id}`, emoji: "i:rw-pizza", costPoints: 40, status: "pending", createdAt: Date.now(), ...extra,
@@ -360,6 +360,42 @@ describe("<SettingsTab> rythme des points", () => {
     fireEvent.change(second, { target: { value: "0" } });
     expect(screen.getByText("facultatif : tu offres une partie d'un gros cadeau")).toBeTruthy();
     expect(screen.getByRole("dialog").querySelector(".c-preview")?.textContent).toContain("300 pts");
+  });
+
+  it("règle une limite d'achat sur une récompense", async () => {
+    const update = vi.spyOn(api, "updateReward").mockResolvedValue({ reward: reward("r1") });
+    const add = vi.spyOn(api, "addReward").mockResolvedValue({ reward: reward("n") });
+    const ctx = makeCtx({ rewards: [reward("r1", { cooldownDays: 7 }), reward("r2", { cooldownDays: 3 }), reward("r3")] });
+    render(<RewardsTab ctx={ctx} />);
+    const tile = screen.getByText("Récompense r1").closest("button") as HTMLElement;
+    expect(within(tile).getByText("1 fois par semaine")).toBeTruthy();
+    expect((screen.getByText("Récompense r3").closest("button") as HTMLElement).textContent).not.toContain("fois");
+    fireEvent.click(tile);
+    let dialog = screen.getByRole("dialog", { name: "Modifier la récompense" });
+    const select = within(dialog).getByLabelText(/Limite d'achat/) as HTMLSelectElement;
+    expect(select.value).toBe("7");
+    expect(LIMITS).toEqual([0, 1, 7, 14, 30]);
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Sans limite", "1 fois par jour", "1 fois par semaine", "1 fois toutes les 2 semaines", "1 fois par mois"]);
+    expect(within(dialog).getByText("chaque enfant peut la prendre 1 fois par semaine")).toBeTruthy();
+    fireEvent.change(select, { target: { value: "30" } });
+    expect(within(dialog).getByText("chaque enfant peut la prendre 1 fois par mois")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith("r1", expect.objectContaining({ cooldownDays: 30 })));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // une limite réglée ailleurs (3 jours) reste proposée ; sans limite, l'aide explique à quoi elle sert
+    fireEvent.click(screen.getByText("Récompense r2").closest("button") as HTMLElement);
+    const second = within(screen.getByRole("dialog")).getByLabelText(/Limite d'achat/) as HTMLSelectElement;
+    expect([...second.options].map((o) => o.value)).toEqual(["0", "1", "3", "7", "14", "30"]);
+    fireEvent.change(second, { target: { value: "0" } });
+    expect(screen.getByText("facultatif : pour qu'un privilège reste rare")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    // une nouvelle récompense part sans limite
+    fireEvent.click(screen.getByRole("button", { name: "Nouvelle récompense" }));
+    dialog = screen.getByRole("dialog", { name: "Nouvelle récompense" });
+    expect((within(dialog).getByLabelText(/Limite d'achat/) as HTMLSelectElement).value).toBe("0");
+    fireEvent.change(within(dialog).getByLabelText("Nom"), { target: { value: "Dessert" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(add).toHaveBeenCalledWith(expect.objectContaining({ title: "Dessert", cooldownDays: 0 })));
   });
 
   it("les règles et la boutique parlent aussi de la journée", () => {
