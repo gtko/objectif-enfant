@@ -6,7 +6,15 @@
     "web: ui -> data"
   ],
   "env-outside-config": [],
+  "file-size-ceilings": {},
   "floors": {},
+  "function-complexity-ceilings": {
+    "apps/api/src/children-routes.ts": 1,
+    "apps/web/src/pages/KidApp.tsx": 2,
+    "apps/web/src/pages/KidPanel.tsx": 1,
+    "apps/web/src/pages/RewardsTab.tsx": 1,
+    "packages/core/src/schedule.ts": 1
+  },
   "inter-domain-scc": [],
   "mutation-score-floors": {},
   "storage-keys-without-prefix": []
