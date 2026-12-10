@@ -200,7 +200,7 @@ label.field .hint, .hint { font-weight: 600; font-size: 13px; color: var(--muted
 
 /* Mascotte Pépite et états vides */
 .mascot { display: flex; align-items: center; gap: 14px; }
-.mascot-img { animation: float 3.2s ease-in-out infinite; }
+.mascot-img { flex: none; animation: float 3.2s ease-in-out infinite; }
 .bubble {
   position: relative; background: #fff; color: var(--ink); border-radius: 22px; padding: 12px 16px; font-weight: 700; font-size: 15px;
   box-shadow: var(--shadow); max-width: 34ch;
