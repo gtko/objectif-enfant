@@ -1,5 +1,5 @@
 /** Seul point d'accès réseau du front. */
-import type { Behavior, Child, Family, KidHome, Me, PointEvent, Redemption, Reward } from "./types";
+import type { Behavior, Child, Claim, Family, KidHome, Me, Mission, PointEvent, Redemption, Reward } from "./types";
 
 const TOKEN_KEY = "oe.token";
 /** Vide sur le web (même origine) ; URL du Worker dans l'app Tauri. */
@@ -91,7 +91,13 @@ export const api = {
   deliver: (id: string) => request<{ ok: true }>(`/redemptions/${id}/deliver`, { body: {} }),
   cancelRedemption: (id: string) => request<{ ok: true }>(`/redemptions/${id}/cancel`, { body: {} }),
 
+  claims: () => request<{ claims: Claim[] }>("/claims"),
+  approveClaim: (id: string) => request<{ claim: Claim; delta: number; late: boolean; child: Child | null }>(`/claims/${id}/approve`, { body: {} }),
+  refuseClaim: (id: string) => request<{ claim: Claim }>(`/claims/${id}/refuse`, { body: {} }),
+
   kid: () => request<KidHome>("/kid"),
+  claimMission: (behaviorId: string) => request<{ missions: Mission[] }>("/kid/claims", { body: { behaviorId } }),
+  cancelClaim: (id: string) => request<{ missions: Mission[] }>(`/kid/claims/${id}`, { method: "DELETE" }),
   buy: (rewardId: string) => request<{ child: Child }>(`/kid/buy/${rewardId}`, { body: {} }),
   setTarget: (rewardId: string | null) => request<{ ok: true }>("/kid/target", { body: { rewardId } }),
 };

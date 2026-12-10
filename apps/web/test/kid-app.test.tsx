@@ -19,7 +19,7 @@ const child = (extra: Partial<Child> = {}): Child => ({
   week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 49, paused: false }, lastWeek: { points: 40, max: 50, endAt: 0 }, ...extra,
 });
 const home = (extra: Partial<KidHome> = {}): KidHome => ({
-  family, child: child(), redemptions: [], streak: null,
+  family, child: child(), redemptions: [], streak: null, missions: [],
   rewards: [reward("a", 40), reward("b", 200, { description: "Une belle sortie", imageUrl: "/files/x.png" })],
   events: [event("e1", -1), event("e2", 1, { label: "Aide à la maison" }), event("old", 5, { weekId: "w0" })],
   ...extra,

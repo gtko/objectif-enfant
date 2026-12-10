@@ -5,6 +5,7 @@ import { artLabel, artValue, pastel } from "../ui/art";
 import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
 import { capitalize, countdown, plural, pointsValue, rhythmWords } from "../ui/format";
 import { earnedKeys, levelLabel } from "../ui/progress";
+import { ClaimsCard } from "./Claims";
 import type { ParentCtx } from "./ParentApp";
 import { isPaused, PresenceToggle } from "./Presence";
 import { SurpriseButton, SurpriseModal } from "./Surprise";
@@ -54,6 +55,7 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
       <KidHero ctx={ctx} child={child} />
       <div className="split">
         <div className="stack">
+          <ClaimsCard ctx={ctx} child={child} onDone={loadEvents} />
           <PresenceToggle ctx={ctx} child={child} onDone={loadEvents} />
           <Taps ctx={ctx} child={child} items={active} busy={busy} onTap={tap} />
           <SurpriseButton child={child} onOpen={() => setModal("surprise")} />

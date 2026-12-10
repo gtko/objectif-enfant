@@ -97,6 +97,20 @@
 .k-dots li.ok { background: var(--mint); }
 .k-dots li.ko { background: var(--card); box-shadow: inset 0 0 0 3px var(--coral-soft); }
 
+/* Mes missions : tuiles à cocher, en attente d'un parent, validées ou refusées */
+.k-missions { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.k-mission {
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; cursor: pointer;
+  border: 3px dashed var(--line); background: var(--card); color: var(--ink); border-radius: 20px; padding: 12px 8px; min-height: 132px;
+}
+.k-mission-title { font-weight: 800; font-size: 15px; line-height: 1.2; }
+.k-mission-state { font-size: 13px; font-weight: 800; color: var(--violet-dark); }
+.k-mission.wait { border: 3px solid var(--gold); background: var(--gold-soft); }
+.k-mission.wait .k-mission-state { color: var(--gold-ink); }
+.k-mission.done { border: 3px solid var(--mint); background: var(--mint-soft); cursor: default; opacity: 1; }
+.k-mission.done .k-mission-state { color: var(--mint-text); }
+.k-mission.no { border-style: solid; cursor: default; opacity: .6; }
+
 /* Objectif épinglé : la tirelire en haut de l'écran */
 .k-goal {
   display: flex; align-items: center; gap: 14px; text-align: left; border: 0; cursor: pointer; color: var(--ink);
@@ -148,6 +162,7 @@
 
 @media (min-width: 600px) {
   .k-wishes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .k-missions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .k-hello h1 { font-size: 34px; }
   .k-ring { width: 150px; height: 150px; }
   .k-ring-in { width: 120px; height: 120px; }
@@ -157,7 +172,8 @@
 /* Tablette paysage : semaine en haut, envies et journal côte à côte */
 @media (min-width: 900px) {
   .k-home { display: grid; grid-template-columns: 1.4fr 1fr; align-items: start; gap: 22px; }
-  .k-home > .k-week, .k-home > .k-goal, .k-home > .k-streak { grid-column: 1 / -1; }
+  .k-home > .k-week, .k-home > .k-goal, .k-home > .k-streak, .k-home > .k-missions-box { grid-column: 1 / -1; }
+  .k-missions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .k-home .k-wishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .k-shop .k-wishes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

@@ -121,3 +121,12 @@
 /* Validation de la journée (rythme quotidien) */
 .p-validate { margin-top: 12px; align-self: flex-start; }
 .p-level { align-self: flex-start; }
+.p-todo { align-self: flex-start; }
+.p-claims { border: 3px solid var(--gold); }
+.p-claim-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.p-claim { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.p-claim .art { flex: none; }
+.p-claim-title { flex: 1 1 0; min-width: 0; font-weight: 800; }
+.p-claim-actions { flex: 1 1 100%; display: flex; gap: 8px; justify-content: flex-end; }
+.p-claim .pts { font-weight: 800; color: var(--mint-text); }
+.p-late { margin: 0; align-self: flex-start; white-space: normal; text-align: left; }

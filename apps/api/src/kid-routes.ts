@@ -5,6 +5,7 @@ import type { AppEnv } from "./env";
 import { requireChild } from "./auth-middleware";
 import { all, first, newId, run, stmt } from "./platform/db";
 import { notFound, readJson, str } from "./platform/input";
+import { kidMissions } from "./platform/claims";
 import { streakProgress } from "./platform/streaks";
 import { childEvents, childSummary, familyRewards, familyView, findChild, redemptionView } from "./platform/views";
 import type { ChildRow, FamilyRow, RedemptionRow, RewardRow } from "./platform/rows";
@@ -29,6 +30,7 @@ export const kidRoutes = new Hono<AppEnv>()
       rewards: await familyRewards(db, s.familyId, true),
       redemptions: redemptions.map(redemptionView),
       streak: family ? await streakProgress(db, family, child.id, c.get("now")) : null,
+      missions: await kidMissions(db, s.familyId, child.id),
     });
   })
   .post("/buy/:rewardId", async (c) => {
