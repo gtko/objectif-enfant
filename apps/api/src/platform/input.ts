@@ -41,6 +41,15 @@ export function int(body: Json, key: string, range: { min: number; max: number }
   return value;
 }
 
+/** Liste d'entiers distincts, non vide, chacun dans l'intervalle (ex. jours de la semaine). */
+export function intList(body: Json, key: string, range: { min: number; max: number }): number[] | null {
+  const value = body[key];
+  if (value === undefined || value === null) return null;
+  const ok = Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === "number" && Number.isInteger(v) && v >= range.min && v <= range.max);
+  if (!ok) throw new HTTPException(400, { message: `Liste d'entiers entre ${range.min} et ${range.max} attendue : ${key}` });
+  return [...new Set(value as number[])];
+}
+
 export function notFound(what: string): never {
   throw new HTTPException(404, { message: `${what} introuvable` });
 }

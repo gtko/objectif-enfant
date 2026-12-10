@@ -4,9 +4,10 @@ import type { AppEnv, Session } from "./env";
 import { requireParent } from "./auth-middleware";
 import { all, first, newId, run, stmt } from "./platform/db";
 import { newCredentials } from "./platform/crypto";
-import { int, notFound, readJson, reqStr, str } from "./platform/input";
+import { daysToMask, isDaily, maskToDays } from "@objectif-enfant/core";
+import { int, intList, notFound, readJson, reqStr, str } from "./platform/input";
 import { familyView } from "./platform/views";
-import { settleDue } from "./platform/weeks";
+import { loadFamily, settleDue } from "./platform/weeks";
 import type { FamilyRow } from "./platform/rows";
 
 function validTimezone(tz: string): boolean {
@@ -33,24 +34,34 @@ export const familyRoutes = new Hono<AppEnv>()
     const parents = await all<{ id: string; name: string; email: string }>(c.env.DB, "SELECT id, name, email FROM parents WHERE family_id = ?", s.familyId);
     return c.json({ family: family ? familyView(family) : null, parents });
   })
+  /**
+   * Réglages. Changer les jours de validation (ex. passer d'un bilan par semaine à une validation chaque soir) solde
+   * tout de suite la période en cours : ses points vont dans les cagnottes et la suivante suit le nouveau rythme.
+   * Les autres réglages s'appliquent à la période suivante.
+   */
   .patch("/", async (c) => {
     const s = c.get("session");
+    const db = c.env.DB;
     const body = await readJson(c.req.raw);
     const name = str(body, "name", { max: 60, optional: true });
     const timezone = str(body, "timezone", { max: 60, optional: true });
     if (timezone && !validTimezone(timezone)) throw new HTTPException(400, { message: "Fuseau horaire inconnu" });
-    const weekly = int(body, "weeklyPoints", { min: 1, max: 1000 }, true);
+    const points = int(body, "periodPoints", { min: 1, max: 1000 }, true);
     const cpp = int(body, "centsPerPoint", { min: 1, max: 10_000 }, true);
-    const dow = int(body, "settleDow", { min: 0, max: 6 }, true);
+    const days = intList(body, "settleDays", { min: 0, max: 6 });
     const hour = int(body, "settleHour", { min: 0, max: 23 }, true);
+    const before = await loadFamily(db, s.familyId);
     await run(
-      c.env.DB,
+      db,
       `UPDATE families SET name = COALESCE(?, name), timezone = COALESCE(?, timezone), weekly_points = COALESCE(?, weekly_points),
-       cents_per_point = COALESCE(?, cents_per_point), settle_dow = COALESCE(?, settle_dow), settle_hour = COALESCE(?, settle_hour) WHERE id = ?`,
-      name, timezone, weekly, cpp, dow, hour, s.familyId,
+       cents_per_point = COALESCE(?, cents_per_point), settle_days = COALESCE(?, settle_days), settle_hour = COALESCE(?, settle_hour) WHERE id = ?`,
+      name, timezone, points, cpp, days && daysToMask(days), hour, s.familyId,
     );
-    const family = await first<FamilyRow>(c.env.DB, "SELECT * FROM families WHERE id = ?", s.familyId);
-    return c.json({ family: family ? familyView(family) : null });
+    const family = await loadFamily(db, s.familyId);
+    const settled = family.settle_days === before.settle_days
+      ? []
+      : await settleDue(db, c.get("now"), { familyId: s.familyId, mode: "replan", daily: isDaily(maskToDays(before.settle_days)) });
+    return c.json({ family: familyView(family), settled: settled.length });
   })
   /** Ajoute un second parent (même famille, ses propres identifiants). */
   .post("/parents", async (c) => {
@@ -90,9 +101,12 @@ export const familyRoutes = new Hono<AppEnv>()
     ]);
     return c.json({ ok: true });
   })
-  /** Clôture immédiate de la semaine pour toute la famille (bouton « faire le bilan maintenant »). */
+  /**
+   * Validation avant l'heure pour toute la famille (« Valider la journée », « Faire le bilan maintenant »).
+   * Une période déjà validée en avance n'est pas validée une seconde fois : settled vaut alors 0.
+   */
   .post("/settle-now", async (c) => {
     const s = c.get("session");
-    const settled = await settleDue(c.env.DB, c.get("now"), { familyId: s.familyId, force: true });
-    return c.json({ settled });
+    const results = await settleDue(c.env.DB, c.get("now"), { familyId: s.familyId, mode: "manual" });
+    return c.json({ settled: results.length, results });
   });

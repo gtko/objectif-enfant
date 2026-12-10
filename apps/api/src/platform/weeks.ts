@@ -1,5 +1,5 @@
-/** Semaines : ouverture, score courant et clôture du vendredi. */
-import { nextSettleAt, settleWeek, weekScore } from "@objectif-enfant/core";
+/** Périodes de points (une semaine ou une journée selon le rythme de la famille) : ouverture, score courant et validation. */
+import { isDaily, maskToDays, nextSettleAt, settleWeek, validatedEarly, weekScore } from "@objectif-enfant/core";
 import { all, first, newId, stmt } from "./db";
 import type { ChildRow, FamilyRow, WeekRow } from "./rows";
 
@@ -10,7 +10,7 @@ export async function loadFamily(db: D1Database, familyId: string): Promise<Fami
 }
 
 export function newWeekStatement(db: D1Database, family: FamilyRow, childId: string, startAt: number): D1PreparedStatement {
-  const endAt = nextSettleAt(startAt, family.timezone, family.settle_dow, family.settle_hour);
+  const endAt = nextSettleAt(startAt, family.timezone, maskToDays(family.settle_days), family.settle_hour);
   return stmt(
     db,
     "INSERT INTO weeks (id, child_id, family_id, start_at, end_at, base_points, max_points) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -41,45 +41,83 @@ export async function currentScore(db: D1Database, week: WeekRow): Promise<numbe
   return weekScore({ base: week.base_points, max: week.max_points }, await weekDeltas(db, week.id));
 }
 
-async function settleOne(db: D1Database, week: WeekRow, now: number): Promise<void> {
+/**
+ * due : échéance passée (cron). manual : un parent valide avant l'heure, l'échéance visée est alors sautée.
+ * replan : le rythme vient de changer, la période en cours est soldée et la suivante suit le nouveau calendrier.
+ */
+export type SettleMode = "due" | "manual" | "replan";
+
+export interface Settled {
+  childId: string;
+  earned: number;
+  max: number;
+}
+
+/** Libellé du bilan dans le journal, selon le rythme en vigueur pendant la période. */
+export const settlementLabel = (daily: boolean, earned: number, max: number): string =>
+  `Bilan de la ${daily ? "journée" : "semaine"} : ${earned}/${max}`;
+
+async function settleOne(db: D1Database, week: WeekRow, now: number, opts: { mode: SettleMode; daily?: boolean }): Promise<Settled | null> {
   const child = await first<ChildRow>(db, "SELECT * FROM children WHERE id = ?", week.child_id);
-  if (!child) return;
+  if (!child) return null;
   const family = await loadFamily(db, week.family_id);
+  const days = maskToDays(family.settle_days);
   const deltas = await weekDeltas(db, week.id);
   const result = settleWeek({ wallet: child.wallet, base: week.base_points, max: week.max_points }, deltas);
-  // Une seule clôture par semaine, même si le cron repasse ou tourne deux fois en même temps (spec/cagnotte, SettledAtMostOnce) :
+  // Validée avant l'heure, la période suivante ne se termine pas à l'échéance d'aujourd'hui mais à la suivante :
+  // sinon la même journée (ou la même semaine) rapporterait deux fois ses points.
+  const from = opts.mode === "replan" ? now : Math.max(week.end_at, now);
+  const next = nextSettleAt(from, family.timezone, days, family.settle_hour);
+  // Une seule clôture par période, même si le cron repasse ou tourne deux fois en même temps (spec/cagnotte, SettledAtMostOnce) :
   // chaque écriture du lot n'a lieu que si la précédente a modifié une ligne (changes() = 1), en commençant par le passage
-  // open -> settled de la semaine. Une seconde exécution ne trouve plus la semaine ouverte et n'écrit rien.
-  const next = nextSettleAt(Math.max(week.end_at, now), family.timezone, family.settle_dow, family.settle_hour);
-  await db.batch([
+  // open -> settled de la période. Une seconde exécution ne trouve plus la période ouverte et n'écrit rien.
+  const written = await db.batch([
     stmt(db, "UPDATE weeks SET status = 'settled', settled_points = ?, settled_at = ? WHERE id = ? AND status = 'open'", result.earned, now, week.id),
     stmt(db, "UPDATE children SET wallet = wallet + ? WHERE id = ? AND changes() = 1", result.earned, child.id),
     stmt(
       db,
       "INSERT INTO events (id, family_id, child_id, week_id, kind, label, emoji, delta, created_at) SELECT ?, ?, ?, ?, 'settlement', ?, '🏆', ?, ? WHERE changes() = 1",
-      newId(), family.id, child.id, week.id, `Bilan de la semaine : ${result.earned}/${week.max_points}`, result.earned, now,
+      newId(), family.id, child.id, week.id, settlementLabel(opts.daily ?? isDaily(days), result.earned, week.max_points), result.earned, now,
     ),
     stmt(
       db,
       "INSERT INTO weeks (id, child_id, family_id, start_at, end_at, base_points, max_points) SELECT ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1",
-      newId(), child.id, family.id, Math.max(week.end_at, now), next, family.weekly_points, family.weekly_points,
+      newId(), child.id, family.id, now, next, family.weekly_points, family.weekly_points,
     ),
   ]);
+  return written[0]?.meta.changes === 1 ? { childId: child.id, earned: result.earned, max: week.max_points } : null;
 }
 
-/** Clôture toutes les semaines échues (option : limitées à une famille, ou forcées maintenant). */
-export async function settleDue(db: D1Database, now: number, opts: { familyId?: string; force?: boolean } = {}): Promise<number> {
-  let settled = 0;
-  for (let round = 0; round < 10; round++) {
-    const due = opts.force
-      ? await all<WeekRow>(db, "SELECT * FROM weeks WHERE status = 'open' AND family_id = ?", opts.familyId ?? "")
-      : await all<WeekRow>(db, "SELECT * FROM weeks WHERE status = 'open' AND end_at <= ? LIMIT 500", now);
-    if (due.length === 0) break;
-    for (const week of due) {
-      await settleOne(db, opts.force ? { ...week, end_at: now } : week, now);
-      settled++;
+/** Périodes ouvertes d'une famille qu'un parent peut encore valider maintenant (pas déjà validées en avance). */
+async function openToValidate(db: D1Database, familyId: string, now: number, mode: SettleMode): Promise<WeekRow[]> {
+  const open = await all<WeekRow>(db, "SELECT * FROM weeks WHERE status = 'open' AND family_id = ?", familyId);
+  if (mode === "replan") return open;
+  const family = await loadFamily(db, familyId);
+  const calendar = { timeZone: family.timezone, days: maskToDays(family.settle_days), hour: family.settle_hour };
+  return open.filter((week) => !validatedEarly(week.end_at, now, calendar));
+}
+
+/**
+ * Valide les périodes : toutes celles arrivées à échéance (cron), ou celles d'une famille, tout de suite
+ * (mode manual ou replan). `daily` force le libellé du bilan quand le rythme vient de changer.
+ */
+export async function settleDue(db: D1Database, now: number, opts: { familyId?: string; mode?: SettleMode; daily?: boolean } = {}): Promise<Settled[]> {
+  const mode = opts.mode ?? "due";
+  const settled: Settled[] = [];
+  const settleAll = async (weeks: WeekRow[]): Promise<void> => {
+    for (const week of weeks) {
+      const done = await settleOne(db, week, now, opts.daily === undefined ? { mode } : { mode, daily: opts.daily });
+      if (done) settled.push(done);
     }
-    if (opts.force) break;
+  };
+  if (mode !== "due") {
+    await settleAll(await openToValidate(db, opts.familyId ?? "", now, mode));
+    return settled;
+  }
+  for (let round = 0; round < 10; round++) {
+    const due = await all<WeekRow>(db, "SELECT * FROM weeks WHERE status = 'open' AND end_at <= ? LIMIT 500", now);
+    if (due.length === 0) break;
+    await settleAll(due);
   }
   return settled;
 }
