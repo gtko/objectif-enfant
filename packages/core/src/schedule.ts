@@ -1,4 +1,4 @@
-/** Calendrier de la clôture hebdomadaire, dans le fuseau de la famille. */
+/** Calendrier des validations (chaque semaine ou chaque jour), dans le fuseau de la famille. */
 
 const DAY_MS = 86_400_000;
 
@@ -50,15 +50,29 @@ function zonedToUtc(year: number, month: number, day: number, hour: number, time
   return guess - offsetAt(first, timeZone);
 }
 
-/** Prochaine clôture (jour `dow`, heure `hour`, heure locale) strictement après `nowMs`. */
-export function nextSettleAt(nowMs: number, timeZone: string, dow: number, hour: number): number {
+/** Prochaine validation strictement après `nowMs` : un des jours `days` (0 = dimanche … 6 = samedi), à `hour` heure locale. */
+export function nextSettleAt(nowMs: number, timeZone: string, days: readonly number[], hour: number): number {
   const today = localParts(nowMs, timeZone);
-  const ahead = (dow - today.dow + 7) % 7;
-  for (const extra of [0, 7]) {
-    const base = new Date(Date.UTC(today.year, today.month - 1, today.day) + (ahead + extra) * DAY_MS);
+  for (let ahead = 0; ahead <= 7; ahead++) {
+    if (!days.includes((today.dow + ahead) % 7)) continue;
+    const base = new Date(Date.UTC(today.year, today.month - 1, today.day) + ahead * DAY_MS);
     const at = zonedToUtc(base.getUTCFullYear(), base.getUTCMonth() + 1, base.getUTCDate(), hour, timeZone);
     if (at > nowMs) return at;
   }
-  /* c8 ignore next */
-  throw new Error("nextSettleAt: aucune date trouvée");
+  throw new Error("nextSettleAt: aucun jour de validation");
+}
+
+/** Calendrier des validations d'une famille : fuseau, jours (0 = dimanche … 6 = samedi) et heure locale. */
+export interface SettleCalendar {
+  readonly timeZone: string;
+  readonly days: readonly number[];
+  readonly hour: number;
+}
+
+/**
+ * Vrai si la période ouverte a déjà été validée en avance : elle ne vise plus la prochaine échéance mais une suivante.
+ * Une validation manuelle n'est alors plus possible avant que l'échéance sautée soit passée (pas de double gain).
+ */
+export function validatedEarly(periodEndAt: number, nowMs: number, calendar: SettleCalendar): boolean {
+  return periodEndAt > nextSettleAt(nowMs, calendar.timeZone, calendar.days, calendar.hour);
 }
