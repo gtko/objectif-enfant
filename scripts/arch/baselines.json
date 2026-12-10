@@ -24,6 +24,7 @@
   "inter-domain-scc": [],
   "js-source-files": [],
   "mutation-score-floors": {},
+  "pure-core-effects": [],
   "storage-keys-without-prefix": [],
   "strict-type-errors": {}
 }
