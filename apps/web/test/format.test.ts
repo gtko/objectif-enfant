@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afford, boughtThisWeek, capitalize, countdown, interestOn, interestWhen, plural, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount, waitText } from "../src/ui/format";
+import { afford, boughtThisWeek, capitalize, comeBack, countdown, limitLabel, rewardLock, interestOn, interestWhen, plural, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount, waitText } from "../src/ui/format";
 import type { Family, Redemption } from "../src/data/types";
 
 const family = { centsPerPoint: 5, currency: "EUR" } as Family;
@@ -90,3 +90,41 @@ describe("intérêts sur l'épargne", () => {
     expect(savingsTip({ family: { ...daily, interestPercent: 0 }, child: { wallet: 200 }, redemptions: [] })).toBeNull();
   });
 });
+
+describe("limite d'achat d'une récompense", () => {
+  const DAY = 86_400_000;
+  const T0 = Date.UTC(2026, 11, 10, 18, 0);
+  const film = { id: "film", cooldownDays: 7 };
+  const buy = (rewardId: string | null, createdAt: number, status: Redemption["status"] = "pending"): Redemption =>
+    ({ id: `${rewardId}-${createdAt}`, childId: "c1", rewardId, title: "Soirée film", emoji: "🍿", costPoints: 40, status, createdAt });
+
+  it("dit la limite en clair", () => {
+    expect(limitLabel(1)).toBe("1 fois par jour");
+    expect(limitLabel(7)).toBe("1 fois par semaine");
+    expect(limitLabel(14)).toBe("1 fois toutes les 2 semaines");
+    expect(limitLabel(30)).toBe("1 fois par mois");
+    expect(limitLabel(3)).toBe("1 fois tous les 3 jours");
+  });
+
+  it("bloque la récompense jusqu'à la fin du délai après le dernier achat non annulé", () => {
+    expect(rewardLock(film, [], T0)).toBeNull();
+    expect(rewardLock(film, [buy("film", T0 - DAY)], T0)).toBe(T0 + 6 * DAY);
+    expect(rewardLock(film, [buy("film", T0 - 9 * DAY), buy("film", T0 - 2 * DAY, "delivered"), buy("film", T0 - 5 * DAY)], T0)).toBe(T0 + 5 * DAY);
+    expect(rewardLock(film, [buy("film", T0 - 7 * DAY)], T0)).toBeNull();
+    expect(rewardLock(film, [buy("film", T0 - DAY, "cancelled")], T0)).toBeNull();
+    expect(rewardLock(film, [buy("autre", T0 - DAY), buy(null, T0 - DAY)], T0)).toBeNull();
+    expect(rewardLock({ id: "film", cooldownDays: 0 }, [buy("film", T0 - 1000)], T0)).toBeNull();
+    // sans date fournie, l'horloge du moment sert de repère
+    expect(rewardLock(film, [buy("film", Date.now() - DAY)])).toBeGreaterThan(Date.now());
+  });
+
+  it("annonce l'attente en jours, puis en heures le dernier jour", () => {
+    expect(comeBack(T0 + 7 * DAY, T0)).toBe("dans 7 jours");
+    expect(comeBack(T0 + 2 * DAY + 1, T0)).toBe("dans 3 jours");
+    expect(comeBack(T0 + DAY, T0)).toBe("dans 1 jour");
+    expect(comeBack(T0 + DAY - 60_000, T0)).toBe("dans 23 heures et 59 min");
+    expect(comeBack(T0 + 20 * 60_000, T0)).toBe("dans 20 min");
+    expect(comeBack(Date.now() + 3 * DAY + 5000)).toBe("dans 4 jours");
+  });
+});
+

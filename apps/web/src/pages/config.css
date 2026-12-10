@@ -63,3 +63,4 @@
 }
 .c-day[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
 .c-day:disabled { cursor: not-allowed; opacity: .75; }
+.c-limit { align-self: center; }

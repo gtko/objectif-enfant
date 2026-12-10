@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { boostedCost, canBuy } from "@objectif-enfant/core";
+import { boostedCost, canBuy, cooldownMs, daysLeft, lockedUntil } from "@objectif-enfant/core";
 import type { AppEnv } from "./env";
 import { requireChild } from "./auth-middleware";
-import { all, first, newId, run } from "./platform/db";
+import { all, first, newId, run, stmt } from "./platform/db";
 import { notFound, readJson, str } from "./platform/input";
 import { childEvents, childSummary, familyRewards, familyView, findChild, redemptionView } from "./platform/views";
 import type { ChildRow, FamilyRow, RedemptionRow, RewardRow } from "./platform/rows";
@@ -40,17 +40,25 @@ export const kidRoutes = new Hono<AppEnv>()
     const gift = reward.cost_points - price;
     if (!canBuy(child.wallet, price)) throw new HTTPException(409, { message: "Pas encore assez de points dans ta cagnotte" });
     const now = c.get("now");
-    // Débit atomique : la condition wallet >= prix est revérifiée par la base.
-    const debited = await run(db, "UPDATE children SET wallet = wallet - ? WHERE id = ? AND wallet >= ?", price, child.id, price);
-    if (debited === 0) throw new HTTPException(409, { message: "Pas encore assez de points dans ta cagnotte" });
-    const id = newId();
-    await db.batch([
-      db.prepare("INSERT INTO redemptions (id, family_id, child_id, reward_id, title, emoji, cost_points, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, s.familyId, child.id, reward.id, reward.title, reward.emoji, price, now),
-      db.prepare("INSERT INTO events (id, family_id, child_id, kind, label, emoji, delta, note, created_at) VALUES (?, ?, ?, 'purchase', ?, ?, ?, ?, ?)")
-        .bind(newId(), s.familyId, child.id, `Achat : ${reward.title}`, reward.emoji, -price, gift > 0 ? `Coup de pouce des parents : ${gift} pts offerts` : null, now),
-      db.prepare("UPDATE children SET target_reward_id = NULL WHERE id = ? AND target_reward_id = ?").bind(child.id, reward.id),
+    // Récompense limitée (« 1 fois par semaine ») : le dernier achat non annulé de cet enfant la bloque un moment.
+    const last = await first<{ at: number | null }>(db, "SELECT MAX(created_at) AS at FROM redemptions WHERE child_id = ? AND reward_id = ? AND status <> 'cancelled'", child.id, reward.id);
+    const until = lockedUntil(last?.at ?? null, reward.cooldown_days, now);
+    if (until !== null) {
+      const days = daysLeft(until, now);
+      throw new HTTPException(409, { message: `Tu as déjà pris « ${reward.title} » : de nouveau disponible dans ${days} jour${days > 1 ? "s" : ""}` });
+    }
+    // Un seul lot : la base revérifie la cagnotte et la limite au moment du débit, et chaque écriture suit la précédente.
+    const written = await db.batch([
+      stmt(db, `UPDATE children SET wallet = wallet - ? WHERE id = ? AND wallet >= ?
+        AND NOT EXISTS (SELECT 1 FROM redemptions WHERE child_id = ? AND reward_id = ? AND status <> 'cancelled' AND created_at > ?)`,
+        price, child.id, price, child.id, reward.id, now - cooldownMs(reward.cooldown_days)),
+      stmt(db, "INSERT INTO redemptions (id, family_id, child_id, reward_id, title, emoji, cost_points, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1",
+        newId(), s.familyId, child.id, reward.id, reward.title, reward.emoji, price, now),
+      stmt(db, "INSERT INTO events (id, family_id, child_id, kind, label, emoji, delta, note, created_at) SELECT ?, ?, ?, 'purchase', ?, ?, ?, ?, ? WHERE changes() = 1",
+        newId(), s.familyId, child.id, `Achat : ${reward.title}`, reward.emoji, -price, gift > 0 ? `Coup de pouce des parents : ${gift} pts offerts` : null, now),
+      stmt(db, "UPDATE children SET target_reward_id = NULL WHERE id = ? AND target_reward_id = ? AND changes() = 1", child.id, reward.id),
     ]);
+    if (written[0]?.meta.changes !== 1) throw new HTTPException(409, { message: "Cet achat n'est plus possible : regarde ta cagnotte" });
     return c.json({ child: await childSummary(db, await me(db, s.familyId, child.id)) }, 201);
   })
   .post("/target", async (c) => {

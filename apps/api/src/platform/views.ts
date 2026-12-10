@@ -33,6 +33,7 @@ export function rewardView(r: RewardRow) {
     imageKey: r.image_key,
     costPoints: r.cost_points,
     boostPercent: r.boost_percent,
+    cooldownDays: r.cooldown_days,
     realCents: r.real_cents,
     active: r.active === 1,
     sort: r.sort,

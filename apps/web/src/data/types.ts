@@ -59,6 +59,7 @@ export interface Reward {
   imageKey: string | null;
   costPoints: number;
   boostPercent: number;
+  cooldownDays: number;
   realCents: number | null;
   active: boolean;
   sort: number;

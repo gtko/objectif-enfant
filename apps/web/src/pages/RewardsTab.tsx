@@ -4,7 +4,7 @@ import { api, assetUrl } from "../data/api";
 import type { Family, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, Coin, EmptyState, IconPicker, Modal } from "../ui/components";
-import { afford, money, pointsValue, priceOf, rhythmWords, waitText } from "../ui/format";
+import { afford, capitalize, limitLabel, money, pointsValue, priceOf, rhythmWords, waitText } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import "./config.css";
 
@@ -16,6 +16,9 @@ const perfectWeeks = (cost: number, f: Family) => waitText(afford(cost, 0, f));
 /** Parts qu'un parent peut offrir sur une récompense, en pourcentage (0 = pas de coup de pouce). */
 export const BOOSTS = [0, 25, 50, 75];
 
+/** Limites d'achat proposées, en jours entre deux achats du même enfant (0 = sans limite). */
+export const LIMITS = [0, 1, 7, 14, 30];
+
 /** « 9,99 » ou « 9.99 » → centimes ; vide → null ; illisible → NaN. */
 export function eurosToCents(euros: string): number | null {
   return euros.trim() ? Math.round(Number(euros.replace(",", ".")) * 100) : null;
@@ -24,7 +27,7 @@ export function eurosToCents(euros: string): number | null {
 export function RewardsTab({ ctx }: { ctx: ParentCtx }) {
   const [editing, setEditing] = useState<Partial<Reward> | null>(null);
   const { rewards, family } = ctx.data;
-  const create = () => setEditing({ emoji: DEFAULT_REWARD_ART, costPoints: 50, boostPercent: 0 });
+  const create = () => setEditing({ emoji: DEFAULT_REWARD_ART, costPoints: 50, boostPercent: 0, cooldownDays: 0 });
   return (
     <div className="stack">
       <section className="card c-head c-banner">
@@ -73,6 +76,7 @@ function RewardTile({ reward: r, family, onEdit }: { reward: Reward; family: Fam
         <span className="c-euros">≈ {pointsValue(price, family)}</span>
       </span>
       {r.boostPercent > 0 && <span className="pill green">Coup de pouce −{r.boostPercent} %</span>}
+      {r.cooldownDays > 0 && <span className="pill c-limit">{limitLabel(r.cooldownDays)}</span>}
       <span className="muted small">
         {r.realCents !== null ? `Vaut ${money(r.realCents, family)} · ` : ""}{perfectWeeks(price, family)}
       </span>
@@ -80,7 +84,7 @@ function RewardTile({ reward: r, family, onEdit }: { reward: Reward; family: Fam
   );
 }
 
-type RewardForm = { title: string; description: string; emoji: string; cost: number; boost: number; euros: string; active: boolean };
+type RewardForm = { title: string; description: string; emoji: string; cost: number; boost: number; limit: number; euros: string; active: boolean };
 
 function initialForm(value: Partial<Reward>): RewardForm {
   return {
@@ -89,6 +93,7 @@ function initialForm(value: Partial<Reward>): RewardForm {
     emoji: value.emoji ?? DEFAULT_REWARD_ART,
     cost: value.costPoints ?? 50,
     boost: value.boostPercent ?? 0,
+    limit: value.cooldownDays ?? 0,
     euros: value.realCents != null ? (value.realCents / 100).toFixed(2) : "",
     active: value.active ?? true,
   };
@@ -113,8 +118,8 @@ function RewardModal({ ctx, value, onClose }: { ctx: ParentCtx; value: Partial<R
     }
   };
   const save = async () => {
-    const { title, description, emoji, cost, boost, active } = form;
-    const body: Partial<Reward> = { title, description, emoji, costPoints: cost, boostPercent: boost, realCents, active, ...(imageKey ? { imageKey } : {}) };
+    const { title, description, emoji, cost, boost, limit, active } = form;
+    const body: Partial<Reward> = { title, description, emoji, costPoints: cost, boostPercent: boost, cooldownDays: limit, realCents, active, ...(imageKey ? { imageKey } : {}) };
     try {
       if (value.id) await api.updateReward(value.id, body);
       else await api.addReward(body);
@@ -169,6 +174,7 @@ function RewardFields({ form, patch, family, realCents }: {
         <input className="input" type="number" min={1} value={form.cost} onChange={(e) => patch({ cost: Math.max(1, Number(e.target.value)) })} />
       </label>
       <BoostField form={form} patch={patch} family={family} />
+      <LimitField form={form} patch={patch} />
       <div className="field">Illustration<IconPicker kind="reward" value={form.emoji} onChange={(emoji) => patch({ emoji })} /></div>
     </>
   );
@@ -185,6 +191,19 @@ function BoostField({ form, patch, family }: { form: RewardForm; patch: (p: Part
       </span>
       <select className="input" value={form.boost} onChange={(e) => patch({ boost: Number(e.target.value) })}>
         {boosts.map((b) => <option key={b} value={b}>{b === 0 ? "Pas de coup de pouce" : `J'offre ${b} % du cadeau`}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** Limite d'achat : un petit privilège reste un plaisir s'il ne se prend pas tous les jours. */
+function LimitField({ form, patch }: { form: RewardForm; patch: (p: Partial<RewardForm>) => void }) {
+  const limits = LIMITS.includes(form.limit) ? LIMITS : [...LIMITS, form.limit].sort((a, b) => a - b);
+  return (
+    <label className="field">Limite d'achat
+      <span className="hint">{form.limit > 0 ? "chaque enfant peut la prendre " + limitLabel(form.limit) : "facultatif : pour qu'un privilège reste rare"}</span>
+      <select className="input" value={form.limit} onChange={(e) => patch({ limit: Number(e.target.value) })}>
+        {limits.map((d) => <option key={d} value={d}>{d === 0 ? "Sans limite" : capitalize(limitLabel(d))}</option>)}
       </select>
     </label>
   );

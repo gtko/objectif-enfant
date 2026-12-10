@@ -23,7 +23,7 @@ export const behaviors: Behavior[] = [
 ];
 
 const reward = (id: string, title: string, sort: number, over: Partial<Reward> = {}): Reward => ({
-  id, title, description: null, emoji: "i:rw-movie", imageUrl: null, imageKey: null, costPoints: 60, boostPercent: 0, realCents: null, active: true, sort, ...over,
+  id, title, description: null, emoji: "i:rw-movie", imageUrl: null, imageKey: null, costPoints: 60, boostPercent: 0, cooldownDays: 0, realCents: null, active: true, sort, ...over,
 });
 export const rewards: Reward[] = [
   reward("r4", "Quatrième", 4),
