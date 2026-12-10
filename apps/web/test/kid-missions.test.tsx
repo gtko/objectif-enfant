@@ -16,7 +16,7 @@ const child = (extra: Partial<Child> = {}): Child => ({
   id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 12, targetRewardId: null, onDemand: false, progress: { xp: 0, perfectPeriods: 0, hearts: 0, streaks: 0 },
   week: { id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 10, score: 8, paused: false }, lastWeek: null, ...extra,
 });
-const home = (missions: Mission[], extra: Partial<KidHome> = {}): KidHome => ({ family, child: child(), redemptions: [], rewards: [], events: [], streak: null, missions, ...extra });
+const home = (missions: Mission[], extra: Partial<KidHome> = {}): KidHome => ({ family, child: child(), redemptions: [], rewards: [], events: [], streak: null, missions, pot: null, ...extra });
 
 beforeEach(() => {
   localStorage.clear();

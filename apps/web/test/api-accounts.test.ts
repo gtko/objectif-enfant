@@ -77,6 +77,20 @@ describe("api : comptes parents", () => {
     expect(sent(f)).toMatchObject({ url: "/api/kid/claims/k1", method: "DELETE", body: null });
   });
 
+  it("lit, crée, fête et annule le projet de famille ; la tablette y verse", async () => {
+    const f = stubFetch(200, { pot: { id: "p1" }, ok: true, refunded: [], given: 5 });
+    expect((await api.pot()).pot?.id).toBe("p1");
+    expect(sent(f)).toMatchObject({ url: "/api/pot", body: null });
+    await api.createPot({ title: "Parc", emoji: "i:rw-park", targetPoints: 100, teamBonus: 2 });
+    expect(sent(f)).toMatchObject({ url: "/api/pot", method: "POST", body: { title: "Parc", emoji: "i:rw-park", targetPoints: 100, teamBonus: 2 } });
+    await api.finishPot("p1");
+    expect(sent(f)).toMatchObject({ url: "/api/pot/p1/done", method: "POST", body: {} });
+    expect((await api.cancelPot("p1")).refunded).toEqual([]);
+    expect(sent(f)).toMatchObject({ url: "/api/pot/p1/cancel", method: "POST", body: {} });
+    expect((await api.giveToPot(5)).given).toBe(5);
+    expect(sent(f)).toMatchObject({ url: "/api/kid/pot", method: "POST", body: { points: 5 } });
+  });
+
   it("remonte le message d'erreur de l'API", async () => {
     stubFetch(400, { error: "Mot de passe actuel incorrect" });
     const err = await api.changePassword({ currentPassword: "x", newPassword: "nouveau-secret" }).catch((e: unknown) => e);

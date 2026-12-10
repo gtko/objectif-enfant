@@ -6,6 +6,7 @@ import { artValue } from "../ui/art";
 import { Art, Coin, EmptyState, IconPicker, Modal } from "../ui/components";
 import { afford, capitalize, limitLabel, money, pointsValue, priceOf, rhythmWords, shopAdvice, waitText } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
+import { PotCard } from "./Pot";
 import "./config.css";
 
 export const DEFAULT_REWARD_ART = artValue("rw-gift");
@@ -42,6 +43,7 @@ export function RewardsTab({ ctx }: { ctx: ParentCtx }) {
         <button className="btn" onClick={create}>Nouvelle récompense</button>
       </section>
       {advice && <p className="pill gold c-advice" role="note"><Art value={artValue("mascot-think")} size={32} />{advice}</p>}
+      <PotCard ctx={ctx} />
       {rewards.length === 0 ? (
         <div className="card">
           <EmptyState pose="gift" title="La boutique est vide"

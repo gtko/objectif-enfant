@@ -66,3 +66,10 @@
 .c-limit { align-self: center; }
 .c-advice { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.35; }
 .c-advice .art { flex: none; }
+
+/* Projet de famille (cagnotte commune) */
+.c-pot { border: 3px solid var(--mint); padding: 18px 22px; }
+.c-pot .bar > span { background: var(--mint); }
+.c-pot-shares { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.c-pot-shares .pill { white-space: normal; }
+.c-pot-cancel { align-self: flex-start; }

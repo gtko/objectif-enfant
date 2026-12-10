@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { canBuy } from "@objectif-enfant/core";
 import { api, ApiError, assetUrl } from "../data/api";
-import type { Child, Family, KidHome, Mission, PointEvent, Redemption, Reward } from "../data/types";
+import type { Child, Family, KidHome, Mission, PointEvent, Pot, Redemption, Reward } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, chime, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
 import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, streakText, TIER_WORDS, waitCount } from "../ui/format";
 import { kidNews, seenNow, type Seen } from "../ui/progress";
 import { approvedNews, freshlyApproved, Missions } from "./KidMissions";
+import { givenText, KidPot, potNews } from "./KidPot";
 import { LevelChip, ProgressModal } from "./KidProgress";
 import "./kid.css";
 
@@ -56,14 +57,18 @@ function writeSeen(seen: Seen): void {
 function useKidHome(show: (text: string) => void) {
   const [home, setHome] = useState<KidHome | null>(null);
   const missions = useRef<Mission[]>([]);
+  const pot = useRef<Pot | null>(null);
   const load = useCallback(async () => {
     const data = await api.kid();
     setHome(data);
     const current = seenNow(data.child.wallet, data.child.progress);
     const approved = freshlyApproved(missions.current, data.missions);
+    const team = potNews(pot.current, data.pot);
     missions.current = data.missions;
+    pot.current = data.pot;
     const news = [
       approved.length > 0 ? approvedNews(approved) : null,
+      team,
       kidNews(readSeen(current), { wallet: data.child.wallet, progress: data.child.progress, events: data.events, period: rhythmWords(data.family).period }),
     ].filter((t) => t !== null);
     if (news.length > 0) {
@@ -78,12 +83,14 @@ function useKidHome(show: (text: string) => void) {
     const t = setInterval(() => void load().catch(() => undefined), 20_000);
     return () => clearInterval(t);
   }, [load]);
-  return { home, load };
+  /** Après un versement de l'enfant, la cagnotte commune est déjà à jour : pas d'annonce en double au rechargement. */
+  const sawPot = useCallback((next: Pot | null) => { pot.current = next; }, []);
+  return { home, load, sawPot };
 }
 
 export function KidApp({ onLogout }: { onLogout: () => void }) {
   const toast = useToast();
-  const { home, load } = useKidHome(toast.show);
+  const { home, load, sawPot } = useKidHome(toast.show);
   const [buying, setBuying] = useState<Reward | null>(null);
   const [tab, setTab] = useState<KidTab>("home");
   const [progressOpen, setProgressOpen] = useState(false);
@@ -115,6 +122,17 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
       toast.show(e instanceof ApiError ? e.message : "Oups");
     }
   };
+  const give = async (points: number) => {
+    try {
+      const done = await api.giveToPot(points);
+      sawPot(done.pot);
+      celebrate();
+      toast.show(givenText(done.given, done.pot));
+      await load();
+    } catch (e) {
+      toast.show(e instanceof ApiError ? e.message : "Oups");
+    }
+  };
   const aim = async (r: Reward) => {
     await api.setTarget(child.targetRewardId === r.id ? null : r.id).catch(() => undefined);
     setBuying(null);
@@ -125,7 +143,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
     <>
       <div className="page k-page">
         <KidHeader child={child} onProgress={() => setProgressOpen(true)} />
-        {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} onTick={(m) => void tick(m)} />}
+        {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} onTick={(m) => void tick(m)} onGive={give} />}
         {tab === "shop" && <ShopTab home={home} onPick={setBuying} />}
         {tab === "history" && <HistoryTab events={events} onLogout={onLogout} />}
       </div>
@@ -157,9 +175,9 @@ function KidHeader({ child, onProgress }: { child: Child; onProgress: () => void
   );
 }
 
-interface HomeTabProps { home: KidHome; onPick: (r: Reward) => void; onShop: () => void; onTick: (m: Mission) => void }
+interface HomeTabProps { home: KidHome; onPick: (r: Reward) => void; onShop: () => void; onTick: (m: Mission) => void; onGive: (points: number) => Promise<void> }
 
-function HomeTab({ home, onPick, onShop, onTick }: HomeTabProps) {
+function HomeTab({ home, onPick, onShop, onTick, onGive }: HomeTabProps) {
   const { child, family, rewards, events } = home;
   const week = child.week;
   const words = rhythmWords(family);
@@ -171,6 +189,7 @@ function HomeTab({ home, onPick, onShop, onTick }: HomeTabProps) {
       <WeekCard child={child} family={family} tip={savingsTip(home)} />
       {home.streak && <StreakCard streak={home.streak} when={interestWhen(family)} />}
       <Missions missions={home.missions} paused={!week || week.paused} onClaim={onTick} onCancel={onTick} />
+      <KidPot pot={home.pot} child={child} period={words.period} onGive={onGive} />
       <div className="k-col">
         <Wishes title="Mes envies" rewards={wishes.slice(0, HOME_WISHES)} child={child} redemptions={home.redemptions} onPick={onPick} />
         {wishes.length > HOME_WISHES && <button className="btn ghost block" onClick={onShop}>Voir toute la boutique</button>}

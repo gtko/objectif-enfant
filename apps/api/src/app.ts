@@ -9,6 +9,7 @@ import { childrenRoutes, eventRoutes } from "./children-routes";
 import { behaviorRoutes } from "./behaviors-routes";
 import { redemptionRoutes, rewardRoutes } from "./rewards-routes";
 import { claimRoutes, kidClaimRoutes } from "./claims-routes";
+import { kidPotRoutes, potRoutes } from "./pot-routes";
 import { kidRoutes } from "./kid-routes";
 import { fileRoutes } from "./files-routes";
 
@@ -28,6 +29,8 @@ app.route("/rewards", rewardRoutes);
 app.route("/redemptions", redemptionRoutes);
 app.route("/claims", claimRoutes);
 app.route("/kid/claims", kidClaimRoutes);
+app.route("/pot", potRoutes);
+app.route("/kid/pot", kidPotRoutes);
 app.route("/kid", kidRoutes);
 app.route("/files", fileRoutes);
 
