@@ -9,6 +9,22 @@
     "build": "pnpm --filter web build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "deploy": "pnpm --filter web build && pnpm --filter api deploy"
+    "deploy": "pnpm --filter web build && pnpm --filter api deploy",
+    "test:coverage": "pnpm -r --if-present test --coverage.enabled --coverage.reporter=lcov --coverage.reporter=text-summary",
+    "e2e": "node e2e/journeys.mjs",
+    "check:arch": "node --test scripts/arch/*.test.mjs",
+    "check:arch:update": "node scripts/arch/update-baselines.mjs",
+    "check:arch:shrink": "node scripts/arch/ratchet-shrink-only.mjs origin/main",
+    "check:concepts": "node scripts/arch/concepts-report.mjs",
+    "check:mutation": "node scripts/arch/mutation-pr.mjs origin/main",
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.97.0",
+    "playwright-core": "^1.65.2",
+    "vitest": "^5.1.2"
   }
 }

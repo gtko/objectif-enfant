@@ -47,15 +47,23 @@ async function settleOne(db: D1Database, week: WeekRow, now: number): Promise<vo
   const family = await loadFamily(db, week.family_id);
   const deltas = await weekDeltas(db, week.id);
   const result = settleWeek({ wallet: child.wallet, base: week.base_points, max: week.max_points }, deltas);
+  // Une seule clôture par semaine, même si le cron repasse ou tourne deux fois en même temps (spec/cagnotte, SettledAtMostOnce) :
+  // chaque écriture du lot n'a lieu que si la précédente a modifié une ligne (changes() = 1), en commençant par le passage
+  // open -> settled de la semaine. Une seconde exécution ne trouve plus la semaine ouverte et n'écrit rien.
+  const next = nextSettleAt(Math.max(week.end_at, now), family.timezone, family.settle_dow, family.settle_hour);
   await db.batch([
     stmt(db, "UPDATE weeks SET status = 'settled', settled_points = ?, settled_at = ? WHERE id = ? AND status = 'open'", result.earned, now, week.id),
-    stmt(db, "UPDATE children SET wallet = wallet + ? WHERE id = ?", result.earned, child.id),
+    stmt(db, "UPDATE children SET wallet = wallet + ? WHERE id = ? AND changes() = 1", result.earned, child.id),
     stmt(
       db,
-      "INSERT INTO events (id, family_id, child_id, week_id, kind, label, emoji, delta, created_at) VALUES (?, ?, ?, ?, 'settlement', ?, '🏆', ?, ?)",
+      "INSERT INTO events (id, family_id, child_id, week_id, kind, label, emoji, delta, created_at) SELECT ?, ?, ?, ?, 'settlement', ?, '🏆', ?, ? WHERE changes() = 1",
       newId(), family.id, child.id, week.id, `Bilan de la semaine : ${result.earned}/${week.max_points}`, result.earned, now,
     ),
-    newWeekStatement(db, family, child.id, Math.max(week.end_at, now)),
+    stmt(
+      db,
+      "INSERT INTO weeks (id, child_id, family_id, start_at, end_at, base_points, max_points) SELECT ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1",
+      newId(), child.id, family.id, Math.max(week.end_at, now), next, family.weekly_points, family.weekly_points,
+    ),
   ]);
 }
 

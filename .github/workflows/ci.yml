@@ -1,0 +1,128 @@
+# CI : les 10 concepts (scripts/arch) + tests, couverture des lignes modifiées, mutation, preuve formelle, e2e.
+# Chaque job est un check requis de la protection de branche de main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  arch:
+    name: Garde-fous d'architecture
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # fetch-depth 0 : la comparaison des exceptions lit scripts/arch/baselines.json sur la branche cible.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run check:arch
+      # Tableau de bord des 10 concepts (résumé du job) : règles vérifiées et dette restante.
+      - name: Tableau de bord des 10 concepts
+        run: pnpm run check:concepts
+      # Les exceptions de scripts/arch/baselines.json ne peuvent que rétrécir : une PR ne peut pas « autoriser » une dette.
+      - name: Exceptions d'architecture en baisse seulement
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/arch/ratchet-shrink-only.mjs "origin/$BASE_REF"
+
+  test:
+    name: Tests et couverture
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      # Unitaires et intégration (Workers + D1 en mémoire), avec couverture lcov par projet.
+      - run: pnpm run test:coverage
+      # Concept 7 : au moins 90 % des lignes exécutables ajoutées ou modifiées par la PR sont exécutées par les tests.
+      - name: Couverture des lignes modifiées
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: >-
+          node scripts/arch/diff-coverage.mjs "origin/$BASE_REF"
+          packages/core packages/core/coverage/lcov.info
+          apps/api apps/api/coverage/lcov.info
+          apps/web apps/web/coverage/lcov.info
+
+  e2e:
+    name: Parcours e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter ./apps/web build
+      # Chromium de ubuntu-latest (google-chrome préinstallé) ; aucun réseau externe pendant les parcours.
+      - run: pnpm run e2e
+
+  # Concept 9 : Stryker sur les fichiers du cœur pur modifiés par la PR ; chaque fichier garde au moins son score.
+  mutation:
+    name: Tests de mutation (cœur modifié)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Stryker sur les fichiers du cœur modifiés
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node scripts/arch/mutation-pr.mjs "origin/$BASE_REF"
+
+  # Concept 10 : TLC explore tous les états des modèles TLA+ (spec/) et prouve leurs invariants.
+  # tla2tools.jar épinglé (version + SHA-256) ; Java est préinstallé sur ubuntu-latest.
+  formal:
+    name: Preuve formelle (TLA+ / TLC)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TLA_VERSION: v1.8.0
+      TLA_SHA256: 28db9aefb82351b746c3d87cfab58a9c82ae704ebcc9ee7544b79e68462d6f1b
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Télécharger et vérifier tla2tools.jar
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/tla2tools.jar" "https://github.com/tlaplus/tlaplus/releases/download/$TLA_VERSION/tla2tools.jar"
+          echo "$TLA_SHA256  $RUNNER_TEMP/tla2tools.jar" | sha256sum -c -
+      - name: Vérifier les modèles avec TLC
+        run: node scripts/arch/formal-check.mjs "$RUNNER_TEMP/tla2tools.jar"

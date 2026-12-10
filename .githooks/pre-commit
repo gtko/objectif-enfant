@@ -1,0 +1,13 @@
+#!/bin/sh
+# Contrôles rapides avant chaque commit (quelques secondes) : garde-fous d'architecture (les 10 concepts).
+# Installé par `pnpm install` (script prepare → core.hooksPath=.githooks). La CI refait les mêmes contrôles :
+# contourner le hook (--no-verify) ne fait que repousser l'échec à la PR.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+if [ ! -d node_modules ]; then
+  echo "pre-commit : dépendances absentes (pnpm install), contrôles sautés (la CI les fera)." >&2
+  exit 0
+fi
+
+node --test --test-reporter=dot scripts/arch/*.test.mjs

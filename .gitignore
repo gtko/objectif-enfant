@@ -8,3 +8,6 @@ app/src-tauri/gen/android/app/build
 app/src-tauri/gen/android/.gradle
 app/src-tauri/gen/android/build
 .DS_Store
+reports
+.stryker-tmp
+coverage

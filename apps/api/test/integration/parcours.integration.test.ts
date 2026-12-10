@@ -1,23 +1,21 @@
 /**
- * Parcours complet contre un Worker local : `pnpm --filter api dev` puis
- * `E2E_URL=http://localhost:8787 pnpm --filter api test`. Ignoré sans E2E_URL.
+ * Parcours famille complet contre le vrai Worker (Miniflare, D1 et R2 en mémoire), sans serveur à lancer :
+ * inscription, -1, bonus plafonné, annulation, clôture, appairage de la tablette, achat, remboursement, second parent.
  */
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startHarness, type Harness } from "./harness";
 
-const BASE = process.env.E2E_URL;
+let h: Harness;
+beforeAll(async () => {
+  h = await startHarness();
+});
+afterAll(() => h.dispose());
 
-async function call(path: string, opts: { method?: string; token?: string; body?: unknown } = {}) {
-  const res = await fetch(`${BASE}/api${path}`, {
-    method: opts.method ?? (opts.body ? "POST" : "GET"),
-    headers: { "Content-Type": "application/json", ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) },
-    body: opts.body ? JSON.stringify(opts.body) : null,
-  });
-  return { status: res.status, json: (await res.json()) as any };
-}
+const call: Harness["call"] = (path, opts) => h.call(path, opts);
 
-describe.skipIf(!BASE)("parcours famille de bout en bout", () => {
+describe("parcours famille de bout en bout", () => {
   it("inscription, -1, bonus plafonné, clôture, achat, remboursement", async () => {
-    const email = `p${Date.now()}@exemple.fr`;
+    const email = `p${crypto.randomUUID()}@exemple.fr`;
     const signup = await call("/auth/signup", { body: { email, password: "motdepasse", name: "Papa" } });
     expect(signup.status).toBe(201);
     const P = signup.json.token as string;
