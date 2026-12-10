@@ -1,4 +1,5 @@
 {
+  "core-without-property-tests": [],
   "cqrs-queries-that-write": [],
   "cross-package-relative-imports": [],
   "disabled-tests": {},
@@ -12,7 +13,8 @@
   "floors": {
     "unit-test-files": 7,
     "integration-test-files": 5,
-    "e2e-steps": 4
+    "e2e-steps": 4,
+    "fast-check-properties": 6
   },
   "function-complexity-ceilings": {
     "apps/api/src/children-routes.ts": 1,
@@ -29,7 +31,11 @@
   "hexa-web-network": [],
   "inter-domain-scc": [],
   "js-source-files": [],
-  "mutation-score-floors": {},
+  "mutation-score-floors": {
+    "packages/core/src/money.ts": 79.1,
+    "packages/core/src/points.ts": 100,
+    "packages/core/src/schedule.ts": 87.1
+  },
   "pure-core-effects": [],
   "storage-keys-without-prefix": [],
   "strict-type-errors": {},
