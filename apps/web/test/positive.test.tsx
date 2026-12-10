@@ -141,7 +141,7 @@ describe("<MethodSection>", () => {
   it("ne montre les jokers qu'en méthode positive", () => {
     render(<MethodSection preview={family} setForm={() => undefined} />);
     expect(screen.getByRole("heading", { name: "La méthode" })).toBeTruthy();
-    expect((screen.getByLabelText(/Comment les points se gagnent/) as HTMLSelectElement).value).toBe("classic");
+    expect((screen.getByLabelText(/Façon de compter les points/) as HTMLSelectElement).value).toBe("classic");
     expect(screen.queryByLabelText(/Jokers par/)).toBeNull();
     expect(screen.getByText(/Chaque semaine commence avec 50 points/)).toBeTruthy();
   });

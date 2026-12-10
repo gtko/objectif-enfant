@@ -18,7 +18,7 @@ export function MethodSection({ preview, setForm }: { preview: Family; setForm: 
   return (
     <section className="card stack c-section">
       <SectionHead icon="bh-star" title="La méthode" />
-      <label className="field">Comment les points se gagnent <span className="hint">la méthode positive valorise les efforts, sans jamais retirer de points</span>
+      <label className="field">Façon de compter les points <span className="hint">la méthode positive valorise les efforts, sans jamais retirer de points</span>
         <select className="input" value={preview.positive ? "positive" : "classic"} onChange={(e) => setForm({ positive: e.target.value === "positive" })}>
           <option value="classic">Classique : on garde ses points</option>
           <option value="positive">Positive : on part de zéro et ça ne fait que monter</option>

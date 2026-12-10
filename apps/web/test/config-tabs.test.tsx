@@ -531,7 +531,7 @@ describe("méthode positive dans les réglages et les règles", () => {
     expect(screen.getByRole("heading", { name: "La méthode" }).closest("section")?.className).toContain("card");
     expect(screen.getByLabelText(/Points donnés chaque semaine/)).toBeTruthy();
     expect(screen.getByText(/les points restants de la semaine vont dans la cagnotte/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(/Comment les points se gagnent/), { target: { value: "positive" } });
+    fireEvent.change(screen.getByLabelText(/Façon de compter les points/), { target: { value: "positive" } });
     expect(screen.getByLabelText(/Points à gagner chaque semaine/)).toBeTruthy();
     expect(screen.getByText(/les points gagnés de la semaine vont dans la cagnotte/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Jokers par semaine/), { target: { value: "2" } });
@@ -540,7 +540,7 @@ describe("méthode positive dans les réglages et les règles", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Réglages enregistrés"));
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ positive: true, jokers: 2, jokerPrivilege: "le film du samedi" }));
-    fireEvent.change(screen.getByLabelText(/Comment les points se gagnent/), { target: { value: "classic" } });
+    fireEvent.change(screen.getByLabelText(/Façon de compter les points/), { target: { value: "classic" } });
     expect(screen.queryByLabelText(/Jokers par semaine/)).toBeNull();
   });
 
