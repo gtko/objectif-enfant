@@ -1,5 +1,5 @@
 import { boostedCost, formatMoney, interestDay, isDaily, lastSettleAt, pointsPerWeek, pointsToCents, timeToAfford, weeklyInterest, type Wait } from "@objectif-enfant/core";
-import type { Child, Family, Redemption, Reward } from "../data/types";
+import type { Child, Family, PointEvent, Redemption, Reward } from "../data/types";
 
 export const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 
@@ -89,4 +89,14 @@ export function countdown(endAt: number, now: number = Date.now()): string {
   if (days > 0) return `${plural(days, "jour")} et ${plural(hours, "heure")}`;
   const min = Math.floor((ms % 3_600_000) / 60_000);
   return hours > 0 ? `${plural(hours, "heure")} et ${min} min` : `${min} min`;
+}
+
+/** Illustration des coups de cœur dans le journal (la même que celle écrite par l'API). */
+export const SURPRISE_ART = "i:bh-heart";
+
+/** Message de la tablette quand la cagnotte a grossi : un coup de cœur des parents s'annonce avec sa raison. */
+export function gainText(gain: number, events: readonly Pick<PointEvent, "emoji" | "label" | "delta" | "undone">[]): string {
+  const last = events.find((e) => !e.undone);
+  if (last && last.emoji === SURPRISE_ART && last.delta === gain) return `${last.label} ! +${plural(gain, "point")} surprise dans ta cagnotte`;
+  return `+${gain} points dans ta cagnotte !`;
 }

@@ -11,6 +11,9 @@ import { currentScore, ensureOpenWeek, loadFamily, setPresence } from "./platfor
 import type { BehaviorRow, ChildRow, EventRow, WeekRow } from "./platform/rows";
 
 const COLOR = /^#[0-9a-fA-F]{6}$/;
+/** Un coup de cœur reste un petit geste : au plus 20 points d'un coup. */
+const MAX_SURPRISE = 20;
+const SURPRISE_ART = "i:bh-heart";
 
 async function mustChild(db: D1Database, familyId: string, childId: string): Promise<ChildRow> {
   return (await findChild(db, familyId, childId)) ?? notFound("Enfant");
@@ -127,6 +130,26 @@ export const childrenRoutes = new Hono<AppEnv>()
         .bind(newId(), s.familyId, child.id, label, delta, s.parentId, c.get("now")),
     ]);
     return c.json({ child: await childSummary(c.env.DB, await mustChild(c.env.DB, s.familyId, child.id)) });
+  })
+  /**
+   * Coup de cœur : des points surprise pour une belle initiative, hors barème.
+   * Ils vont droit dans la cagnotte, sans passer par les points de la période ni par son plafond.
+   */
+  .post("/:id/surprise", async (c) => {
+    const s = c.get("session");
+    const db = c.env.DB;
+    const child = await mustChild(db, s.familyId, c.req.param("id"));
+    const body = await readJson(c.req.raw);
+    const points = int(body, "points", { min: 1, max: MAX_SURPRISE }) as number;
+    const reason = str(body, "label", { max: 80, optional: true });
+    const id = newId();
+    await db.batch([
+      stmt(db, "UPDATE children SET wallet = wallet + ? WHERE id = ? AND archived = 0", points, child.id),
+      stmt(db, "INSERT INTO events (id, family_id, child_id, kind, label, emoji, delta, created_by, created_at) SELECT ?, ?, ?, 'adjust', ?, ?, ?, ?, ? WHERE changes() = 1",
+        id, s.familyId, child.id, reason ? `Coup de cœur : ${reason}` : "Coup de cœur", SURPRISE_ART, points, s.parentId, c.get("now")),
+    ]);
+    const event = await first<EventRow>(db, "SELECT * FROM events WHERE id = ?", id);
+    return c.json({ event: event ? eventView(event) : null, child: await childSummary(db, await mustChild(db, s.familyId, child.id)) }, 201);
   })
   /**
    * Nettoie l'historique d'un enfant : bilans passés, corrections, achats et appuis annulés disparaissent.

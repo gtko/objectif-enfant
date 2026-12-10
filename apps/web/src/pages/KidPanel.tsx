@@ -6,6 +6,7 @@ import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "
 import { capitalize, countdown, pointsValue, rhythmWords } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import { isPaused, PresenceToggle } from "./Presence";
+import { SurpriseButton, SurpriseModal } from "./Surprise";
 import { Timeline } from "./Timeline";
 
 export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child; onBack: () => void }) {
@@ -54,6 +55,7 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
         <div className="stack">
           <PresenceToggle ctx={ctx} child={child} onDone={loadEvents} />
           <Taps ctx={ctx} child={child} items={active} busy={busy} onTap={tap} />
+          <SurpriseButton child={child} onOpen={() => setModal("surprise")} />
           <PanelTools onOpen={setModal} />
         </div>
         <section className="card stack" aria-label="Historique">
@@ -62,16 +64,26 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
         </section>
       </div>
 
-      {modal === "code" && <PairingModal ctx={ctx} child={child} onClose={() => setModal(null)} />}
-      {modal === "custom" && <CustomModal ctx={ctx} child={child} onClose={() => setModal(null)} onDone={loadEvents} />}
-      {modal === "wallet" && <WalletModal ctx={ctx} child={child} onClose={() => setModal(null)} />}
-      {modal === "history" && <HistoryModal ctx={ctx} child={child} onClose={() => setModal(null)} onDone={loadEvents} />}
-      {modal === "edit" && <EditModal ctx={ctx} child={child} onClose={() => setModal(null)} onRemoved={onBack} />}
+      <PanelModals ctx={ctx} child={child} modal={modal} onClose={() => setModal(null)} onDone={loadEvents} onBack={onBack} />
     </div>
   );
 }
 
-type Tool = "code" | "custom" | "edit" | "history" | "wallet";
+type Tool = "code" | "custom" | "edit" | "history" | "surprise" | "wallet";
+
+interface PanelModalsProps { ctx: ParentCtx; child: Child; modal: Tool | null; onClose: () => void; onDone: () => Promise<void>; onBack: () => void }
+
+/** La fenêtre ouverte depuis la fiche (une seule à la fois). */
+function PanelModals({ ctx, child, modal, onClose, onDone, onBack }: PanelModalsProps) {
+  const base = { ctx, child, onClose };
+  if (modal === "code") return <PairingModal {...base} />;
+  if (modal === "custom") return <CustomModal {...base} onDone={onDone} />;
+  if (modal === "surprise") return <SurpriseModal {...base} onDone={onDone} />;
+  if (modal === "wallet") return <WalletModal {...base} />;
+  if (modal === "history") return <HistoryModal {...base} onDone={onDone} />;
+  if (modal === "edit") return <EditModal {...base} onRemoved={onBack} />;
+  return null;
+}
 
 function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   const week = child.week;
