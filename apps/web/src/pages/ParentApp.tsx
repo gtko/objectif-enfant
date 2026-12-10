@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError } from "../data/api";
+import { api, ApiError, type ParentAccount } from "../data/api";
 import type { Behavior, Child, Family, Me, Redemption, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, EmptyState, Toast, useToast } from "../ui/components";
@@ -12,6 +12,7 @@ import "./parent.css";
 
 export interface ParentData {
   family: Family;
+  parents: ParentAccount[];
   children: Child[];
   behaviors: Behavior[];
   rewards: Reward[];
@@ -43,7 +44,7 @@ export function ParentApp({ me, onLogout }: { me: Me; onLogout: () => void }) {
 
   const reload = useCallback(async () => {
     const [f, c, b, r, p] = await Promise.all([api.family(), api.children(), api.behaviors(), api.rewards(), api.redemptions("pending")]);
-    setData({ family: f.family, children: c.children, behaviors: b.behaviors, rewards: r.rewards, pending: p.redemptions });
+    setData({ family: f.family, parents: f.parents, children: c.children, behaviors: b.behaviors, rewards: r.rewards, pending: p.redemptions });
     setFailed(false);
   }, []);
 
@@ -72,7 +73,7 @@ export function ParentApp({ me, onLogout }: { me: Me; onLogout: () => void }) {
         {tab === "rules" && <RulesTab ctx={ctx} />}
         {tab === "rewards" && <RewardsTab ctx={ctx} />}
         {tab === "purchases" && <PurchasesTab ctx={ctx} />}
-        {tab === "settings" && <SettingsTab ctx={ctx} onLogout={onLogout} />}
+        {tab === "settings" && <SettingsTab ctx={ctx} meId={me.parent?.id ?? null} onLogout={onLogout} />}
       </div>
       <TabBar tab={tab} pending={data.pending.length} onTab={setTab} />
       <Toast msg={toast.msg} onDone={toast.clear} />

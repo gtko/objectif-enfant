@@ -57,6 +57,7 @@ try {
     await parent.getByLabel('Ton prénom').fill('Papa');
     await parent.getByLabel('E-mail').fill('papa@exemple.fr');
     await parent.getByLabel('Mot de passe').fill('motdepasse');
+    await parent.getByLabel('Confirmation').fill('motdepasse');
     await parent.getByRole('button', { name: 'Créer mon compte' }).click();
     await parent.getByRole('button', { name: /Ajouter un enfant/ }).waitFor();
   });

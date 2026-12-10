@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "./env";
-import { requireAny } from "./auth-middleware";
+import { requireAny, requireParent } from "./auth-middleware";
 import { first, newId, run, stmt } from "./platform/db";
-import { hashPassword, randomHex, safeEqual, sha256 } from "./platform/crypto";
+import { hashPassword, newCredentials, randomHex, safeEqual, sha256 } from "./platform/crypto";
 import { readJson, reqStr, str } from "./platform/input";
 import { seedStatements } from "./platform/seed";
 import { childSummary, familyView } from "./platform/views";
@@ -73,6 +73,25 @@ export const authRoutes = new Hono<AppEnv>()
     await run(c.env.DB, "DELETE FROM pairing_codes WHERE code = ?", code);
     const token = await openSession(c.env.DB, { familyId: pairing.family_id, parentId: null, childId: pairing.child_id, device }, now);
     return c.json({ token, kind: "child" });
+  })
+  /** Le parent connecté change son propre mot de passe ; ses autres appareils sont déconnectés. */
+  .post("/password", requireParent, async (c) => {
+    const s = c.get("session");
+    const body = await readJson(c.req.raw);
+    const current = reqStr(body, "currentPassword", 200);
+    const next = reqStr(body, "newPassword", 200);
+    if (next.length < 8) throw new HTTPException(400, { message: "Mot de passe : 8 caractères minimum" });
+    const parent = await first<ParentRow>(c.env.DB, "SELECT * FROM parents WHERE id = ?", s.parentId);
+    const ok = parent ? safeEqual(await hashPassword(current, parent.salt), parent.password_hash) : false;
+    if (!parent || !ok) throw new HTTPException(400, { message: "Mot de passe actuel incorrect" });
+    const { hash, salt } = await newCredentials(next);
+    const here = await sha256((c.req.header("Authorization") ?? "").slice(7));
+    const db = c.env.DB;
+    await db.batch([
+      stmt(db, "UPDATE parents SET password_hash = ?, salt = ? WHERE id = ?", hash, salt, parent.id),
+      stmt(db, "DELETE FROM sessions WHERE parent_id = ? AND token_hash <> ?", parent.id, here),
+    ]);
+    return c.json({ ok: true });
   })
   .post("/logout", requireAny, async (c) => {
     const token = (c.req.header("Authorization") ?? "").slice(7);

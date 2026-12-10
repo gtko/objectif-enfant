@@ -1,0 +1,50 @@
+// Appels réseau des comptes parents : chemins, méthodes et corps envoyés à l'API.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api, ApiError, tokenStore } from "../src/data/api";
+
+// Projet « logique » (Node) : le stockage du jeton est remplacé par une mémoire le temps du test.
+beforeEach(() => {
+  const memory = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => memory.get(k) ?? null,
+    setItem: (k: string, v: string) => void memory.set(k, v),
+    removeItem: (k: string) => void memory.delete(k),
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+function stubFetch(status = 200, body: unknown = { ok: true }) {
+  const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify(body), { status }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+const sent = (mock: ReturnType<typeof stubFetch>) => {
+  const [url, init] = mock.mock.calls.at(-1) as [string, RequestInit];
+  return { url, method: init.method, body: init.body ? JSON.parse(init.body as string) : null, auth: (init.headers as Record<string, string>).Authorization };
+};
+
+describe("api : comptes parents", () => {
+  it("change son mot de passe avec le jeton de la session", async () => {
+    tokenStore.set("jeton");
+    const f = stubFetch();
+    await api.changePassword({ currentPassword: "ancien", newPassword: "nouveau-secret" });
+    expect(sent(f)).toEqual({ url: "/api/auth/password", method: "POST", body: { currentPassword: "ancien", newPassword: "nouveau-secret" }, auth: "Bearer jeton" });
+  });
+
+  it("liste, réinitialise et retire les parents", async () => {
+    const f = stubFetch(200, { family: { id: "f" }, parents: [{ id: "p2", name: "Maman", email: "m@exemple.fr" }] });
+    expect((await api.family()).parents[0]?.name).toBe("Maman");
+    expect(sent(f)).toMatchObject({ url: "/api/family", method: "GET" });
+    await api.resetParentPassword("p2", "provisoire");
+    expect(sent(f)).toMatchObject({ url: "/api/family/parents/p2/password", method: "POST", body: { password: "provisoire" } });
+    await api.removeParent("p2");
+    expect(sent(f)).toMatchObject({ url: "/api/family/parents/p2", method: "DELETE", body: null });
+  });
+
+  it("remonte le message d'erreur de l'API", async () => {
+    stubFetch(400, { error: "Mot de passe actuel incorrect" });
+    const err = await api.changePassword({ currentPassword: "x", newPassword: "nouveau-secret" }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).message).toBe("Mot de passe actuel incorrect");
+  });
+});

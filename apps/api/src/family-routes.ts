@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import type { AppEnv } from "./env";
+import type { AppEnv, Session } from "./env";
 import { requireParent } from "./auth-middleware";
-import { all, first, newId, run } from "./platform/db";
-import { hashPassword, randomHex } from "./platform/crypto";
-import { int, readJson, reqStr, str } from "./platform/input";
+import { all, first, newId, run, stmt } from "./platform/db";
+import { newCredentials } from "./platform/crypto";
+import { int, notFound, readJson, reqStr, str } from "./platform/input";
 import { familyView } from "./platform/views";
 import { settleDue } from "./platform/weeks";
 import type { FamilyRow } from "./platform/rows";
@@ -16,6 +16,13 @@ function validTimezone(tz: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Identifiant d'un autre parent de la même famille ; on ne se retire pas et on ne se réinitialise pas soi-même par ici. */
+async function otherParent(db: D1Database, session: Session, id: string): Promise<string> {
+  if (id === session.parentId) throw new HTTPException(400, { message: "Pour ton propre compte, utilise « Changer mon mot de passe »" });
+  const row = await first<{ id: string }>(db, "SELECT id FROM parents WHERE id = ? AND family_id = ?", id, session.familyId);
+  return row ? row.id : notFound("Parent");
 }
 
 export const familyRoutes = new Hono<AppEnv>()
@@ -54,11 +61,34 @@ export const familyRoutes = new Hono<AppEnv>()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HTTPException(400, { message: "Adresse e-mail invalide" });
     if (password.length < 8) throw new HTTPException(400, { message: "Mot de passe : 8 caractères minimum" });
     if (await first(c.env.DB, "SELECT id FROM parents WHERE email = ?", email)) throw new HTTPException(409, { message: "Un compte existe déjà avec cet e-mail" });
-    const salt = randomHex(16);
+    const { hash, salt } = await newCredentials(password);
     const id = newId();
     await run(c.env.DB, "INSERT INTO parents (id, family_id, email, name, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      id, s.familyId, email, reqStr(body, "name", 60), await hashPassword(password, salt), salt, c.get("now"));
+      id, s.familyId, email, reqStr(body, "name", 60), hash, salt, c.get("now"));
     return c.json({ parent: { id, email } }, 201);
+  })
+  /** Un parent donne un nouveau mot de passe provisoire à l'autre parent (oubli) ; les appareils de celui-ci sont déconnectés. */
+  .post("/parents/:id/password", async (c) => {
+    const other = await otherParent(c.env.DB, c.get("session"), c.req.param("id"));
+    const password = reqStr(await readJson(c.req.raw), "password", 200);
+    if (password.length < 8) throw new HTTPException(400, { message: "Mot de passe : 8 caractères minimum" });
+    const { hash, salt } = await newCredentials(password);
+    const db = c.env.DB;
+    await db.batch([
+      stmt(db, "UPDATE parents SET password_hash = ?, salt = ? WHERE id = ?", hash, salt, other),
+      stmt(db, "DELETE FROM sessions WHERE parent_id = ?", other),
+    ]);
+    return c.json({ ok: true });
+  })
+  /** Retire l'autre parent de la famille : son accès et ses sessions disparaissent, les enfants et les points restent. */
+  .delete("/parents/:id", async (c) => {
+    const other = await otherParent(c.env.DB, c.get("session"), c.req.param("id"));
+    const db = c.env.DB;
+    await db.batch([
+      stmt(db, "DELETE FROM sessions WHERE parent_id = ?", other),
+      stmt(db, "DELETE FROM parents WHERE id = ?", other),
+    ]);
+    return c.json({ ok: true });
   })
   /** Clôture immédiate de la semaine pour toute la famille (bouton « faire le bilan maintenant »). */
   .post("/settle-now", async (c) => {

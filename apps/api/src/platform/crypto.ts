@@ -26,6 +26,12 @@ export async function hashPassword(password: string, saltHex: string): Promise<s
   return toHex(bits);
 }
 
+/** Nouveau sel et empreinte pour un mot de passe (création de compte, changement, réinitialisation). */
+export async function newCredentials(password: string): Promise<{ hash: string; salt: string }> {
+  const salt = randomHex(16);
+  return { hash: await hashPassword(password, salt), salt };
+}
+
 export function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;

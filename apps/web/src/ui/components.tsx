@@ -188,3 +188,16 @@ export function IconPicker({ value, onChange, kind = "all" }: { value: string; o
 
 /** Ancien nom, conservé pour les pages existantes. */
 export const EmojiPicker = IconPicker;
+
+/** En-tête de section illustré (cartes des onglets de configuration). */
+export function SectionHead({ icon, title, children }: { icon: string; title: string; children?: ReactNode }) {
+  return (
+    <div className="c-head">
+      <Art value={artValue(icon)} size={48} />
+      <div className="c-head-text">
+        <h2>{title}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}

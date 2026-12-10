@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { api } from "../src/data/api";
+import { api, type ParentAccount } from "../src/data/api";
 import type { Behavior, Child, Family, Redemption, Reward } from "../src/data/types";
 import type { ParentCtx, ParentData } from "../src/pages/ParentApp";
+import { MIN_PASSWORD, ParentsSection } from "../src/pages/ParentsSection";
 import { PurchasesTab } from "../src/pages/PurchasesTab";
 import { DEFAULT_REWARD_ART, eurosToCents, RewardsTab } from "../src/pages/RewardsTab";
 import { DEFAULT_BEHAVIOR_ART, RulesTab } from "../src/pages/RulesTab";
@@ -20,9 +21,12 @@ const purchase = (id: string, extra: Partial<Redemption> = {}): Redemption => ({
   id, childId: "c1", rewardId: "r1", title: `Achat ${id}`, emoji: "i:rw-pizza", costPoints: 40, status: "pending", createdAt: Date.now(), ...extra,
 });
 
+const papa: ParentAccount = { id: "p1", name: "Papa", email: "papa@exemple.fr" };
+const maman: ParentAccount = { id: "p2", name: "Maman", email: "maman@exemple.fr" };
+
 function makeCtx(data: Partial<ParentData> = {}): ParentCtx {
   return {
-    data: { family, children: [leo], behaviors: [], rewards: [], pending: [], ...data } as ParentData,
+    data: { family, parents: [papa, maman], children: [leo], behaviors: [], rewards: [], pending: [], ...data } as ParentData,
     reload: vi.fn().mockResolvedValue(undefined),
     toast: vi.fn(),
     fail: vi.fn(),
@@ -176,8 +180,8 @@ describe("<SettingsTab>", () => {
   it("présente les réglages en cartes et enregistre", async () => {
     const update = vi.spyOn(api, "updateFamily").mockResolvedValueOnce({ family }).mockRejectedValueOnce(new Error("non"));
     const ctx = makeCtx();
-    render(<SettingsTab ctx={ctx} onLogout={() => undefined} />);
-    for (const name of ["La semaine", "Valeur des points", "Ajouter un parent", "Actions"]) {
+    render(<SettingsTab ctx={ctx} meId="p1" onLogout={() => undefined} />);
+    for (const name of ["La semaine", "Valeur des points", "Les parents", "Ajouter un parent", "Mon mot de passe", "Actions"]) {
       expect(screen.getByRole("heading", { name }).closest("section")?.className).toContain("card");
     }
     fireEvent.change(screen.getByLabelText("Nom de la famille"), { target: { value: "Durand" } });
@@ -194,15 +198,20 @@ describe("<SettingsTab>", () => {
     window.confirm = vi.fn(() => true);
     const onLogout = vi.fn();
     const ctx = makeCtx();
-    render(<SettingsTab ctx={ctx} onLogout={onLogout} />);
+    render(<SettingsTab ctx={ctx} meId="p1" onLogout={onLogout} />);
     fireEvent.click(screen.getByRole("button", { name: "Faire le bilan de la semaine maintenant" }));
     await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Bilan fait pour 2 enfant(s)"));
-    fireEvent.change(screen.getByPlaceholderText("Prénom"), { target: { value: "Maman" } });
-    fireEvent.change(screen.getByPlaceholderText("E-mail"), { target: { value: "maman@exemple.fr" } });
-    fireEvent.change(screen.getByPlaceholderText(/Mot de passe provisoire/), { target: { value: "motdepasse" } });
+    fireEvent.change(screen.getByPlaceholderText("Prénom"), { target: { value: "Mamie" } });
+    fireEvent.change(screen.getByPlaceholderText("E-mail"), { target: { value: "mamie@exemple.fr" } });
+    const provisional = screen.getByPlaceholderText(/Mot de passe provisoire/) as HTMLInputElement;
+    // En clair et hors du gestionnaire de mots de passe : le navigateur ne doit ni le remplir ni l'enregistrer à la place du sien.
+    expect([provisional.type, provisional.autocomplete]).toEqual(["text", "off"]);
+    fireEvent.change(provisional, { target: { value: "motdepasse" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
-    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Maman peut maintenant se connecter"));
-    expect(addParent).toHaveBeenCalledWith({ name: "Maman", email: "maman@exemple.fr", password: "motdepasse" });
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Mamie peut maintenant se connecter"));
+    expect(addParent).toHaveBeenCalledWith({ name: "Mamie", email: "mamie@exemple.fr", password: "motdepasse" });
+    expect(ctx.reload).toHaveBeenCalled();
+    expect(provisional.value).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "Se déconnecter" }));
     expect(onLogout).toHaveBeenCalled();
   });
@@ -210,7 +219,7 @@ describe("<SettingsTab>", () => {
     vi.spyOn(api, "settleNow").mockRejectedValue(new Error("non"));
     vi.spyOn(api, "addParent").mockRejectedValue(new Error("non"));
     const ctx = makeCtx();
-    render(<SettingsTab ctx={ctx} onLogout={() => undefined} />);
+    render(<SettingsTab ctx={ctx} meId="p1" onLogout={() => undefined} />);
     window.confirm = vi.fn(() => false);
     fireEvent.click(screen.getByRole("button", { name: "Faire le bilan de la semaine maintenant" }));
     expect(ctx.fail).not.toHaveBeenCalled();
@@ -225,5 +234,81 @@ describe("<SettingsTab>", () => {
     fireEvent.change(screen.getByPlaceholderText(/Mot de passe provisoire/), { target: { value: "motdepasse" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(ctx.fail).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("<ParentsSection>", () => {
+  const show = (ctx = makeCtx()) => {
+    render(<ParentsSection ctx={ctx} meId="p1" />);
+    return ctx;
+  };
+  const rowOf = (name: string) => screen.getByText(name).closest("li") as HTMLElement;
+
+  it("liste les parents : on ne peut ni se retirer ni se réinitialiser soi-même", () => {
+    show();
+    expect(within(rowOf("Papa")).getByText("Toi")).toBeTruthy();
+    expect(within(rowOf("Papa")).queryByRole("button")).toBeNull();
+    expect(within(rowOf("Maman")).getByText("maman@exemple.fr")).toBeTruthy();
+    expect(within(rowOf("Maman")).queryByText("Toi")).toBeNull();
+  });
+
+  it("redonne un mot de passe provisoire à l'autre parent", async () => {
+    const reset = vi.spyOn(api, "resetParentPassword").mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new Error("non"));
+    const ctx = show();
+    const row = rowOf("Maman");
+    fireEvent.click(within(row).getByRole("button", { name: "Réinitialiser le mot de passe" }));
+    fireEvent.click(within(row).getByRole("button", { name: "Annuler" }));
+    expect(within(row).queryByRole("button", { name: "Valider" })).toBeNull();
+    fireEvent.click(within(row).getByRole("button", { name: "Réinitialiser le mot de passe" }));
+    const input = within(row).getByLabelText("Nouveau mot de passe provisoire de Maman") as HTMLInputElement;
+    expect(input.type).toBe("text");
+    fireEvent.change(input, { target: { value: "x".repeat(MIN_PASSWORD - 1) } });
+    expect((within(row).getByRole("button", { name: "Valider" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(input, { target: { value: "provisoire" } });
+    fireEvent.click(within(row).getByRole("button", { name: "Valider" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Nouveau mot de passe enregistré pour Maman"));
+    expect(reset).toHaveBeenCalledWith("p2", "provisoire");
+    fireEvent.click(within(row).getByRole("button", { name: "Réinitialiser le mot de passe" }));
+    fireEvent.change(within(row).getByLabelText("Nouveau mot de passe provisoire de Maman"), { target: { value: "provisoire" } });
+    fireEvent.click(within(row).getByRole("button", { name: "Valider" }));
+    await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
+  });
+
+  it("retire l'autre parent après confirmation", async () => {
+    const remove = vi.spyOn(api, "removeParent").mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new Error("non"));
+    const ctx = show();
+    window.confirm = vi.fn(() => false);
+    fireEvent.click(within(rowOf("Maman")).getByRole("button", { name: "Retirer" }));
+    expect(remove).not.toHaveBeenCalled();
+    window.confirm = vi.fn(() => true);
+    fireEvent.click(within(rowOf("Maman")).getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Maman n'a plus accès"));
+    expect(remove).toHaveBeenCalledWith("p2");
+    expect(ctx.reload).toHaveBeenCalled();
+    fireEvent.click(within(rowOf("Maman")).getByRole("button", { name: "Retirer" }));
+    await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
+  });
+
+  it("change son propre mot de passe seulement si la confirmation est identique", async () => {
+    const change = vi.spyOn(api, "changePassword").mockResolvedValueOnce({ ok: true }).mockRejectedValueOnce(new Error("non"));
+    const ctx = show();
+    const button = screen.getByRole("button", { name: "Changer mon mot de passe" }) as HTMLButtonElement;
+    const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fill("Mot de passe actuel", "ancien-secret");
+    fill("Nouveau mot de passe", "nouveau-secret");
+    fill("Confirmation", "nouveau-secrez");
+    expect(screen.getByRole("alert").textContent).toBe("Les deux mots de passe ne sont pas identiques");
+    expect(button.disabled).toBe(true);
+    fill("Confirmation", "nouveau-secret");
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(button);
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Mot de passe changé"));
+    expect(change).toHaveBeenCalledWith({ currentPassword: "ancien-secret", newPassword: "nouveau-secret" });
+    expect((screen.getByLabelText("Mot de passe actuel") as HTMLInputElement).value).toBe("");
+    fill("Mot de passe actuel", "ancien-secret");
+    fill("Nouveau mot de passe", "nouveau-secret");
+    fill("Confirmation", "nouveau-secret");
+    fireEvent.click(button);
+    await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
   });
 });

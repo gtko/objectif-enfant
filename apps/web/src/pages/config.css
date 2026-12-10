@@ -47,3 +47,9 @@
   .c-settings { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 20px; }
   .c-settings > .c-save { grid-column: 1 / -1; }
 }
+
+/* Comptes parents (réglages) */
+.c-parent { flex-wrap: wrap; }
+.c-parent-email { font-weight: 600; overflow-wrap: anywhere; }
+.c-parent-reset { flex: 1 1 100%; }
+.c-parent-reset .input { flex: 1 1 220px; min-width: 0; }
