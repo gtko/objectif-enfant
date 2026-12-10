@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afford, boughtThisWeek, capitalize, comeBack, countdown, limitLabel, rewardLock, interestOn, interestWhen, plural, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount, waitText } from "../src/ui/format";
+import { afford, boughtThisWeek, byTier, capitalize, comeBack, countdown, goalText, limitLabel, rewardLock, shopAdvice, TIER_WORDS, interestOn, interestWhen, plural, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount, waitText } from "../src/ui/format";
 import type { Family, Redemption } from "../src/data/types";
 
 const family = { centsPerPoint: 5, currency: "EUR" } as Family;
@@ -125,6 +125,43 @@ describe("limite d'achat d'une récompense", () => {
     expect(comeBack(T0 + DAY - 60_000, T0)).toBe("dans 23 heures et 59 min");
     expect(comeBack(T0 + 20 * 60_000, T0)).toBe("dans 20 min");
     expect(comeBack(Date.now() + 3 * DAY + 5000)).toBe("dans 4 jours");
+  });
+});
+
+describe("boutique en trois vitesses", () => {
+  const daily = { periodPoints: 10, settleDays: [0, 1, 2, 3, 4, 5, 6] };
+  const weekly = { periodPoints: 50, settleDays: [5] };
+  const r = (id: string, costPoints: number, boostPercent = 0, active = true) => ({ id, costPoints, boostPercent, active });
+
+  it("range les récompenses de la plus rapide à la plus longue, au prix payé par l'enfant", () => {
+    const groups = byTier([r("robux", 200), r("repas", 30), r("film", 40), r("velo", 400, 75), r("jeu", 150)], daily);
+    expect(groups.map((g) => [g.tier, g.rewards.map((x) => x.id)])).toEqual([
+      ["quick", ["repas"]],
+      ["medium", ["film", "velo"]],
+      ["big", ["robux", "jeu"]],
+    ]);
+    // au rythme hebdomadaire (50 points), 30 points ne sont plus un petit plaisir
+    expect(byTier([r("repas", 30), r("bonbon", 21)], weekly).map((g) => [g.tier, g.rewards.length])).toEqual([["quick", 1], ["medium", 1]]);
+    expect(byTier([], daily)).toEqual([]);
+    expect(Object.keys(TIER_WORDS)).toEqual(["quick", "medium", "big"]);
+  });
+
+  it("conseille le parent sur la vitesse qui manque", () => {
+    expect(shopAdvice([r("a", 30), r("b", 100), r("c", 300)], daily)).toBeNull();
+    expect(shopAdvice([], daily)).toBeNull();
+    expect(shopAdvice([r("a", 30, 0, false)], daily)).toBeNull();
+    expect(shopAdvice([r("b", 100), r("c", 300)], daily)).toBe("Il manque un petit plaisir à 30 pts ou moins, gagné en 3 jours : c'est lui qui garde la motivation au quotidien.");
+    expect(shopAdvice([r("a", 30, 0, false), r("b", 100), r("c", 300)], daily)).toContain("petit plaisir à 30 pts");
+    expect(shopAdvice([r("a", 30), r("c", 300)], daily)).toBe("Il manque une récompense entre 31 et 140 pts, à gagner en une ou deux semaines.");
+    expect(shopAdvice([r("a", 30), r("b", 100)], daily)).toBe("Il manque un grand projet à plus de 140 pts, pour apprendre à épargner.");
+    expect(shopAdvice([r("b", 100)], weekly)).toContain("petit plaisir à 21 pts");
+  });
+
+  it("dit ce qu'il reste avant l'objectif", () => {
+    expect(goalText(200, 60, daily)).toBe("encore 140 pts, environ 14 jours");
+    expect(goalText(200, 60, weekly)).toBe("encore 140 pts, environ 3 semaines");
+    expect(goalText(200, 200, daily)).toBe("Ça y est, tu peux l'avoir !");
+    expect(goalText(200, 260, daily)).toBe("Ça y est, tu peux l'avoir !");
   });
 });
 

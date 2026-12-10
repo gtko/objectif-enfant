@@ -64,3 +64,5 @@
 .c-day[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
 .c-day:disabled { cursor: not-allowed; opacity: .75; }
 .c-limit { align-self: center; }
+.c-advice { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.35; }
+.c-advice .art { flex: none; }

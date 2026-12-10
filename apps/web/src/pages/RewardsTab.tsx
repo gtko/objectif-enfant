@@ -4,7 +4,7 @@ import { api, assetUrl } from "../data/api";
 import type { Family, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, Coin, EmptyState, IconPicker, Modal } from "../ui/components";
-import { afford, capitalize, limitLabel, money, pointsValue, priceOf, rhythmWords, waitText } from "../ui/format";
+import { afford, capitalize, limitLabel, money, pointsValue, priceOf, rhythmWords, shopAdvice, waitText } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import "./config.css";
 
@@ -28,6 +28,7 @@ export function RewardsTab({ ctx }: { ctx: ParentCtx }) {
   const [editing, setEditing] = useState<Partial<Reward> | null>(null);
   const { rewards, family } = ctx.data;
   const create = () => setEditing({ emoji: DEFAULT_REWARD_ART, costPoints: 50, boostPercent: 0, cooldownDays: 0 });
+  const advice = shopAdvice(rewards, family);
   return (
     <div className="stack">
       <section className="card c-head c-banner">
@@ -40,6 +41,7 @@ export function RewardsTab({ ctx }: { ctx: ParentCtx }) {
         </div>
         <button className="btn" onClick={create}>Nouvelle récompense</button>
       </section>
+      {advice && <p className="pill gold c-advice" role="note"><Art value={artValue("mascot-think")} size={32} />{advice}</p>}
       {rewards.length === 0 ? (
         <div className="card">
           <EmptyState pose="gift" title="La boutique est vide"

@@ -1,4 +1,4 @@
-import { boostedCost, daysLeft, formatMoney, interestDay, isDaily, lastSettleAt, lockedUntil, pointsPerWeek, pointsToCents, timeToAfford, weeklyInterest, type Wait } from "@objectif-enfant/core";
+import { boostedCost, daysLeft, formatMoney, interestDay, isDaily, lastSettleAt, lockedUntil, pointsPerWeek, pointsToCents, SHOP_TIERS, shopTier, tierLimits, timeToAfford, weeklyInterest, type ShopTier, type Wait } from "@objectif-enfant/core";
 import type { Child, Family, PointEvent, Redemption, Reward } from "../data/types";
 
 export const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
@@ -115,4 +115,38 @@ export function rewardLock(reward: Pick<Reward, "id" | "cooldownDays">, redempti
 /** « dans 3 jours » ou, le dernier jour, « dans 5 heures et 12 min » : l'attente avant de reprendre une récompense limitée. */
 export function comeBack(until: number, now: number = Date.now()): string {
   return `dans ${until - now >= 86_400_000 ? plural(daysLeft(until, now), "jour") : countdown(until, now)}`;
+}
+
+/** Nom et durée de chaque vitesse de la boutique, comme l'enfant les lit. */
+export const TIER_WORDS: Readonly<Record<ShopTier, { title: string; hint: string }>> = {
+  quick: { title: "Petits plaisirs", hint: "en 1 à 3 jours" },
+  medium: { title: "Ça vaut le coup d'attendre", hint: "en 1 à 2 semaines" },
+  big: { title: "Mes grands projets", hint: "plus de 2 semaines" },
+};
+
+type Priced = Pick<Reward, "costPoints" | "boostPercent">;
+type Rhythmed = Pick<Family, "periodPoints" | "settleDays">;
+
+/** Récompenses rangées par vitesse, de la plus rapide à la plus longue ; une vitesse vide n'apparaît pas. */
+export function byTier<R extends Priced>(rewards: readonly R[], f: Rhythmed): Array<{ tier: ShopTier; rewards: R[] }> {
+  const week = pointsPerWeek(f);
+  return SHOP_TIERS.map((tier) => ({ tier, rewards: rewards.filter((r) => shopTier(priceOf(r), week) === tier) })).filter((g) => g.rewards.length > 0);
+}
+
+/** Conseil au parent quand une des trois vitesses manque dans la boutique visible ; null si elles y sont toutes (ou si la boutique est vide). */
+export function shopAdvice(rewards: readonly (Priced & Pick<Reward, "active">)[], f: Rhythmed): string | null {
+  const shown = rewards.filter((r) => r.active);
+  if (shown.length === 0) return null;
+  const present = new Set(byTier(shown, f).map((g) => g.tier));
+  const limits = tierLimits(pointsPerWeek(f));
+  if (!present.has("quick")) return `Il manque un petit plaisir à ${limits.quick} pts ou moins, gagné en 3 jours : c'est lui qui garde la motivation au quotidien.`;
+  if (!present.has("medium")) return `Il manque une récompense entre ${limits.quick + 1} et ${limits.medium} pts, à gagner en une ou deux semaines.`;
+  if (!present.has("big")) return `Il manque un grand projet à plus de ${limits.medium} pts, pour apprendre à épargner.`;
+  return null;
+}
+
+/** Sous la tirelire de l'objectif épinglé : ce qu'il reste à gagner, ou la bonne nouvelle. */
+export function goalText(price: number, wallet: number, f: Rhythmed): string {
+  if (wallet >= price) return "Ça y est, tu peux l'avoir !";
+  return `encore ${price - wallet} pts, environ ${waitCount(afford(price, wallet, f))}`;
 }
