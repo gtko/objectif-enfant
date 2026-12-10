@@ -3,17 +3,19 @@ import { ALL_DAYS, isDaily, pointsPerWeek } from "@objectif-enfant/core";
 import { api } from "../data/api";
 import type { Family } from "../data/types";
 import { SectionHead } from "../ui/components";
-import { afford, DAYS, money, pointsValue, rhythmWords, waitText } from "../ui/format";
+import { afford, DAYS, interestOn, interestWhen, money, pointsValue, rhythmWords, waitText } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import { ParentsSection } from "./ParentsSection";
 import "./config.css";
 
-type Form = Pick<Family, "name" | "periodPoints" | "centsPerPoint" | "settleDays" | "settleHour" | "timezone">;
+type Form = Pick<Family, "name" | "periodPoints" | "centsPerPoint" | "settleDays" | "settleHour" | "timezone" | "interestPercent">;
 type SetForm = (patch: Partial<Form>) => void;
 
 /** Réglages proposés quand on change de rythme : 50 points le vendredi à 18 h, ou 10 points chaque soir à 20 h. */
 export const WEEKLY_PRESET = { periodPoints: 50, settleDays: [5], settleHour: 18 };
 export const DAILY_PRESET = { periodPoints: 10, settleDays: [...ALL_DAYS], settleHour: 20 };
+/** Taux d'intérêt proposés, en pourcentage par semaine (0 = pas d'intérêts). */
+export const INTEREST_RATES = [0, 2, 5, 10];
 /** Jours dans l'ordre du calendrier français, du lundi au dimanche. */
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
@@ -21,7 +23,7 @@ const sameDays = (a: number[], b: number[]) => [...a].sort().join() === [...b].s
 
 export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: string | null; onLogout: () => void }) {
   const f = ctx.data.family;
-  const [form, setFormState] = useState<Form>({ name: f.name, periodPoints: f.periodPoints, centsPerPoint: f.centsPerPoint, settleDays: f.settleDays, settleHour: f.settleHour, timezone: f.timezone });
+  const [form, setFormState] = useState<Form>({ name: f.name, periodPoints: f.periodPoints, centsPerPoint: f.centsPerPoint, settleDays: f.settleDays, settleHour: f.settleHour, timezone: f.timezone, interestPercent: f.interestPercent });
   const setForm: SetForm = (patch) => setFormState((old) => ({ ...old, ...patch }));
   const save = async () => {
     const changesRhythm = !sameDays(form.settleDays, f.settleDays);
@@ -38,6 +40,7 @@ export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: str
     <div className="stack c-settings">
       <RhythmSection form={form} setForm={setForm} />
       <ValueSection preview={{ ...f, ...form }} setForm={setForm} />
+      <SavingsSection preview={{ ...f, ...form }} setForm={setForm} />
       <button className="btn c-save" onClick={() => void save()}>Enregistrer</button>
       <ParentsSection ctx={ctx} meId={meId} />
       <ActionsSection ctx={ctx} onLogout={onLogout} />
@@ -122,6 +125,27 @@ function ValueSection({ preview, setForm }: { preview: Family; setForm: SetForm 
   );
 }
 
+/** Intérêts sur l'épargne : la cagnotte gardée sans achat grossit chaque semaine. */
+function SavingsSection({ preview, setForm }: { preview: Family; setForm: SetForm }) {
+  const rate = preview.interestPercent;
+  const rates = INTEREST_RATES.includes(rate) ? INTEREST_RATES : [...INTEREST_RATES, rate].sort((a, b) => a - b);
+  return (
+    <section className="card stack c-section">
+      <SectionHead icon="mascot-coins" title="L'épargne" />
+      <label className="field">Intérêts sur la cagnotte <span className="hint">pour récompenser l'enfant qui garde ses points</span>
+        <select className="input" value={rate} onChange={(e) => setForm({ interestPercent: Number(e.target.value) })}>
+          {rates.map((r) => <option key={r} value={r}>{r === 0 ? "Pas d'intérêts" : `${r} % par semaine`}</option>)}
+        </select>
+      </label>
+      <p className="muted small">
+        {rate > 0
+          ? `Chaque ${interestWhen(preview)}, la cagnotte d'un enfant qui n'a rien acheté de la semaine grossit de ${rate} %, sans dépasser ${pointsPerWeek(preview)} points (une semaine parfaite). Exemple : 200 points gardés rapportent ${interestOn(200, preview)} points.`
+          : "Avec des intérêts, une cagnotte gardée sans achat grossit chaque semaine : les gros cadeaux arrivent plus vite et l'enfant apprend à épargner."}
+      </p>
+    </section>
+  );
+}
+
 function ActionsSection({ ctx, onLogout }: { ctx: ParentCtx; onLogout: () => void }) {
   const daily = isDaily(ctx.data.family.settleDays);
   const settle = async () => {
@@ -140,7 +164,7 @@ function ActionsSection({ ctx, onLogout }: { ctx: ParentCtx; onLogout: () => voi
   };
   return (
     <section className="card stack c-section">
-      <SectionHead icon="mascot-coins" title="Actions" />
+      <SectionHead icon="nav-settings" title="Actions" />
       <button className="btn sun" onClick={() => void settle()}>{daily ? "Valider la journée maintenant" : "Faire le bilan de la semaine maintenant"}</button>
       <button className="btn ghost" onClick={onLogout}>Se déconnecter</button>
     </section>

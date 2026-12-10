@@ -4,7 +4,7 @@ import { api } from "../src/data/api";
 import { nextSettleAt } from "@objectif-enfant/core";
 import { KidsTab, validatedText } from "../src/pages/KidsTab";
 import { ART_SRC } from "../src/ui/art";
-import { child, event, makeCtx, dailyFamily } from "./parent-fixtures";
+import { child, event, makeCtx, dailyFamily, rewards } from "./parent-fixtures";
 
 vi.mock("../src/data/api", async () => {
   const { apiMock } = await import("./parent-fixtures");
@@ -117,6 +117,14 @@ describe("<KidsTab> tableau de bord", () => {
     cleanup();
     render(<KidsTab ctx={makeCtx({ children: [child({ week: { id: "w", startAt: 0, endAt: 1, max: 50, score: 50 } })] })} />);
     expect((screen.getByRole("button", { name: "+ Bravo" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("affiche le prix avec le coup de pouce des parents dans la boutique du tableau de bord", () => {
+    const boosted = { ...rewards[1]!, costPoints: 1000, boostPercent: 50 };
+    render(<KidsTab ctx={makeCtx({ rewards: [boosted] })} />);
+    const item = screen.getByText("Soirée film").closest(".p-shop-item") as HTMLElement;
+    expect(within(item).getByText("500 pts")).toBeTruthy();
+    expect(item.textContent).toMatch(/≈ 25,00\s€ · coup de pouce −50 %/);
   });
 
   it("montre les 3 premières récompenses actives et l'astuce de Pépite", () => {

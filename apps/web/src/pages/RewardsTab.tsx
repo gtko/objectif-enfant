@@ -4,7 +4,7 @@ import { api, assetUrl } from "../data/api";
 import type { Family, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, Coin, EmptyState, IconPicker, Modal } from "../ui/components";
-import { afford, money, pointsValue, rhythmWords, waitText } from "../ui/format";
+import { afford, money, pointsValue, priceOf, rhythmWords, waitText } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import "./config.css";
 
@@ -12,6 +12,9 @@ export const DEFAULT_REWARD_ART = artValue("rw-gift");
 
 /** « 4 semaines parfaites » ou « 5 jours parfaits » pour gagner `cost` points en partant de zéro. */
 const perfectWeeks = (cost: number, f: Family) => waitText(afford(cost, 0, f));
+
+/** Parts qu'un parent peut offrir sur une récompense, en pourcentage (0 = pas de coup de pouce). */
+export const BOOSTS = [0, 25, 50, 75];
 
 /** « 9,99 » ou « 9.99 » → centimes ; vide → null ; illisible → NaN. */
 export function eurosToCents(euros: string): number | null {
@@ -21,7 +24,7 @@ export function eurosToCents(euros: string): number | null {
 export function RewardsTab({ ctx }: { ctx: ParentCtx }) {
   const [editing, setEditing] = useState<Partial<Reward> | null>(null);
   const { rewards, family } = ctx.data;
-  const create = () => setEditing({ emoji: DEFAULT_REWARD_ART, costPoints: 50 });
+  const create = () => setEditing({ emoji: DEFAULT_REWARD_ART, costPoints: 50, boostPercent: 0 });
   return (
     <div className="stack">
       <section className="card c-head c-banner">
@@ -57,6 +60,7 @@ function RewardPic({ imageUrl, emoji, size }: { imageUrl: string | null; emoji: 
 }
 
 function RewardTile({ reward: r, family, onEdit }: { reward: Reward; family: Family; onEdit: (r: Reward) => void }) {
+  const price = priceOf(r);
   return (
     <button type="button" className={`card c-reward${r.active ? "" : " off"}`} onClick={() => onEdit(r)}>
       {!r.active && <span className="pill c-flag">Masquée</span>}
@@ -64,17 +68,18 @@ function RewardTile({ reward: r, family, onEdit }: { reward: Reward; family: Fam
       <span className="c-reward-title">{r.title}</span>
       {r.description && <span className="muted small">{r.description}</span>}
       <span className="c-price">
-        <Coin value={`${r.costPoints} pts`} />
-        <span className="c-euros">≈ {pointsValue(r.costPoints, family)}</span>
+        <Coin value={`${price} pts`} />
+        <span className="c-euros">≈ {pointsValue(price, family)}</span>
       </span>
+      {r.boostPercent > 0 && <span className="pill green">Coup de pouce −{r.boostPercent} % (au lieu de {r.costPoints} pts)</span>}
       <span className="muted small">
-        {r.realCents !== null ? `Vaut ${money(r.realCents, family)} · ` : ""}{perfectWeeks(r.costPoints, family)}
+        {r.realCents !== null ? `Vaut ${money(r.realCents, family)} · ` : ""}{perfectWeeks(price, family)}
       </span>
     </button>
   );
 }
 
-type RewardForm = { title: string; description: string; emoji: string; cost: number; euros: string; active: boolean };
+type RewardForm = { title: string; description: string; emoji: string; cost: number; boost: number; euros: string; active: boolean };
 
 function initialForm(value: Partial<Reward>): RewardForm {
   return {
@@ -82,6 +87,7 @@ function initialForm(value: Partial<Reward>): RewardForm {
     description: value.description ?? "",
     emoji: value.emoji ?? DEFAULT_REWARD_ART,
     cost: value.costPoints ?? 50,
+    boost: value.boostPercent ?? 0,
     euros: value.realCents != null ? (value.realCents / 100).toFixed(2) : "",
     active: value.active ?? true,
   };
@@ -106,8 +112,8 @@ function RewardModal({ ctx, value, onClose }: { ctx: ParentCtx; value: Partial<R
     }
   };
   const save = async () => {
-    const { title, description, emoji, cost, active } = form;
-    const body: Partial<Reward> = { title, description, emoji, costPoints: cost, realCents, active, ...(imageKey ? { imageKey } : {}) };
+    const { title, description, emoji, cost, boost, active } = form;
+    const body: Partial<Reward> = { title, description, emoji, costPoints: cost, boostPercent: boost, realCents, active, ...(imageKey ? { imageKey } : {}) };
     try {
       if (value.id) await api.updateReward(value.id, body);
       else await api.addReward(body);
@@ -128,7 +134,7 @@ function RewardModal({ ctx, value, onClose }: { ctx: ParentCtx; value: Partial<R
       <div className="c-preview">
         <RewardPic imageUrl={preview} emoji={form.emoji} size={72} />
         <span className="c-item-title">{form.title || "Nouvelle récompense"}</span>
-        <Coin value={`${form.cost} pts`} />
+        <Coin value={`${priceOf({ costPoints: form.cost, boostPercent: form.boost })} pts`} />
       </div>
       <RewardFields form={form} patch={patch} family={family} realCents={realCents} />
       <label className="field">Image <span className="hint">facultatif : remplace l'illustration</span>
@@ -161,7 +167,24 @@ function RewardFields({ form, patch, family, realCents }: {
       <label className="field">Coût en points <span className="hint">≈ {pointsValue(form.cost, family)}</span>
         <input className="input" type="number" min={1} value={form.cost} onChange={(e) => patch({ cost: Math.max(1, Number(e.target.value)) })} />
       </label>
+      <BoostField form={form} patch={patch} family={family} />
       <div className="field">Illustration<IconPicker kind="reward" value={form.emoji} onChange={(emoji) => patch({ emoji })} /></div>
     </>
+  );
+}
+
+/** Coup de pouce des parents : ils offrent une part d'un gros cadeau, l'enfant paie le reste avec ses points. */
+function BoostField({ form, patch, family }: { form: RewardForm; patch: (p: Partial<RewardForm>) => void; family: Family }) {
+  const boosts = BOOSTS.includes(form.boost) ? BOOSTS : [...BOOSTS, form.boost].sort((a, b) => a - b);
+  const price = priceOf({ costPoints: form.cost, boostPercent: form.boost });
+  return (
+    <label className="field">Coup de pouce des parents
+      <span className="hint">
+        {form.boost > 0 ? `l'enfant paie ${price} pts au lieu de ${form.cost} (${perfectWeeks(price, family)})` : "facultatif : tu offres une partie d'un gros cadeau"}
+      </span>
+      <select className="input" value={form.boost} onChange={(e) => patch({ boost: Number(e.target.value) })}>
+        {boosts.map((b) => <option key={b} value={b}>{b === 0 ? "Pas de coup de pouce" : `J'offre ${b} % du cadeau`}</option>)}
+      </select>
+    </label>
   );
 }

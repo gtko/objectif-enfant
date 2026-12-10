@@ -16,6 +16,7 @@ export function familyView(f: FamilyRow) {
     currency: f.currency,
     settleDays,
     settleHour: f.settle_hour,
+    interestPercent: f.interest_percent,
     // Anciens noms, lus par l'app Android 0.1.0 (une seule validation par semaine).
     weeklyPoints: f.weekly_points,
     settleDow: settleDays[0] ?? 5,
@@ -31,6 +32,7 @@ export function rewardView(r: RewardRow) {
     imageUrl: fileUrl(r.image_key),
     imageKey: r.image_key,
     costPoints: r.cost_points,
+    boostPercent: r.boost_percent,
     realCents: r.real_cents,
     active: r.active === 1,
     sort: r.sort,

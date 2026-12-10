@@ -4,7 +4,7 @@ import { api, assetUrl, type SettledChild } from "../data/api";
 import type { Child, PointEvent, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyState, Modal, Ring } from "../ui/components";
-import { countdown, pointsValue, rhythmWords } from "../ui/format";
+import { countdown, pointsValue, priceOf, rhythmWords } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import { KidPanel } from "./KidPanel";
 
@@ -219,9 +219,9 @@ function ShopItem({ reward, ctx }: { reward: Reward; ctx: ParentCtx }) {
       <span className="p-thumb">{img ? <img src={img} alt="" /> : <Art value={reward.emoji} size={40} />}</span>
       <div className="t">
         <div>{reward.title}</div>
-        <div className="muted small">≈ {pointsValue(reward.costPoints, ctx.data.family)}</div>
+        <div className="muted small">≈ {pointsValue(priceOf(reward), ctx.data.family)}{reward.boostPercent > 0 && ` · coup de pouce −${reward.boostPercent} %`}</div>
       </div>
-      <span className="cost">{reward.costPoints} pts</span>
+      <span className="cost">{priceOf(reward)} pts</span>
     </div>
   );
 }

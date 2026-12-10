@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { afford, capitalize, countdown, plural, pointsValue, relativeTime, rhythmWords, waitCount, waitText } from "../src/ui/format";
-import type { Family } from "../src/data/types";
+import { afford, boughtThisWeek, capitalize, countdown, interestOn, interestWhen, plural, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount, waitText } from "../src/ui/format";
+import type { Family, Redemption } from "../src/data/types";
 
 const family = { centsPerPoint: 5, currency: "EUR" } as Family;
 const NOW = Date.UTC(2026, 11, 11, 12, 0);
@@ -45,5 +45,48 @@ describe("formats affichés aux enfants", () => {
     expect(waitText(afford(40, 30, daily))).toBe("1 jour parfait");
     expect(waitCount(afford(200, 160, daily))).toBe("4 jours");
     expect(waitCount(afford(200, 0, weekly))).toBe("4 semaines");
+  });
+
+  it("donne le prix d'une récompense, coup de pouce des parents déduit", () => {
+    expect(priceOf({ costPoints: 1000, boostPercent: 50 })).toBe(500);
+    expect(priceOf({ costPoints: 200, boostPercent: 0 })).toBe(200);
+  });
+});
+
+describe("intérêts sur l'épargne", () => {
+  const daily: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 10, centsPerPoint: 5, currency: "EUR", settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 20, interestPercent: 5 };
+  const weekly: Family = { ...daily, periodPoints: 50, settleDays: [5], settleHour: 18 };
+  // jeudi 10 décembre 2026, midi à Paris : le dernier versement date du dimanche 6 à 20 h
+  const THURSDAY = Date.parse("2026-12-10T11:00:00Z");
+  const bought = (createdAt: string, status: Redemption["status"] = "pending"): Redemption =>
+    ({ id: "r", childId: "c1", rewardId: null, title: "Film", emoji: "🍿", costPoints: 40, status, createdAt: Date.parse(createdAt) });
+
+  it("dit quand les intérêts tombent et combien une cagnotte rapporte", () => {
+    expect(interestWhen(daily)).toBe("dimanche à 20 h");
+    expect(interestWhen(weekly)).toBe("vendredi à 18 h");
+    expect(interestOn(200, daily)).toBe(10);
+    expect(interestOn(5000, daily)).toBe(70);
+    expect(interestOn(5000, weekly)).toBe(50);
+    expect(interestOn(200, { ...daily, interestPercent: 0 })).toBe(0);
+  });
+
+  it("repère un achat fait depuis le dernier versement, sauf s'il a été annulé", () => {
+    expect(boughtThisWeek([], daily, THURSDAY)).toBe(false);
+    expect(boughtThisWeek([bought("2026-12-08T10:00:00Z")], daily, THURSDAY)).toBe(true);
+    expect(boughtThisWeek([bought("2026-12-08T10:00:00Z", "delivered")], daily, THURSDAY)).toBe(true);
+    expect(boughtThisWeek([bought("2026-12-08T10:00:00Z", "cancelled")], daily, THURSDAY)).toBe(false);
+    expect(boughtThisWeek([bought("2026-12-06T18:00:00Z")], daily, THURSDAY)).toBe(false);
+    // famille hebdomadaire : la semaine d'intérêts part du vendredi 4 à 18 h
+    expect(boughtThisWeek([bought("2026-12-06T18:00:00Z")], weekly, THURSDAY)).toBe(true);
+  });
+
+  it("encourage l'enfant à garder sa cagnotte", () => {
+    const tip = (wallet: number, redemptions: Redemption[] = [], family = daily) => savingsTip({ family, child: { wallet }, redemptions }, THURSDAY);
+    expect(tip(200)).toBe("Si tu n'achètes rien d'ici dimanche à 20 h, ta cagnotte gagne au moins 10 points d'intérêts.");
+    expect(tip(10)).toBe("Si tu n'achètes rien d'ici dimanche à 20 h, ta cagnotte gagne au moins 1 point d'intérêts.");
+    expect(tip(5)).toBe("Garde tes points : chaque dimanche à 20 h, ta cagnotte grossit de 5 % si tu n'as rien acheté.");
+    expect(tip(200, [bought("2026-12-08T10:00:00Z")])).toBe("Tu as fait un achat cette semaine : pas d'intérêts dimanche à 20 h. Garde ta cagnotte la semaine prochaine pour la faire grossir !");
+    expect(tip(200, [], { ...daily, interestPercent: 0 })).toBeNull();
+    expect(savingsTip({ family: { ...daily, interestPercent: 0 }, child: { wallet: 200 }, redemptions: [] })).toBeNull();
   });
 });

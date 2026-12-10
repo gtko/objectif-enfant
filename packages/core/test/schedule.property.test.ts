@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 import fc from "fast-check";
-import { nextSettleAt, validatedEarly } from "../src/schedule";
+import { lastSettleAt, nextSettleAt, validatedEarly } from "../src/schedule";
 
 describe("propriétés du calendrier", () => {
   it("la prochaine clôture est dans le futur et à moins de 8 jours", () => {
@@ -40,6 +40,15 @@ describe("propriétés du calendrier", () => {
         const first = nextSettleAt(now, tz, all, hour);
         const gap = nextSettleAt(first, tz, all, hour) - first;
         return first - now <= 25 * 3_600_000 && gap >= 23 * 3_600_000 && gap <= 25 * 3_600_000;
+      }),
+    );
+  });
+
+  it("la dernière échéance est passée, à moins de 8 jours, et la suivante est bien la prochaine", () => {
+    fc.assert(
+      fc.property(instant, zone, days, hourOf, (now, tz, ds, hour) => {
+        const last = lastSettleAt(now, tz, ds, hour);
+        return last <= now && now - last <= 8 * 86_400_000 && nextSettleAt(last, tz, ds, hour) === nextSettleAt(now, tz, ds, hour) && lastSettleAt(last, tz, ds, hour) === last;
       }),
     );
   });

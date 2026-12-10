@@ -4,8 +4,9 @@ import type { AppEnv, Session } from "./env";
 import { requireParent } from "./auth-middleware";
 import { all, first, newId, run, stmt } from "./platform/db";
 import { newCredentials } from "./platform/crypto";
-import { daysToMask, isDaily, maskToDays } from "@objectif-enfant/core";
+import { daysToMask, isDaily, maskToDays, MAX_INTEREST } from "@objectif-enfant/core";
 import { int, intList, notFound, readJson, reqStr, str } from "./platform/input";
+import { startInterest } from "./platform/interest";
 import { familyView } from "./platform/views";
 import { loadFamily, settleDue } from "./platform/weeks";
 import type { FamilyRow } from "./platform/rows";
@@ -37,7 +38,7 @@ export const familyRoutes = new Hono<AppEnv>()
   /**
    * Réglages. Changer les jours de validation (ex. passer d'un bilan par semaine à une validation chaque soir) solde
    * tout de suite la période en cours : ses points vont dans les cagnottes et la suivante suit le nouveau rythme.
-   * Les autres réglages s'appliquent à la période suivante.
+   * Les autres réglages s'appliquent à la période suivante. Activer les intérêts fait démarrer leur première semaine maintenant.
    */
   .patch("/", async (c) => {
     const s = c.get("session");
@@ -50,14 +51,17 @@ export const familyRoutes = new Hono<AppEnv>()
     const cpp = int(body, "centsPerPoint", { min: 1, max: 10_000 }, true);
     const days = intList(body, "settleDays", { min: 0, max: 6 });
     const hour = int(body, "settleHour", { min: 0, max: 23 }, true);
+    const interest = int(body, "interestPercent", { min: 0, max: MAX_INTEREST }, true);
     const before = await loadFamily(db, s.familyId);
     await run(
       db,
       `UPDATE families SET name = COALESCE(?, name), timezone = COALESCE(?, timezone), weekly_points = COALESCE(?, weekly_points),
-       cents_per_point = COALESCE(?, cents_per_point), settle_days = COALESCE(?, settle_days), settle_hour = COALESCE(?, settle_hour) WHERE id = ?`,
-      name, timezone, points, cpp, days && daysToMask(days), hour, s.familyId,
+       cents_per_point = COALESCE(?, cents_per_point), settle_days = COALESCE(?, settle_days), settle_hour = COALESCE(?, settle_hour),
+       interest_percent = COALESCE(?, interest_percent) WHERE id = ?`,
+      name, timezone, points, cpp, days && daysToMask(days), hour, interest, s.familyId,
     );
     const family = await loadFamily(db, s.familyId);
+    if (before.interest_percent === 0 && family.interest_percent > 0) await startInterest(db, s.familyId, c.get("now"));
     const settled = family.settle_days === before.settle_days
       ? []
       : await settleDue(db, c.get("now"), { familyId: s.familyId, mode: "replan", daily: isDaily(maskToDays(before.settle_days)) });
