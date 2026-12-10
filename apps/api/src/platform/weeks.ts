@@ -55,7 +55,7 @@ async function settleOne(db: D1Database, week: WeekRow, now: number): Promise<vo
       "INSERT INTO events (id, family_id, child_id, week_id, kind, label, emoji, delta, created_at) VALUES (?, ?, ?, ?, 'settlement', ?, '🏆', ?, ?)",
       newId(), family.id, child.id, week.id, `Bilan de la semaine : ${result.earned}/${week.max_points}`, result.earned, now,
     ),
-    newWeekStatement(db, family, child.id, Math.max(week.end_at, now - 7 * 86_400_000)),
+    newWeekStatement(db, family, child.id, Math.max(week.end_at, now)),
   ]);
 }
 

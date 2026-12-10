@@ -71,6 +71,12 @@ describe.skipIf(!BASE)("parcours famille de bout en bout", () => {
     await call(`/redemptions/${pending.redemptions[0].id}/cancel`, { token: P, body: {} });
     expect((await call("/kid", { token: K })).json.child.wallet).toBe(45);
 
+    // second parent
+    const p2 = await call("/family/parents", { token: P, body: { name: "Maman", email: `m${email}`, password: "motdepasse2" } });
+    expect(p2.status).toBe(201);
+    const login2 = await call("/auth/login", { body: { email: `m${email}`, password: "motdepasse2" } });
+    expect((await call("/children", { token: login2.json.token })).json.children).toHaveLength(1);
+
     // connexion
     expect((await call("/auth/login", { body: { email, password: "faux-mot-de-passe" } })).status).toBe(401);
     expect((await call("/auth/login", { body: { email, password: "motdepasse" } })).status).toBe(200);

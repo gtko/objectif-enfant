@@ -2,8 +2,9 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { AppEnv } from "./env";
 import { requireParent } from "./auth-middleware";
-import { all, first, run } from "./platform/db";
-import { int, readJson, str } from "./platform/input";
+import { all, first, newId, run } from "./platform/db";
+import { hashPassword, randomHex } from "./platform/crypto";
+import { int, readJson, reqStr, str } from "./platform/input";
 import { familyView } from "./platform/views";
 import { settleDue } from "./platform/weeks";
 import type { FamilyRow } from "./platform/rows";
@@ -43,6 +44,21 @@ export const familyRoutes = new Hono<AppEnv>()
     );
     const family = await first<FamilyRow>(c.env.DB, "SELECT * FROM families WHERE id = ?", s.familyId);
     return c.json({ family: family ? familyView(family) : null });
+  })
+  /** Ajoute un second parent (même famille, ses propres identifiants). */
+  .post("/parents", async (c) => {
+    const s = c.get("session");
+    const body = await readJson(c.req.raw);
+    const email = reqStr(body, "email", 200).toLowerCase();
+    const password = reqStr(body, "password", 200);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HTTPException(400, { message: "Adresse e-mail invalide" });
+    if (password.length < 8) throw new HTTPException(400, { message: "Mot de passe : 8 caractères minimum" });
+    if (await first(c.env.DB, "SELECT id FROM parents WHERE email = ?", email)) throw new HTTPException(409, { message: "Un compte existe déjà avec cet e-mail" });
+    const salt = randomHex(16);
+    const id = newId();
+    await run(c.env.DB, "INSERT INTO parents (id, family_id, email, name, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      id, s.familyId, email, reqStr(body, "name", 60), await hashPassword(password, salt), salt, c.get("now"));
+    return c.json({ parent: { id, email } }, 201);
   })
   /** Clôture immédiate de la semaine pour toute la famille (bouton « faire le bilan maintenant »). */
   .post("/settle-now", async (c) => {

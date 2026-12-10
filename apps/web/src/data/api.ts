@@ -1,0 +1,85 @@
+/** Seul point d'accès réseau du front. */
+import type { Behavior, Child, Family, KidHome, Me, PointEvent, Redemption, Reward } from "./types";
+
+const TOKEN_KEY = "oe.token";
+/** Vide sur le web (même origine) ; URL du Worker dans l'app Tauri. */
+export const API_BASE: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+export const tokenStore = {
+  get: (): string | null => localStorage.getItem(TOKEN_KEY),
+  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+export const assetUrl = (path: string | null): string | null => (path ? `${API_BASE}${path}` : null);
+
+async function request<T>(path: string, init: { method?: string; body?: unknown; raw?: Blob } = {}): Promise<T> {
+  const token = tokenStore.get();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (init.raw) headers["Content-Type"] = init.raw.type;
+  else if (init.body !== undefined) headers["Content-Type"] = "application/json";
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}/api${path}`, {
+      method: init.method ?? (init.body !== undefined || init.raw ? "POST" : "GET"),
+      headers,
+      body: init.raw ?? (init.body !== undefined ? JSON.stringify(init.body) : null),
+    });
+  } catch {
+    throw new ApiError(0, "Pas de connexion internet");
+  }
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new ApiError(res.status, data.error ?? "Oups, une erreur est survenue");
+  return data as T;
+}
+
+export const api = {
+  signup: (b: { email: string; password: string; name: string; familyName?: string }) => request<{ token: string }>("/auth/signup", { body: b }),
+  login: (b: { email: string; password: string }) => request<{ token: string }>("/auth/login", { body: b }),
+  pair: (code: string, deviceName: string) => request<{ token: string }>("/auth/pair", { body: { code, deviceName } }),
+  logout: () => request<{ ok: true }>("/auth/logout", { body: {} }),
+  me: () => request<Me>("/auth/me"),
+
+  family: () => request<{ family: Family }>("/family"),
+  updateFamily: (b: Partial<Family>) => request<{ family: Family }>("/family", { method: "PATCH", body: b }),
+  addParent: (b: { name: string; email: string; password: string }) => request<{ parent: { id: string } }>("/family/parents", { body: b }),
+  settleNow: () => request<{ settled: number }>("/family/settle-now", { body: {} }),
+
+  children: () => request<{ children: Child[] }>("/children"),
+  child: (id: string) => request<{ child: Child; events: PointEvent[] }>(`/children/${id}`),
+  addChild: (b: { name: string; emoji: string; color: string }) => request<{ child: Child }>("/children", { body: b }),
+  updateChild: (id: string, b: Partial<{ name: string; emoji: string; color: string; avatarKey: string }>) =>
+    request<{ child: Child }>(`/children/${id}`, { method: "PATCH", body: b }),
+  removeChild: (id: string) => request<{ ok: true }>(`/children/${id}`, { method: "DELETE" }),
+  pairingCode: (id: string) => request<{ code: string; expiresAt: number }>(`/children/${id}/pairing-code`, { body: {} }),
+  tap: (id: string, b: { behaviorId: string } | { kind: "penalty" | "bonus"; points: number; label: string; emoji?: string; note?: string }) =>
+    request<{ event: PointEvent; child: Child }>(`/children/${id}/events`, { body: b }),
+  undo: (eventId: string) => request<{ child: Child }>(`/events/${eventId}/undo`, { body: {} }),
+  adjust: (id: string, delta: number, label?: string) => request<{ child: Child }>(`/children/${id}/adjust`, { body: { delta, label } }),
+
+  behaviors: () => request<{ behaviors: Behavior[] }>("/behaviors"),
+  addBehavior: (b: Omit<Behavior, "id" | "active" | "sort">) => request<{ behavior: Behavior }>("/behaviors", { body: b }),
+  updateBehavior: (id: string, b: Partial<Behavior>) => request<{ behavior: Behavior }>(`/behaviors/${id}`, { method: "PATCH", body: b }),
+  removeBehavior: (id: string) => request<{ ok: true }>(`/behaviors/${id}`, { method: "DELETE" }),
+
+  rewards: () => request<{ rewards: Reward[] }>("/rewards"),
+  addReward: (b: Partial<Reward>) => request<{ reward: Reward }>("/rewards", { body: b }),
+  updateReward: (id: string, b: Partial<Reward>) => request<{ reward: Reward }>(`/rewards/${id}`, { method: "PATCH", body: b }),
+  removeReward: (id: string) => request<{ ok: true }>(`/rewards/${id}`, { method: "DELETE" }),
+  upload: (file: Blob) => request<{ key: string; url: string }>("/files", { raw: file }),
+
+  redemptions: (status?: string) => request<{ redemptions: Redemption[] }>(`/redemptions${status ? `?status=${status}` : ""}`),
+  deliver: (id: string) => request<{ ok: true }>(`/redemptions/${id}/deliver`, { body: {} }),
+  cancelRedemption: (id: string) => request<{ ok: true }>(`/redemptions/${id}/cancel`, { body: {} }),
+
+  kid: () => request<KidHome>("/kid"),
+  buy: (rewardId: string) => request<{ child: Child }>(`/kid/buy/${rewardId}`, { body: {} }),
+  setTarget: (rewardId: string | null) => request<{ ok: true }>("/kid/target", { body: { rewardId } }),
+};

@@ -16,7 +16,7 @@ const BONUSES: ReadonlyArray<[string, string, number]> = [
 ];
 /** [titre, emoji, valeur réelle en centimes ou null, coût fixe si pas de valeur réelle, description] */
 const REWARDS: ReadonlyArray<[string, string, number | null, number, string]> = [
-  ["800 Robux", "🟥", 999, 0, "Pour Roblox (prix indicatif 9,99 €)"],
+  ["800 Robux", "💎", 999, 0, "Pour Roblox (prix indicatif 9,99 €)"],
   ["1 720 Minecoins", "⛏️", 999, 0, "Pour Minecraft (prix indicatif 9,99 €)"],
   ["1 000 V-Bucks", "🦙", 899, 0, "Pour Fortnite (prix indicatif 8,99 €)"],
   ["Installer un nouveau jeu", "🕹️", null, 150, "Un jeu au choix (validé par les parents)"],
