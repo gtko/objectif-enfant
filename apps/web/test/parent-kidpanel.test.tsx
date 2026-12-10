@@ -160,6 +160,9 @@ describe("<KidPanel>", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     dlg = open();
     fireEvent.click(dlg.getByRole("button", { name: "Retirer" }));
+    fireEvent.click(dlg.getByRole("button", { name: "Ajouter" }));
+    expect(dlg.queryByRole("button", { name: /Tout retirer/ })).toBeNull();
+    fireEvent.click(dlg.getByRole("button", { name: "Retirer" }));
     fireEvent.change(dlg.getByLabelText("Nombre de points"), { target: { value: "5" } });
     fireEvent.click(submit());
     await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
