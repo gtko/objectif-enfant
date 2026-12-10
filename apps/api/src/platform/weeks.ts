@@ -1,5 +1,5 @@
 /** Périodes de points (une semaine ou une journée selon le rythme de la famille) : ouverture, score courant et validation. */
-import { isDaily, maskToDays, nextSettleAt, settleWeek, validatedEarly, weekScore } from "@objectif-enfant/core";
+import { isDaily, isPerfect, maskToDays, nextSettleAt, settleWeek, validatedEarly, weekScore, xpGain } from "@objectif-enfant/core";
 import { all, first, newId, run, stmt } from "./db";
 import type { ChildRow, FamilyRow, WeekRow } from "./rows";
 
@@ -85,7 +85,9 @@ async function settleOne(db: D1Database, week: WeekRow, now: number, opts: { mod
   // open -> settled de la période. Une seconde exécution ne trouve plus la période ouverte et n'écrit rien.
   const written = await db.batch([
     stmt(db, "UPDATE weeks SET status = 'settled', settled_points = ?, settled_at = ? WHERE id = ? AND status = 'open'", result.earned, now, week.id),
-    stmt(db, "UPDATE children SET wallet = wallet + ? WHERE id = ? AND changes() = 1", result.earned, child.id),
+    // Les points gagnés nourrissent aussi l'expérience, qui ne baisse jamais, et une période sans point perdu compte comme « en or ».
+    stmt(db, "UPDATE children SET wallet = wallet + ?, xp = xp + ?, perfect_periods = perfect_periods + ? WHERE id = ? AND changes() = 1",
+      result.earned, xpGain(result.earned), Number(isPerfect(result.earned, week.max_points)), child.id),
     stmt(
       db,
       "INSERT INTO weeks (id, child_id, family_id, start_at, end_at, base_points, max_points) SELECT ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1",

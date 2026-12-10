@@ -120,3 +120,4 @@
 
 /* Validation de la journée (rythme quotidien) */
 .p-validate { margin-top: 12px; align-self: flex-start; }
+.p-level { align-self: flex-start; }

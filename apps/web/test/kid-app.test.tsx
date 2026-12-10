@@ -15,7 +15,7 @@ const event = (id: string, delta: number, extra: Partial<PointEvent> = {}): Poin
   id, kind: delta < 0 ? "penalty" : "bonus", label: `Événement ${id}`, emoji: "i:bh-shout", delta, note: null, weekId: "w1", createdAt: Date.now() - 3_600_000, undone: false, ...extra,
 });
 const child = (extra: Partial<Child> = {}): Child => ({
-  id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, onDemand: false,
+  id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, onDemand: false, progress: { xp: 0, perfectPeriods: 0, hearts: 0 },
   week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 49, paused: false }, lastWeek: { points: 40, max: 50, endAt: 0 }, ...extra,
 });
 const home = (extra: Partial<KidHome> = {}): KidHome => ({

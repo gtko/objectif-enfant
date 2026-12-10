@@ -23,6 +23,7 @@ export interface ChildRow {
   wallet: number;
   target_reward_id: string | null;
   on_demand: number;
+  xp: number; perfect_periods: number; hearts: number;
 }
 export interface WeekRow {
   id: string;

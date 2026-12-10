@@ -57,6 +57,35 @@
 }
 .k-photo { object-fit: cover; border-radius: 18px; }
 
+/* Niveau sous le prénom, fenêtre « Ma progression » et badges */
+.k-level {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; margin-top: 4px;
+  padding: 4px 12px 4px 6px; border-radius: 999px; background: var(--violet-soft); color: var(--violet-dark); font-weight: 800; font-size: 14px;
+}
+.k-level .bar { width: 54px; height: 7px; background: rgba(255, 255, 255, 0.8); }
+.k-level .bar > span { background: var(--gold); }
+.k-prog-level { display: flex; align-items: center; gap: 14px; }
+.k-prog-num {
+  flex: none; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--ink);
+  font-family: var(--font-title); font-size: 36px; font-weight: 700; box-shadow: 0 4px 0 #D99A00;
+}
+.k-prog-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.k-prog-name { font-family: var(--font-title); font-size: 21px; font-weight: 700; }
+.k-prog-text .bar { height: 12px; }
+.k-prog-text .bar > span { background: var(--gold); }
+.k-prog-title { font-size: 19px; display: flex; align-items: baseline; gap: 10px; }
+.k-badges { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.k-badge {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 10px 6px; border-radius: 18px;
+  background: var(--violet-soft); opacity: .6;
+}
+.k-badge .art { filter: grayscale(1); }
+.k-badge.earned { background: var(--gold-soft); opacity: 1; box-shadow: 0 0 0 2px var(--gold); }
+.k-badge.earned .art { filter: none; }
+.k-badge-title { font-weight: 800; font-size: 14px; line-height: 1.2; }
+.k-badge-how { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.25; }
+.k-badge.earned .k-badge-how { color: var(--gold-ink); }
+
 /* Objectif épinglé : la tirelire en haut de l'écran */
 .k-goal {
   display: flex; align-items: center; gap: 14px; text-align: left; border: 0; cursor: pointer; color: var(--ink);
