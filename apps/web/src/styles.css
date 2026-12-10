@@ -21,6 +21,7 @@
   --coral: #FF6B57;
   --coral-dark: #D9412E;
   --coral-soft: #FFF1EE;
+  --coral-strong: #C93A26; /* texte blanc ≥ 4.5:1 */
   --mint: #22C79A;
   --mint-dark: #129C77;
   --mint-ink: #0B3B2D;
@@ -95,8 +96,8 @@ b, strong { font-weight: 800; }
 .btn.ghost { background: var(--violet-soft); color: var(--violet-dark); box-shadow: 0 4px 0 #D8CCF5; }
 .btn.mint { background: var(--mint); color: var(--mint-ink); box-shadow: 0 4px 0 var(--mint-dark); }
 .btn.mint:active { box-shadow: 0 1px 0 var(--mint-dark); }
-.btn.tomato, .btn.coral { background: var(--coral); color: #fff; box-shadow: 0 4px 0 var(--coral-dark); }
-.btn.tomato:active, .btn.coral:active { box-shadow: 0 1px 0 var(--coral-dark); }
+.btn.tomato, .btn.coral { background: var(--coral-strong); color: #fff; box-shadow: 0 4px 0 #9E2A1A; }
+.btn.tomato:active, .btn.coral:active { box-shadow: 0 1px 0 #9E2A1A; }
 .btn.sun, .btn.gold { background: var(--gold); color: var(--ink); box-shadow: 0 4px 0 #D99A00; }
 .btn.dark { background: var(--ink); color: #fff; box-shadow: 0 4px 0 #0E0826; }
 .btn.small { min-height: 38px; padding: 8px 14px; font-size: 15px; border-radius: 14px; }
@@ -180,7 +181,7 @@ label.field .hint, .hint { font-weight: 600; font-size: 13px; color: var(--muted
 .tabbar button .i { font-size: 24px; line-height: 1; display: grid; place-items: center; min-height: 34px; }
 .tabbar button .i img { width: 34px; height: 34px; }
 .tabbar button.on { background: var(--violet-soft); color: var(--ink); }
-.badge { position: absolute; top: 2px; right: 6px; background: var(--coral); color: #fff; border-radius: 999px; font-size: 11px; font-weight: 800; padding: 1px 6px; }
+.badge { position: absolute; top: 2px; right: 6px; background: var(--coral-strong); color: #fff; border-radius: 999px; font-size: 11px; font-weight: 800; padding: 1px 6px; }
 
 /* Modale */
 .backdrop { position: fixed; inset: 0; background: rgba(30, 20, 70, .45); display: grid; place-items: center; padding: 16px; z-index: 50; animation: fade .15s; }
