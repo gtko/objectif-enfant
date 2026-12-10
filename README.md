@@ -60,15 +60,25 @@ cd ../.. && pnpm deploy                           # build du web + wrangler depl
 
 ## Application Android (Tauri)
 
-Prérequis sur le PC : Android Studio (SDK + NDK), Java 17, Rust avec les cibles Android
+### Télécharger l'APK
+Chaque version publiée a son APK signé (téléphone et tablette), joint à la release GitHub :
+https://github.com/gtko/objectif-enfant/releases. Le journal des nouveautés est dans [CHANGELOG.md](CHANGELOG.md).
+
+### Le compiler avec GitHub Actions (workflow « Android »)
+- **Publier une version** : mettre à jour `version` dans `apps/tauri/src-tauri/tauri.conf.json`, ajouter la section `## [x.y.z]` dans `CHANGELOG.md` (et, si on veut, une bannière `docs/release/banner-vx.y.z.jpg`), puis pousser le tag `vx.y.z`. Le workflow compile l'APK signé et crée la release avec la bannière et le changelog.
+- **APK de test sans release** : onglet Actions → Android → *Run workflow* ; l'APK est dans les artefacts du run.
+- L'APK pointe vers l'API de production, ou vers la variable de dépôt `VITE_API_URL` si elle est définie.
+- Secrets requis : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. La clé de signature reste hors du dépôt. **Il faut la conserver précieusement** : sans elle, impossible de publier une mise à jour installable par-dessus l'app existante.
+
+### Compiler sur un PC
+Prérequis : SDK et NDK Android, Java 17 ou 21, Rust avec les cibles Android
 (`rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`), variables `ANDROID_HOME` et `NDK_HOME`.
+Le projet Android est versionné dans `apps/tauri/src-tauri/gen/android`. La signature release lit `gen/android/keystore.properties` ou `~/.objectif-enfant/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `password`), jamais commités.
 
 ```bash
 cd apps/tauri
-pnpm android:init                                           # une seule fois : génère src-tauri/gen/android
-# l'app pointe vers l'API déployée :
-VITE_API_URL=https://objectif-enfant.<compte>.workers.dev pnpm android:dev     # sur un appareil branché
-VITE_API_URL=https://objectif-enfant.<compte>.workers.dev pnpm android:build   # APK + AAB
+VITE_API_URL=https://objectif-enfant.gtux-prog.workers.dev pnpm android:dev           # sur un appareil branché
+VITE_API_URL=https://objectif-enfant.gtux-prog.workers.dev pnpm tauri android build --apk
 ```
 
 ## Pistes pour la version commerciale
