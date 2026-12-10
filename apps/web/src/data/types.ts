@@ -15,6 +15,7 @@ export interface Week {
   endAt: number;
   max: number;
   score: number;
+  paused: boolean;
 }
 export interface Child {
   id: string;
@@ -24,6 +25,7 @@ export interface Child {
   avatarUrl: string | null;
   wallet: number;
   targetRewardId: string | null;
+  onDemand: boolean;
   week: Week | null;
   lastWeek: { points: number; max: number; endAt: number } | null;
 }

@@ -81,12 +81,14 @@ export async function childSummary(db: D1Database, child: ChildRow) {
     avatarUrl: fileUrl(child.avatar_key),
     wallet: child.wallet,
     targetRewardId: child.target_reward_id,
+    onDemand: child.on_demand === 1,
     week: week
       ? {
           id: week.id,
           startAt: week.start_at,
           endAt: week.end_at,
           max: week.max_points,
+          paused: week.max_points === 0,
           score: weekScore({ base: week.base_points, max: week.max_points }, deltas.map((d) => d.delta)),
         }
       : null,

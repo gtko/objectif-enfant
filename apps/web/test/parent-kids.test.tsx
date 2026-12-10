@@ -108,14 +108,14 @@ describe("<KidsTab> tableau de bord", () => {
   });
 
   it("désactive les actions rapides aux bornes et signale un échec", async () => {
-    const ctx = makeCtx({ children: [child({ week: { id: "w", startAt: 0, endAt: Date.now() + 1000, max: 50, score: 0 } })] });
+    const ctx = makeCtx({ children: [child({ week: { id: "w", startAt: 0, endAt: Date.now() + 1000, max: 50, score: 0, paused: false } })] });
     m.tap.mockRejectedValue(new Error("non"));
     render(<KidsTab ctx={ctx} />);
     expect((screen.getByRole("button", { name: "− 1 point" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "+ Bravo" }));
     await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
     cleanup();
-    render(<KidsTab ctx={makeCtx({ children: [child({ week: { id: "w", startAt: 0, endAt: 1, max: 50, score: 50 } })] })} />);
+    render(<KidsTab ctx={makeCtx({ children: [child({ week: { id: "w", startAt: 0, endAt: 1, max: 50, score: 50, paused: false } })] })} />);
     expect((screen.getByRole("button", { name: "+ Bravo" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -168,7 +168,7 @@ describe("<KidsTab> tableau de bord", () => {
 describe("<KidsTab> au rythme d'un jour", () => {
   /** Fin de la journée en cours : ce soir à 20 h (ou demain si 20 h est passé). */
   const tonight = () => nextSettleAt(Date.now(), dailyFamily.timezone, dailyFamily.settleDays, dailyFamily.settleHour);
-  const today = (endAt: number) => ({ id: "w1", startAt: 0, endAt, max: 10, score: 8 });
+  const today = (endAt: number) => ({ id: "w1", startAt: 0, endAt, max: 10, score: 8, paused: false });
   const daily = (kid = child({ week: today(tonight()) })) => makeCtx({ family: dailyFamily, children: [kid] });
 
   it("propose de valider la journée et annonce les points versés", async () => {

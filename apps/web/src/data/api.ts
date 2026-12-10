@@ -64,7 +64,7 @@ export const api = {
   children: () => request<{ children: Child[] }>("/children"),
   child: (id: string) => request<{ child: Child; events: PointEvent[] }>(`/children/${id}`),
   addChild: (b: { name: string; emoji: string; color: string }) => request<{ child: Child }>("/children", { body: b }),
-  updateChild: (id: string, b: Partial<{ name: string; emoji: string; color: string; avatarKey: string }>) =>
+  updateChild: (id: string, b: Partial<{ name: string; emoji: string; color: string; avatarKey: string; onDemand: boolean }>) =>
     request<{ child: Child }>(`/children/${id}`, { method: "PATCH", body: b }),
   removeChild: (id: string) => request<{ ok: true }>(`/children/${id}`, { method: "DELETE" }),
   pairingCode: (id: string) => request<{ code: string; expiresAt: number }>(`/children/${id}/pairing-code`, { body: {} }),
@@ -72,6 +72,7 @@ export const api = {
     request<{ event: PointEvent; child: Child }>(`/children/${id}/events`, { body: b }),
   undo: (eventId: string) => request<{ child: Child }>(`/events/${eventId}/undo`, { body: {} }),
   adjust: (id: string, delta: number, label?: string) => request<{ child: Child }>(`/children/${id}/adjust`, { body: { delta, label } }),
+  setPresence: (id: string, present: boolean) => request<{ child: Child }>(`/children/${id}/presence`, { body: { present } }),
   clearHistory: (id: string, emptyWallet: boolean) => request<{ removed: number; child: Child }>(`/children/${id}/clear-history`, { body: { emptyWallet } }),
 
   behaviors: () => request<{ behaviors: Behavior[] }>("/behaviors"),

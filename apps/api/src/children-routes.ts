@@ -7,7 +7,7 @@ import { all, first, newId, run, stmt } from "./platform/db";
 import { randomDigits } from "./platform/crypto";
 import { int, notFound, readJson, reqStr, str } from "./platform/input";
 import { childEvents, childSummary, eventView, findChild } from "./platform/views";
-import { currentScore, ensureOpenWeek, loadFamily } from "./platform/weeks";
+import { currentScore, ensureOpenWeek, loadFamily, setPresence } from "./platform/weeks";
 import type { BehaviorRow, ChildRow, EventRow, WeekRow } from "./platform/rows";
 
 const COLOR = /^#[0-9a-fA-F]{6}$/;
@@ -48,8 +48,13 @@ export const childrenRoutes = new Hono<AppEnv>()
     const color = str(body, "color", { max: 7, optional: true });
     if (color && !COLOR.test(color)) throw new HTTPException(400, { message: "Couleur invalide" });
     const avatarKey = str(body, "avatarKey", { max: 120, optional: true });
-    await run(c.env.DB, "UPDATE children SET name = COALESCE(?, name), emoji = COALESCE(?, emoji), color = COALESCE(?, color), avatar_key = COALESCE(?, avatar_key) WHERE id = ?",
-      str(body, "name", { max: 40, optional: true }), str(body, "emoji", { max: 16, optional: true }), color, avatarKey, child.id);
+    const onDemand = typeof body.onDemand === "boolean" ? Number(body.onDemand) : null;
+    await run(c.env.DB, "UPDATE children SET name = COALESCE(?, name), emoji = COALESCE(?, emoji), color = COALESCE(?, color), avatar_key = COALESCE(?, avatar_key), on_demand = COALESCE(?, on_demand) WHERE id = ?",
+      str(body, "name", { max: 40, optional: true }), str(body, "emoji", { max: 16, optional: true }), color, avatarKey, onDemand, child.id);
+    // Passer en « pas là tous les jours » met tout de suite la période en cours en pause ; revenir en arrière la débloque.
+    if (onDemand !== null && onDemand !== child.on_demand) {
+      await setPresence(c.env.DB, await loadFamily(c.env.DB, s.familyId), { childId: child.id, present: onDemand === 0, now: c.get("now") });
+    }
     return c.json({ child: await childSummary(c.env.DB, await mustChild(c.env.DB, s.familyId, child.id)) });
   })
   .delete("/:id", async (c) => {
@@ -58,6 +63,15 @@ export const childrenRoutes = new Hono<AppEnv>()
     await run(c.env.DB, "UPDATE children SET archived = 1 WHERE id = ?", child.id);
     await run(c.env.DB, "DELETE FROM sessions WHERE child_id = ?", child.id);
     return c.json({ ok: true });
+  })
+  /** Débloque la période en cours d'un enfant (il est avec la famille) ou la remet en pause. */
+  .post("/:id/presence", async (c) => {
+    const s = c.get("session");
+    const child = await mustChild(c.env.DB, s.familyId, c.req.param("id"));
+    const present = (await readJson(c.req.raw)).present;
+    if (typeof present !== "boolean") throw new HTTPException(400, { message: "present doit valoir true ou false" });
+    await setPresence(c.env.DB, await loadFamily(c.env.DB, s.familyId), { childId: child.id, present, now: c.get("now") });
+    return c.json({ child: await childSummary(c.env.DB, child) });
   })
   /** Code à 6 chiffres, valable 15 minutes, pour connecter la tablette de l'enfant. */
   .post("/:id/pairing-code", async (c) => {
@@ -86,6 +100,7 @@ export const childrenRoutes = new Hono<AppEnv>()
     const label = behavior?.title ?? reqStr(body, "label", 80);
     const emoji = behavior?.emoji ?? str(body, "emoji", { max: 16, optional: true }) ?? (kind === "penalty" ? "😬" : "🌟");
     const week = await ensureOpenWeek(db, await loadFamily(db, s.familyId), child.id, now);
+    if (week.max_points === 0) throw new HTTPException(409, { message: `La période de ${child.name} est en pause : débloque-la d'abord` });
     const score = await currentScore(db, week);
     const delta = applyDelta(score, kind === "penalty" ? -points : points, week.max_points);
     if (delta === 0) {
