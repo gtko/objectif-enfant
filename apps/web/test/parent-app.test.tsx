@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api, ApiError } from "../src/data/api";
 import type { Me } from "../src/data/types";
 import { ParentApp, type ParentCtx } from "../src/pages/ParentApp";
@@ -31,6 +31,7 @@ function serve(children = [child()], pending = 0) {
   })) });
   m.child.mockResolvedValue({ child: child(), events: [event()] });
   m.claims.mockResolvedValue({ claims: [] });
+  m.pot.mockResolvedValue({ pot: null });
 }
 
 beforeEach(() => { vi.clearAllMocks(); lastCtx = null; });
@@ -49,6 +50,16 @@ describe("<ParentApp>", () => {
     m.claims.mockResolvedValue({ claims: [{ id: "k1", childId: "c1", behaviorId: "b3", title: "Aide à table", emoji: "i:bh-hands", points: 1, status: "pending" as const, createdAt: 0, late: false }] });
     render(<ParentApp me={me} onLogout={() => undefined} />);
     expect(await screen.findByText("1 mission à valider")).toBeTruthy();
+  });
+
+  it("charge le projet de famille et le donne aux onglets", async () => {
+    serve();
+    m.pot.mockResolvedValue({ pot: { id: "p1", title: "Sortie au parc", emoji: "i:rw-park", target: 100, saved: 30, teamBonus: 0, teamPoints: 0, status: "active" as const, shares: [] } });
+    render(<ParentApp me={me} onLogout={() => undefined} />);
+    await screen.findByRole("heading", { name: "Léo" });
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Navigation principale" })).getByRole("button", { name: /Règles/ }));
+    await screen.findByText("onglet règles");
+    expect(lastCtx?.data.pot).toMatchObject({ id: "p1", saved: 30 });
   });
 
   it("affiche une erreur illustrée et réessaie", async () => {

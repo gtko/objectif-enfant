@@ -1,5 +1,5 @@
 /** Seul point d'accès réseau du front. */
-import type { Behavior, Child, Claim, Family, KidHome, Me, Mission, PointEvent, Redemption, Reward } from "./types";
+import type { Behavior, Child, Claim, Family, KidHome, Me, Mission, PointEvent, Pot, Redemption, Reward } from "./types";
 
 const TOKEN_KEY = "oe.token";
 /** Vide sur le web (même origine) ; URL du Worker dans l'app Tauri. */
@@ -95,7 +95,13 @@ export const api = {
   approveClaim: (id: string) => request<{ claim: Claim; delta: number; late: boolean; child: Child | null }>(`/claims/${id}/approve`, { body: {} }),
   refuseClaim: (id: string) => request<{ claim: Claim }>(`/claims/${id}/refuse`, { body: {} }),
 
+  pot: () => request<{ pot: Pot | null }>("/pot"),
+  createPot: (input: { title: string; emoji: string; targetPoints: number; teamBonus: number }) => request<{ pot: Pot }>("/pot", { body: input }),
+  finishPot: (id: string) => request<{ ok: true }>(`/pot/${id}/done`, { body: {} }),
+  cancelPot: (id: string) => request<{ refunded: { childId: string; points: number }[] }>(`/pot/${id}/cancel`, { body: {} }),
+
   kid: () => request<KidHome>("/kid"),
+  giveToPot: (points: number) => request<{ given: number; pot: Pot | null; child: Child | null }>("/kid/pot", { body: { points } }),
   claimMission: (behaviorId: string) => request<{ missions: Mission[] }>("/kid/claims", { body: { behaviorId } }),
   cancelClaim: (id: string) => request<{ missions: Mission[] }>(`/kid/claims/${id}`, { method: "DELETE" }),
   buy: (rewardId: string) => request<{ child: Child }>(`/kid/buy/${rewardId}`, { body: {} }),

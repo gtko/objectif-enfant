@@ -162,3 +162,23 @@ export function streakText(streak: { bonus: number; days: readonly boolean[]; al
   if (good === 0) return `Réussis 5 journées sur 7 cette semaine pour gagner ${prize}.`;
   return `${good} ${good > 1 ? "bonnes journées" : "bonne journée"} cette semaine. Garde le rythme : ${prize} !`;
 }
+
+/* ---------- Cagnotte commune (projet de famille) ---------- */
+
+/** Montants proposés à l'enfant pour participer : jamais plus que sa cagnotte ni que ce qui manque, avec « tout ce qu'il faut » en dernier. */
+export function giftChoices(wallet: number, left: number): number[] {
+  const most = Math.max(0, Math.min(wallet, left));
+  return [...new Set([...[1, 5, 10, 20, 50].filter((n) => n <= most), most])].filter((n) => n > 0);
+}
+
+/** « +2 points pour la cagnotte chaque journée réussie par tous les enfants » : le bonus d'équipe, selon le rythme. */
+export function teamText(bonus: number, period: string): string {
+  return `+${plural(bonus, "point")} chaque ${period} réussie par tous les enfants`;
+}
+
+/** Où en est le projet : « Encore 40 points et c'est gagné ! » ou la victoire. */
+export function potStatus(pot: { saved: number; target: number; status: string }): string {
+  if (pot.status === "reached") return "Objectif atteint, bravo à tous !";
+  const left = Math.max(0, pot.target - pot.saved);
+  return pot.saved === 0 ? `${plural(left, "point")} à réunir ensemble` : `Encore ${plural(left, "point")} et c'est gagné !`;
+}

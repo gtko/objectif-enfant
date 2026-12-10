@@ -172,7 +172,7 @@
 /* Tablette paysage : semaine en haut, envies et journal côte à côte */
 @media (min-width: 900px) {
   .k-home { display: grid; grid-template-columns: 1.4fr 1fr; align-items: start; gap: 22px; }
-  .k-home > .k-week, .k-home > .k-goal, .k-home > .k-streak, .k-home > .k-missions-box { grid-column: 1 / -1; }
+  .k-home > .k-week, .k-home > .k-goal, .k-home > .k-streak, .k-home > .k-missions-box, .k-home > .k-pot { grid-column: 1 / -1; }
   .k-missions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .k-home .k-wishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .k-shop .k-wishes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -200,3 +200,15 @@
   .w-brand { font-size: 46px; }
   .w-card { min-height: 280px; }
 }
+
+/* Cagnotte de la famille (projet commun) */
+.k-pot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--card); border: 3px solid var(--mint); border-radius: 26px; padding: 14px 18px; box-shadow: var(--shadow); }
+.k-pot.full { background: var(--mint-soft); }
+.k-pot > .art { flex: none; }
+.k-pot-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.k-pot .bar { height: 14px; }
+.k-pot .bar > span { background: var(--mint); }
+.k-pot-mine { font-size: 14px; font-weight: 800; color: var(--mint-text); }
+.k-pot-team { font-size: 13px; font-weight: 700; color: var(--muted); }
+.k-gifts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.k-gifts .btn { min-width: 56px; }
