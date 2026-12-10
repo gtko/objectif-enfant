@@ -54,7 +54,7 @@ describe("badges affichés", () => {
     const week = badgeViews({ xp: 120, perfectPeriods: 5, hearts: 1, streaks: 1 }, "semaine");
     expect(week.filter((b) => b.earned).map((b) => b.title)).toEqual(["Premiers points", "Semaine en or", "Coup de cœur", "100 points", "5 semaines en or", "Belle série"]);
     expect(week.find((b) => b.key === "streak-4")).toMatchObject({ title: "4 belles séries", how: "Réussis 4 séries de la semaine", value: 1, goal: 4 });
-    expect(week.find((b) => b.key === "gold-20")).toMatchObject({ how: "Réussis 20 semaines sans perdre un point", value: 5, goal: 20 });
+    expect(week.find((b) => b.key === "gold-20")).toMatchObject({ how: "Réussis 20 semaines avec tous tes points", value: 5, goal: 20 });
     expect(earnedKeys({ xp: 120, perfectPeriods: 5, hearts: 1, streaks: 0 })).toEqual(["xp-1", "gold-1", "heart-1", "xp-100", "gold-5"]);
   });
 });

@@ -4,7 +4,7 @@ import { api } from "../src/data/api";
 import { clearedText, digitsOnly, KidPanel } from "../src/pages/KidPanel";
 import { Timeline } from "../src/pages/Timeline";
 import { ART_SRC } from "../src/ui/art";
-import { child, event, makeCtx, dailyFamily } from "./parent-fixtures";
+import { child, event, jokerEvent, makeCtx, dailyFamily, positiveFamily, positiveWeek } from "./parent-fixtures";
 
 vi.mock("../src/data/api", async () => {
   const { apiMock } = await import("./parent-fixtures");
@@ -252,5 +252,69 @@ describe("<Timeline>", () => {
     expect(buttons).toHaveLength(1);
     fireEvent.click(buttons[0] as HTMLElement);
     expect(onUndo).toHaveBeenCalledWith(events[0]);
+  });
+});
+
+describe("<KidPanel> en méthode positive", () => {
+  const positivePanel = (left: number, score = 0) => {
+    const ctx = makeCtx({ family: positiveFamily });
+    render(<KidPanel ctx={ctx} child={child({ week: positiveWeek(left, score) })} onBack={vi.fn()} />);
+    return ctx;
+  };
+
+  it("une règle oubliée coûte un joker, même à zéro point", async () => {
+    m.child.mockResolvedValue({ child: child(), events: [jokerEvent()] });
+    const ctx = positivePanel(3);
+    expect(screen.getByRole("heading", { name: "Règle oubliée" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Règle pas respectée" })).toBeNull();
+    expect(screen.getByText("Jokers : 3 / 3").className).toBe("pill p-jokers");
+    const rules = [...document.querySelectorAll("button.tap.rule")] as HTMLButtonElement[];
+    expect(rules.map((b) => [b.textContent, b.disabled])).toEqual([["Chambre pas rangée−1 joker", false], ["Cris−1 joker", false]]);
+    expect(document.querySelector("button.tap.bonus")?.textContent).toBe("Aide à table+1");
+    m.tap.mockResolvedValue({ event: jokerEvent({ id: "n1" }) });
+    fireEvent.click(rules[1] as HTMLElement);
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalled());
+    expect(vi.mocked(ctx.toast).mock.calls[0]?.[0]).toBe("Cris · un joker en moins pour Léo (il en reste 2)");
+    expect((await screen.findByText("−1 joker", { selector: ".d" })).className).toBe("d joker");
+  });
+
+  it("signale qu'il n'y a plus de joker, et note seulement quand la famille n'en donne pas", () => {
+    positivePanel(0, 4);
+    expect(screen.getByText("Jokers : 0 / 3").className).toBe("pill p-jokers out");
+    cleanup();
+    const ctx = makeCtx({ family: { ...positiveFamily, jokers: 0 } });
+    render(<KidPanel ctx={ctx} child={child({ week: { ...positiveWeek(), jokers: { total: 0, left: 0 } } })} onBack={vi.fn()} />);
+    expect(screen.queryByText(/Jokers :/)).toBeNull();
+    expect(document.querySelector("button.tap.rule")?.textContent).toBe("Chambre pas rangéenoté");
+  });
+
+  it("« Autre chose » note une règle oubliée sans demander de points", async () => {
+    const ctx = positivePanel(2, 4);
+    m.tap.mockResolvedValue({ event: jokerEvent() });
+    fireEvent.click(screen.getByRole("button", { name: /Autre chose/ }));
+    const dialog = within(screen.getByRole("dialog", { name: "Autre chose" }));
+    expect(dialog.getByRole("button", { name: "Règle oubliée" })).toBeTruthy();
+    expect(dialog.getByRole("note").textContent).toBe("Coûte un joker, aucun point n'est retiré.");
+    expect(dialog.queryByLabelText("Points")).toBeNull();
+    fireEvent.click(dialog.getByRole("button", { name: "Ajouter" }));
+    expect(dialog.queryByRole("note")).toBeNull();
+    fireEvent.change(dialog.getByLabelText("Points"), { target: { value: "3" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Règle oubliée" }));
+    fireEvent.change(dialog.getByLabelText("Pourquoi ?"), { target: { value: "A menti" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Valider" }));
+    await waitFor(() => expect(m.tap).toHaveBeenCalledWith("c1", { kind: "penalty", points: 1, label: "A menti", emoji: "😬" }));
+    await waitFor(() => expect(ctx.reload).toHaveBeenCalled());
+  });
+
+  it("« Autre chose » sans joker dit que c'est seulement noté, et garde « Retirer » en classique", () => {
+    const ctx = makeCtx({ family: { ...positiveFamily, jokers: 0 } });
+    render(<KidPanel ctx={ctx} child={child({ week: { ...positiveWeek(), jokers: { total: 0, left: 0 } } })} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Autre chose/ }));
+    expect(screen.getByRole("note").textContent).toBe("Seulement noté dans le journal, aucun point n'est retiré.");
+    cleanup();
+    panel();
+    fireEvent.click(screen.getByRole("button", { name: /Autre chose/ }));
+    expect(screen.getByRole("button", { name: "Retirer" })).toBeTruthy();
+    expect(screen.getByLabelText("Points")).toBeTruthy();
   });
 });

@@ -4,15 +4,22 @@ import type { Behavior, Child, Family, PointEvent, Reward } from "../src/data/ty
 import type { ParentCtx, ParentData } from "../src/pages/ParentApp";
 
 export const family: Family = {
-  id: "f1", name: "Famille Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0, streakBonus: 0,
+  id: "f1", name: "Famille Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0, streakBonus: 0, positive: false, jokers: 3, jokerPrivilege: "",
 };
 
 /** La même famille passée à 10 points par jour, validés chaque soir à 20 h. */
 export const dailyFamily: Family = { ...family, periodPoints: 10, settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 20 };
 
+/** La famille au rythme d'un jour passée à la méthode positive : la journée part de zéro, 3 jokers, un privilège du soir. */
+export const positiveFamily: Family = { ...dailyFamily, positive: true, jokers: 3, jokerPrivilege: "l'histoire du soir" };
+/** Journée positive en cours : 4 points gagnés sur 10, `left` jokers sur 3. */
+export const positiveWeek = (left = 3, score = 4) => ({ id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 10, score, paused: false, jokers: { total: 3, left } });
+/** Une règle oubliée en méthode positive : notée, sans point retiré. */
+export const jokerEvent = (over: Partial<PointEvent> = {}): PointEvent => event({ id: "j1", label: "Cris", delta: 0, ...over });
+
 export const child = (over: Partial<Child> = {}): Child => ({
   id: "c1", name: "Léo", emoji: "i:av-dino", color: "#22C79A", avatarUrl: null, wallet: 160, targetRewardId: null, onDemand: false, progress: { xp: 0, perfectPeriods: 0, hearts: 0, streaks: 0 },
-  week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 42, paused: false }, lastWeek: null, ...over,
+  week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 42, paused: false, jokers: null }, lastWeek: null, ...over,
 });
 
 export const behaviors: Behavior[] = [

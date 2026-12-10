@@ -1,5 +1,5 @@
 /** Périodes de points (une semaine ou une journée selon le rythme de la famille) : ouverture, score courant et validation. */
-import { isDaily, isPerfect, maskToDays, nextSettleAt, settleWeek, validatedEarly, weekScore, xpGain } from "@objectif-enfant/core";
+import { isDaily, isPerfect, maskToDays, nextSettleAt, periodBase, settleWeek, validatedEarly, weekScore, xpGain } from "@objectif-enfant/core";
 import { all, first, newId, run, stmt } from "./db";
 import type { ChildRow, FamilyRow, WeekRow } from "./rows";
 
@@ -9,12 +9,15 @@ export async function loadFamily(db: D1Database, familyId: string): Promise<Fami
   return family;
 }
 
+/** Capital de départ d'une période de la famille : son plafond en méthode classique, zéro en méthode positive. */
+export const startPoints = (family: FamilyRow): number => periodBase(family.weekly_points, family.positive === 1);
+
 export function newWeekStatement(db: D1Database, family: FamilyRow, childId: string, startAt: number): D1PreparedStatement {
   const endAt = nextSettleAt(startAt, family.timezone, maskToDays(family.settle_days), family.settle_hour);
   return stmt(
     db,
     "INSERT INTO weeks (id, child_id, family_id, start_at, end_at, base_points, max_points) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    newId(), childId, family.id, startAt, endAt, family.weekly_points, family.weekly_points,
+    newId(), childId, family.id, startAt, endAt, startPoints(family), family.weekly_points,
   );
 }
 
@@ -35,7 +38,7 @@ export async function ensureOpenWeek(db: D1Database, family: FamilyRow, childId:
 export async function setPresence(db: D1Database, family: FamilyRow, opts: { childId: string; present: boolean; now: number }): Promise<void> {
   const week = await ensureOpenWeek(db, family, opts.childId, opts.now);
   const points = opts.present ? family.weekly_points : 0;
-  await run(db, "UPDATE weeks SET base_points = ?, max_points = ? WHERE id = ? AND status = 'open'", points, points, week.id);
+  await run(db, "UPDATE weeks SET base_points = ?, max_points = ? WHERE id = ? AND status = 'open'", opts.present ? startPoints(family) : 0, points, week.id);
 }
 
 export async function weekDeltas(db: D1Database, weekId: string): Promise<number[]> {
@@ -80,6 +83,8 @@ async function settleOne(db: D1Database, week: WeekRow, now: number, opts: { mod
   const next = nextSettleAt(from, family.timezone, days, family.settle_hour);
   // Un enfant qui n'est pas là tous les jours repart en pause : rien à gagner tant qu'un parent ne débloque pas la période.
   const points = child.on_demand === 1 ? 0 : family.weekly_points;
+  // En méthode positive, la période suivante part de zéro : ses points se gagnent avec les bonnes actions.
+  const base = child.on_demand === 1 ? 0 : startPoints(family);
   // Une seule clôture par période, même si le cron repasse ou tourne deux fois en même temps (spec/cagnotte, SettledAtMostOnce) :
   // chaque écriture du lot n'a lieu que si la précédente a modifié une ligne (changes() = 1), en commençant par le passage
   // open -> settled de la période. Une seconde exécution ne trouve plus la période ouverte et n'écrit rien.
@@ -91,7 +96,7 @@ async function settleOne(db: D1Database, week: WeekRow, now: number, opts: { mod
     stmt(
       db,
       "INSERT INTO weeks (id, child_id, family_id, start_at, end_at, base_points, max_points) SELECT ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1",
-      newId(), child.id, family.id, now, next, points, points,
+      newId(), child.id, family.id, now, next, base, points,
     ),
     // Une période en pause (plafond 0) se termine sans bilan dans le journal : il n'y avait rien à gagner.
     stmt(

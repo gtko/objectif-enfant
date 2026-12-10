@@ -358,3 +358,37 @@ describe("<KidApp>", () => {
     expect(screen.getByRole("status", { name: "Chargement" })).toBeTruthy();
   });
 });
+
+describe("<KidApp> en méthode positive", () => {
+  const positive: Family = { ...dailyFamily, positive: true, jokers: 3, jokerPrivilege: "l'histoire du soir" };
+  const week = (score: number, left: number) => ({ id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 10, score, paused: false, jokers: { total: 3, left } });
+
+  it("part de zéro avec tous ses jokers, sans un mot de reproche", async () => {
+    await mount(home({ family: positive, child: child({ week: week(0, 3), lastWeek: null }), events: [] }));
+    expect(screen.getByLabelText("0 sur 10")).toBeTruthy();
+    expect(screen.getByText("Une nouvelle journée commence : à toi de jouer !")).toBeTruthy();
+    const jokers = screen.getByRole("region", { name: "Mes jokers" });
+    expect(jokers.querySelectorAll("li.on")).toHaveLength(3);
+    expect(within(jokers).getByText("Tu as tes 3 jokers. Garde-en au moins un pour « l'histoire du soir ».")).toBeTruthy();
+    expect(screen.getByText("Tes bonnes actions s'afficheront ici : à toi de jouer !")).toBeTruthy();
+    expect(screen.queryByText(/perdu/)).toBeNull();
+  });
+
+  it("montre les points gagnés et le joker que coûte une règle oubliée", async () => {
+    const events = [event("b", 2, { label: "Mettre la table" }), event("j", 0, { kind: "penalty", label: "Cris" })];
+    await mount(home({ family: positive, child: child({ week: week(2, 2) }), events }));
+    expect(screen.getByText("C'est bien parti ! Chaque bonne action te fait gagner des points.")).toBeTruthy();
+    expect(screen.getByRole("list", { name: "2 sur 3" })).toBeTruthy();
+    const row = screen.getByText("Cris").closest("li") as HTMLElement;
+    expect(within(row).getByText("−1 joker").className).toBe("joker");
+    expect(within(screen.getByText("Mettre la table").closest("li") as HTMLElement).getByText("+2").className).toBe("plus");
+    fireEvent.click(screen.getByRole("button", { name: /Histoire/ }));
+    expect(screen.getByText("−1 joker")).toBeTruthy();
+  });
+
+  it("ne montre pas de jokers en méthode classique", async () => {
+    await mount(home());
+    expect(screen.queryByRole("region", { name: "Mes jokers" })).toBeNull();
+    expect(screen.getByText("-1").className).toBe("minus");
+  });
+});

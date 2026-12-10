@@ -4,6 +4,7 @@ import type { Behavior, Child, PointEvent } from "../data/types";
 import { artLabel, artValue, pastel } from "../ui/art";
 import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
 import { capitalize, countdown, plural, pointsValue, rhythmWords } from "../ui/format";
+import { jokerPill, ruleCost, tapText } from "../ui/positive";
 import { earnedKeys, levelLabel } from "../ui/progress";
 import { ClaimsCard } from "./Claims";
 import type { ParentCtx } from "./ParentApp";
@@ -16,7 +17,7 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
   const [busy, setBusy] = useState(false);
   const [modal, setModal] = useState<Tool | null>(null);
   const loadEvents = useCallback(async () => setEvents((await api.child(child.id)).events), [child.id]);
-  useEffect(() => { void loadEvents(); }, [loadEvents, child.wallet, child.week?.score]);
+  useEffect(() => { void loadEvents(); }, [loadEvents, child.wallet, child.week?.score, child.week?.jokers?.left]);
 
   const active = ctx.data.behaviors.filter((b) => b.active);
   const week = child.week;
@@ -28,7 +29,7 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
     try {
       const res = await api.tap(child.id, { behaviorId: b.id });
       await refresh();
-      ctx.toast(`${b.title || artLabel(b.emoji)} · ${res.event.delta > 0 ? "+" : ""}${res.event.delta} pour ${child.name}`, {
+      ctx.toast(tapText(b.title || artLabel(b.emoji), res.event, { name: child.name, jokers: week?.jokers }), {
         label: "Annuler",
         run: () => void api.undo(res.event.id).then(refresh).catch(ctx.fail),
       });
@@ -63,7 +64,7 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
         </div>
         <section className="card stack" aria-label="Historique">
           <h2>Historique</h2>
-          <Timeline events={events} onUndo={(ev) => void undo(ev)} openWeekId={week?.id ?? null} />
+          <Timeline events={events} onUndo={(ev) => void undo(ev)} openWeekId={week?.id ?? null} jokers={ctx.data.family.jokers} />
         </section>
       </div>
 
@@ -98,6 +99,7 @@ function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
         <h1>{child.name}</h1>
         <Coin value={`Cagnotte : ${child.wallet} pts ≈ ${pointsValue(child.wallet, ctx.data.family)}`} />
         <span className="pill p-level">{levelLabel(child.progress)} · {plural(earnedKeys(child.progress).length, "badge")}</span>
+        <JokerPill week={week} />
         {week && <span className="muted small">{week.paused ? `${capitalize(words.period)} en pause` : `Bilan de la ${words.period} dans ${countdown(week.endAt)}`}</span>}
       </div>
       {week && !week.paused && (
@@ -111,13 +113,25 @@ function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
 
 interface TapsProps { ctx: ParentCtx; child: Child; items: Behavior[]; busy: boolean; onTap: (b: Behavior) => Promise<void> }
 
-/** Les deux rangées de tuiles (règles, bonnes actions), bloquées aux bornes de la période ou quand elle est en pause. */
+/** « Jokers : 2 / 3 » : le compteur de la méthode positive, absent en méthode classique. */
+export function JokerPill({ week }: { week: Child["week"] }) {
+  const text = jokerPill(week?.jokers);
+  return text ? <span className={`pill p-jokers${week?.jokers?.left === 0 ? " out" : ""}`}>{text}</span> : null;
+}
+
+/**
+ * Les deux rangées de tuiles (règles, bonnes actions), bloquées aux bornes de la période ou quand elle est en pause.
+ * En méthode positive une règle oubliée ne retire pas de point : elle reste donc possible à zéro.
+ */
 function Taps({ ctx, child, items, busy, onTap }: TapsProps) {
   const week = child.week;
   const full = week ? week.score >= week.max : false;
+  const jokers = week?.jokers;
+  const noRule = !jokers && week?.score === 0;
   return (
     <>
-      <TapSection kind="rule" title="Règle pas respectée" art="mascot-sad" items={items} disabled={busy || week?.score === 0} onTap={onTap} />
+      <TapSection kind="rule" title={jokers ? "Règle oubliée" : "Règle pas respectée"} art="mascot-sad" items={items} disabled={busy || noRule}
+        cost={jokers ? ruleCost(jokers) : undefined} onTap={onTap} />
       <TapSection kind="bonus" title="Bonne action" art="bh-star" items={items} disabled={busy || full} onTap={onTap} />
       {week && full && !isPaused(child) && (
         <div className="pill gold p-cap"><Art value={artValue("mascot-cheer")} size={28} />Plafond de {week.max} points atteint {rhythmWords(ctx.data.family).now}</div>
@@ -126,7 +140,7 @@ function Taps({ ctx, child, items, busy, onTap }: TapsProps) {
   );
 }
 
-interface TapSectionProps { kind: Behavior["kind"]; title: string; art: string; items: Behavior[]; disabled: boolean; onTap: (b: Behavior) => Promise<void> }
+interface TapSectionProps { kind: Behavior["kind"]; title: string; art: string; items: Behavior[]; disabled: boolean; cost?: string | undefined; onTap: (b: Behavior) => Promise<void> }
 
 /** Grosses tuiles illustrées : règles (corail) ou bonnes actions (menthe). */
 function TapSection(p: TapSectionProps) {
@@ -141,7 +155,7 @@ function TapSection(p: TapSectionProps) {
           <button key={b.id} className={`tap ${p.kind}`} disabled={p.disabled} onClick={() => void p.onTap(b)}>
             <span className="emoji"><Art value={b.emoji} size={56} /></span>
             <span>{b.title}</span>
-            <span className="pts">{sign}{b.points}</span>
+            <span className="pts">{p.cost ?? `${sign}${b.points}`}</span>
           </button>
         ))}
       </div>
@@ -185,9 +199,12 @@ function CustomModal({ ctx, child, onClose, onDone }: { ctx: ParentCtx; child: C
   const [kind, setKind] = useState<"penalty" | "bonus">("penalty");
   const [label, setLabel] = useState("");
   const [points, setPoints] = useState(1);
+  // méthode positive : une règle oubliée coûte un joker, il n'y a pas de points à retirer
+  const jokers = child.week?.jokers;
+  const noPoints = Boolean(jokers) && kind === "penalty";
   const save = async () => {
     try {
-      await api.tap(child.id, { kind, points, label, emoji: kind === "penalty" ? "😬" : "🌟" });
+      await api.tap(child.id, { kind, points: noPoints ? 1 : points, label, emoji: kind === "penalty" ? "😬" : "🌟" });
       await Promise.all([ctx.reload(), onDone()]);
       onClose();
     } catch (e) {
@@ -197,11 +214,13 @@ function CustomModal({ ctx, child, onClose, onDone }: { ctx: ParentCtx; child: C
   return (
     <Modal title="Autre chose" onClose={onClose}>
       <div className="row">
-        <button className={`btn small ${kind === "penalty" ? "tomato" : "ghost"}`} onClick={() => setKind("penalty")}>Retirer</button>
+        <button className={`btn small ${kind === "penalty" ? "tomato" : "ghost"}`} onClick={() => setKind("penalty")}>{jokers ? "Règle oubliée" : "Retirer"}</button>
         <button className={`btn small ${kind === "bonus" ? "mint" : "ghost"}`} onClick={() => setKind("bonus")}>Ajouter</button>
       </div>
       <label className="field">Pourquoi ?<input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ex. a menti sur ses devoirs" autoFocus /></label>
-      <label className="field">Points<input className="input" type="number" min={1} max={50} value={points} onChange={(e) => setPoints(Math.max(1, Number(e.target.value)))} /></label>
+      {noPoints && jokers
+        ? <p className="muted small" role="note">{jokers.total > 0 ? "Coûte un joker, aucun point n'est retiré." : "Seulement noté dans le journal, aucun point n'est retiré."}</p>
+        : <label className="field">Points<input className="input" type="number" min={1} max={50} value={points} onChange={(e) => setPoints(Math.max(1, Number(e.target.value)))} /></label>}
       <button className="btn" disabled={!label.trim()} onClick={save}>Valider</button>
     </Modal>
   );

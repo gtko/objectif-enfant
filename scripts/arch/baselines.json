@@ -50,7 +50,6 @@
     "apps/api/src/platform/db.ts",
     "apps/api/src/platform/input.ts",
     "apps/api/src/platform/seed.ts",
-    "apps/api/src/platform/views.ts",
     "apps/api/src/rewards-routes.ts",
     "apps/web/src/App.tsx"
   ]

@@ -4,7 +4,7 @@ import { api } from "../src/data/api";
 import { nextSettleAt } from "@objectif-enfant/core";
 import { KidsTab, validatedText } from "../src/pages/KidsTab";
 import { ART_SRC } from "../src/ui/art";
-import { child, event, makeCtx, dailyFamily, rewards } from "./parent-fixtures";
+import { child, event, jokerEvent, makeCtx, dailyFamily, positiveFamily, positiveWeek, rewards } from "./parent-fixtures";
 
 vi.mock("../src/data/api", async () => {
   const { apiMock } = await import("./parent-fixtures");
@@ -217,5 +217,38 @@ describe("<KidsTab> au rythme d'un jour", () => {
   it("accueille le premier enfant avec les points du jour", () => {
     render(<KidsTab ctx={makeCtx({ family: dailyFamily, children: [] })} />);
     expect(screen.getByText(/Chaque jour il reçoit 10 points/)).toBeTruthy();
+  });
+});
+
+describe("<KidsTab> en méthode positive", () => {
+  it("le bouton rouge note une règle oubliée et coûte un joker, même à zéro", async () => {
+    m.child.mockResolvedValue({ child: child(), events: [jokerEvent()] });
+    const ctx = makeCtx({ family: positiveFamily, children: [child({ week: positiveWeek(1, 0) })] });
+    m.tap.mockResolvedValue({ event: jokerEvent({ id: "n1" }) });
+    render(<KidsTab ctx={ctx} />);
+    expect(screen.getByText("points gagnés")).toBeTruthy();
+    expect(screen.getByText("Pépite versera les points gagnés dans les cagnottes.")).toBeTruthy();
+    expect(within(card()).getByText("Jokers : 1 / 3")).toBeTruthy();
+    expect((await within(card()).findByText("−1 joker")).className).toBe("joker");
+    expect(card().querySelector(".p-last")?.className).toBe("p-last joker");
+    expect(within(card()).queryByRole("button", { name: "− 1 point" })).toBeNull();
+    const rule = within(card()).getByRole("button", { name: "Règle oubliée" }) as HTMLButtonElement;
+    expect([rule.textContent, rule.disabled]).toEqual(["− 1 joker", false]);
+    fireEvent.click(rule);
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledTimes(1));
+    expect(m.tap).toHaveBeenCalledWith("c1", { kind: "penalty", points: 1, label: "Règle oubliée", emoji: "😬" });
+    expect(vi.mocked(ctx.toast).mock.calls[0]?.[0]).toBe("Règle oubliée · un joker en moins pour Léo (il n'en reste plus)");
+  });
+
+  it("sans joker dans la famille, le bouton dit seulement « Règle oubliée »", () => {
+    const week = { ...positiveWeek(), jokers: { total: 0, left: 0 } };
+    render(<KidsTab ctx={makeCtx({ family: { ...positiveFamily, jokers: 0 }, children: [child({ week })] })} />);
+    expect(within(card()).getByRole("button", { name: "Règle oubliée" }).textContent).toBe("Règle oubliée");
+    expect(within(card()).queryByText(/Jokers :/)).toBeNull();
+  });
+
+  it("présente la méthode positive à la famille sans enfant", () => {
+    render(<KidsTab ctx={makeCtx({ family: positiveFamily, children: [] })} />);
+    expect(screen.getByText("Chaque jour il part de zéro et gagne jusqu'à 10 points avec ses bonnes actions. Rien ne lui en retire.")).toBeTruthy();
   });
 });

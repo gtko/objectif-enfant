@@ -5,7 +5,9 @@ import type { Child, Family, KidHome, Mission, PointEvent, Pot, Redemption, Rewa
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, chime, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
 import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, streakText, TIER_WORDS, waitCount } from "../ui/format";
+import { deltaLabel, deltaTone, methodWords, positiveMood } from "../ui/positive";
 import { kidNews, seenNow, type Seen } from "../ui/progress";
+import { JokerCard } from "./KidJokers";
 import { approvedNews, freshlyApproved, Missions } from "./KidMissions";
 import { givenText, KidPot, potNews } from "./KidPot";
 import { LevelChip, ProgressModal } from "./KidProgress";
@@ -145,7 +147,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
         <KidHeader child={child} onProgress={() => setProgressOpen(true)} />
         {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} onTick={(m) => void tick(m)} onGive={give} />}
         {tab === "shop" && <ShopTab home={home} onPick={setBuying} />}
-        {tab === "history" && <HistoryTab events={events} onLogout={onLogout} />}
+        {tab === "history" && <HistoryTab events={events} jokers={family.jokers} onLogout={onLogout} />}
       </div>
       <KidTabbar tab={tab} onChange={setTab} />
       {buying && (
@@ -187,6 +189,7 @@ function HomeTab({ home, onPick, onShop, onTick, onGive }: HomeTabProps) {
     <div className="k-home">
       <GoalCard home={home} onPick={onPick} onShop={onShop} />
       <WeekCard child={child} family={family} tip={savingsTip(home)} />
+      <JokerCard jokers={week?.jokers} privilege={family.jokerPrivilege} daily={words.daily} />
       {home.streak && <StreakCard streak={home.streak} when={interestWhen(family)} />}
       <Missions missions={home.missions} paused={!week || week.paused} onClaim={onTick} onCancel={onTick} />
       <KidPot pot={home.pot} child={child} period={words.period} onGive={onGive} />
@@ -196,7 +199,7 @@ function HomeTab({ home, onPick, onShop, onTick, onGive }: HomeTabProps) {
       </div>
       <section className="k-section k-col" aria-labelledby="k-week-title">
         <h2 id="k-week-title">{capitalize(words.now)}</h2>
-        <EventList events={events.filter((e) => e.weekId === week?.id && !e.undone)} />
+        <EventList events={events.filter((e) => e.weekId === week?.id && !e.undone)} jokers={family.jokers} none={methodWords(family).none} />
         {child.lastWeek && (
           <p className="k-last">{words.last}, tu as gagné <b>{child.lastWeek.points}</b> points sur {child.lastWeek.max}.</p>
         )}
@@ -288,7 +291,7 @@ function WeekCard({ child, family, tip }: { child: Child; family: Family; tip: s
       </section>
     );
   }
-  const mood = weekMood(week.score, week.max, period);
+  const mood = week.jokers ? positiveMood(week.score, week.max, period) : weekMood(week.score, week.max, period);
   const pct = week.max > 0 ? Math.min(100, Math.round((week.score / week.max) * 100)) : 0;
   return (
     <section className="card dark k-week">
@@ -356,9 +359,9 @@ function WishCard({ reward, child, until, onPick }: { reward: Reward; child: Chi
   );
 }
 
-function EventList({ events, withDate = false }: { events: PointEvent[]; withDate?: boolean }) {
+function EventList({ events, jokers, none = "Aucun point perdu pour l'instant, bravo !", withDate = false }: { events: PointEvent[]; jokers: number; none?: string; withDate?: boolean }) {
   if (events.length === 0) {
-    return <EmptyState pose="think" title="Rien pour l'instant" text="Aucun point perdu pour l'instant, bravo !" />;
+    return <EmptyState pose="think" title="Rien pour l'instant" text={none} />;
   }
   return (
     <ul className="k-events">
@@ -369,18 +372,18 @@ function EventList({ events, withDate = false }: { events: PointEvent[]; withDat
             {e.label}
             {withDate && <span className="muted small">{relativeTime(e.createdAt)}</span>}
           </span>
-          <span className={e.delta >= 0 ? "plus" : "minus"}>{e.delta > 0 ? "+" : ""}{e.delta}</span>
+          <span className={deltaTone(e)}>{deltaLabel(e, jokers)}</span>
         </li>
       ))}
     </ul>
   );
 }
 
-function HistoryTab({ events, onLogout }: { events: PointEvent[]; onLogout: () => void }) {
+function HistoryTab({ events, jokers, onLogout }: { events: PointEvent[]; jokers: number; onLogout: () => void }) {
   return (
     <section className="k-section">
       <h2>Mon histoire</h2>
-      <EventList events={events} withDate />
+      <EventList events={events} jokers={jokers} withDate />
       <button className="btn ghost small k-logout" onClick={onLogout}>Déconnecter cette tablette</button>
     </section>
   );
