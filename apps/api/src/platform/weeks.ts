@@ -29,8 +29,8 @@ export async function ensureOpenWeek(db: D1Database, family: FamilyRow, childId:
 }
 
 /**
- * Enfant qui n'est pas là tous les jours : sa période en cours est mise en pause (aucun point à gagner)
- * ou débloquée avec les points de la famille. Les appuis déjà faits restent et recomptent au déblocage.
+ * Enfant qui n'est pas là tous les jours (children.on_demand = 1) : sa période en cours est mise en pause
+ * (plafond max_points à 0 : aucun point à gagner ni à perdre) ou débloquée avec les points de la famille. Les appuis déjà faits restent et recomptent au déblocage.
  */
 export async function setPresence(db: D1Database, family: FamilyRow, opts: { childId: string; present: boolean; now: number }): Promise<void> {
   const week = await ensureOpenWeek(db, family, opts.childId, opts.now);

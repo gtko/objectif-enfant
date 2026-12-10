@@ -41,6 +41,16 @@ describe("api : comptes parents", () => {
     expect(sent(f)).toMatchObject({ url: "/api/family/parents/p2", method: "DELETE", body: null });
   });
 
+  it("débloque ou met en pause la période d'un enfant, et nettoie son historique", async () => {
+    const f = stubFetch(200, { child: { id: "c2" }, removed: 2 });
+    await api.setPresence("c2", true);
+    expect(sent(f)).toMatchObject({ url: "/api/children/c2/presence", method: "POST", body: { present: true } });
+    await api.setPresence("c2", false);
+    expect(sent(f)).toMatchObject({ url: "/api/children/c2/presence", method: "POST", body: { present: false } });
+    expect((await api.clearHistory("c2", true)).removed).toBe(2);
+    expect(sent(f)).toMatchObject({ url: "/api/children/c2/clear-history", method: "POST", body: { emptyWallet: true } });
+  });
+
   it("remonte le message d'erreur de l'API", async () => {
     stubFetch(400, { error: "Mot de passe actuel incorrect" });
     const err = await api.changePassword({ currentPassword: "x", newPassword: "nouveau-secret" }).catch((e: unknown) => e);

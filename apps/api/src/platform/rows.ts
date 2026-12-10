@@ -22,7 +22,6 @@ export interface ChildRow {
   avatar_key: string | null;
   wallet: number;
   target_reward_id: string | null;
-  /** 1 = enfant qui n'est pas là tous les jours : ses périodes commencent en pause. */
   on_demand: number;
 }
 export interface WeekRow {
@@ -32,7 +31,6 @@ export interface WeekRow {
   start_at: number;
   end_at: number;
   base_points: number;
-  /** Plafond de la période. 0 = période en pause : aucun point à gagner ni à perdre. */
   max_points: number;
   status: "open" | "settled";
   settled_points: number | null;
