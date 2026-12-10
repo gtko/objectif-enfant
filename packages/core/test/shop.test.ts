@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cooldownMs, daysLeft, lockedUntil, MAX_COOLDOWN_DAYS } from "../src/shop";
+import { cooldownMs, daysLeft, lockedUntil, MAX_COOLDOWN_DAYS, SHOP_TIERS, shopTier, tierLimits } from "../src/shop";
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2026, 11, 10, 18, 0);
@@ -45,5 +45,31 @@ describe("daysLeft", () => {
     expect(daysLeft(T0 + 60_000, T0)).toBe(1);
     expect(daysLeft(T0, T0)).toBe(1);
     expect(daysLeft(T0 - DAY, T0)).toBe(1);
+  });
+});
+
+describe("les trois vitesses de la boutique", () => {
+  it("fixe les seuils à 3 jours et 2 semaines de points", () => {
+    expect(tierLimits(70)).toEqual({ quick: 30, medium: 140 });
+    expect(tierLimits(50)).toEqual({ quick: 21, medium: 100 });
+    expect(tierLimits(7)).toEqual({ quick: 3, medium: 14 });
+    expect(tierLimits(0)).toEqual({ quick: 0, medium: 0 });
+    expect(tierLimits(-10)).toEqual({ quick: 0, medium: 0 });
+  });
+  it("range une récompense selon son prix", () => {
+    expect(SHOP_TIERS).toEqual(["quick", "medium", "big"]);
+    expect(shopTier(1, 70)).toBe("quick");
+    expect(shopTier(30, 70)).toBe("quick");
+    expect(shopTier(31, 70)).toBe("medium");
+    expect(shopTier(140, 70)).toBe("medium");
+    expect(shopTier(141, 70)).toBe("big");
+    expect(shopTier(200, 70)).toBe("big");
+    // famille au rythme hebdomadaire (50 points)
+    expect(shopTier(21, 50)).toBe("quick");
+    expect(shopTier(22, 50)).toBe("medium");
+    expect(shopTier(100, 50)).toBe("medium");
+    expect(shopTier(101, 50)).toBe("big");
+    // sans point à gagner, tout est un grand projet
+    expect(shopTier(1, 0)).toBe("big");
   });
 });

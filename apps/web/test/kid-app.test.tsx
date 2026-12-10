@@ -188,6 +188,59 @@ describe("<KidApp>", () => {
     await waitFor(() => expect(target).toHaveBeenCalledWith(null));
   });
 
+  it("épingle l'objectif en haut avec sa tirelire, et le retire des envies", async () => {
+    await mount(home({ child: child({ targetRewardId: "b" }) }));
+    const goal = screen.getByRole("button", { name: "Mon objectif : Récompense b" });
+    expect(goal.textContent).toContain("60 / 200 pts");
+    expect(goal.textContent).toContain("encore 140 pts, environ 3 semaines");
+    expect((goal.querySelector(".bar > span") as HTMLElement).style.width).toBe("30%");
+    expect(document.querySelector(".k-home")?.firstElementChild).toBe(goal);
+    expect(within(screen.getByRole("region", { name: "Mes envies" })).queryByText("Récompense b")).toBeNull();
+    fireEvent.click(goal);
+    expect(screen.getByRole("dialog", { name: "Récompense b" })).toBeTruthy();
+    cleanup();
+    // objectif atteint : la tirelire est pleine
+    await mount(home({ child: child({ targetRewardId: "a", wallet: 75 }) }));
+    const done = screen.getByRole("button", { name: "Mon objectif : Récompense a" });
+    expect(done.textContent).toContain("40 / 40 pts");
+    expect(done.textContent).toContain("Ça y est, tu peux l'avoir !");
+  });
+
+  it("invite à choisir un objectif quand il n'y en a pas", async () => {
+    await mount(home());
+    const invite = screen.getByRole("button", { name: /Choisis ton objectif/ });
+    expect(invite.className).toContain("empty");
+    fireEvent.click(invite);
+    expect(screen.getByRole("heading", { name: "La boutique" })).toBeTruthy();
+    cleanup();
+    await mount(home({ rewards: [] }));
+    expect(screen.queryByRole("button", { name: /Choisis ton objectif/ })).toBeNull();
+  });
+
+  it("range la boutique en trois vitesses, l'objectif en tête de sa vitesse", async () => {
+    const shop = [reward("bonbon", 10), reward("film", 40), reward("jeu", 60), reward("robux", 200), reward("velo", 500)];
+    await mount(home({ rewards: shop, child: child({ targetRewardId: "jeu" }) }));
+    fireEvent.click(screen.getByRole("button", { name: "Boutique" }));
+    const titles = (name: string) => [...within(screen.getByRole("group", { name })).getAllByRole("button")].map((b) => b.querySelector(".k-wish-title")?.textContent);
+    expect(titles("Petits plaisirs")).toEqual(["Récompense bonbon"]);
+    expect(titles("Ça vaut le coup d'attendre")).toEqual(["Récompense jeu", "Récompense film"]);
+    expect(titles("Mes grands projets")).toEqual(["Récompense robux", "Récompense velo"]);
+    expect(screen.getByRole("heading", { name: /Petits plaisirs/ }).textContent).toContain("en 1 à 3 jours");
+    expect(screen.getByRole("heading", { name: /Mes grands projets/ }).textContent).toContain("plus de 2 semaines");
+    expect(within(screen.getByRole("group", { name: "Ça vaut le coup d'attendre" })).getByText("Mon objectif")).toBeTruthy();
+    cleanup();
+    // une vitesse vide n'apparaît pas ; boutique vide : message habituel
+    await mount(home({ rewards: [reward("robux", 200)] }));
+    fireEvent.click(screen.getByRole("button", { name: "Boutique" }));
+    expect(screen.queryByRole("group", { name: "Petits plaisirs" })).toBeNull();
+    expect(screen.getByRole("group", { name: "Mes grands projets" })).toBeTruthy();
+    cleanup();
+    await mount(home({ rewards: [] }));
+    fireEvent.click(screen.getByRole("button", { name: "Boutique" }));
+    expect(screen.getByRole("heading", { name: "La boutique" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Pas encore de récompense" }).length).toBeGreaterThan(0);
+  });
+
   it("passe de l'onglet Moi à la boutique puis à l'histoire", async () => {
     const many = ["a", "b", "c", "d", "e"].map((id, i) => reward(id, 10 * (i + 1)));
     const onLogout = await mount(home({ rewards: many }));

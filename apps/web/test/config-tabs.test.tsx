@@ -398,6 +398,19 @@ describe("<SettingsTab> rythme des points", () => {
     await waitFor(() => expect(add).toHaveBeenCalledWith(expect.objectContaining({ title: "Dessert", cooldownDays: 0 })));
   });
 
+  it("conseille le parent quand une vitesse manque dans la boutique", () => {
+    const ctx = makeCtx({ rewards: [reward("r1", { costPoints: 60 }), reward("r2", { costPoints: 300 })] });
+    render(<RewardsTab ctx={ctx} />);
+    expect(screen.getByRole("note").textContent).toBe("Il manque un petit plaisir à 21 pts ou moins, gagné en 3 jours : c'est lui qui garde la motivation au quotidien.");
+    cleanup();
+    const full = makeCtx({ rewards: [reward("r0", { costPoints: 15 }), reward("r1", { costPoints: 60 }), reward("r2", { costPoints: 300 })] });
+    render(<RewardsTab ctx={full} />);
+    expect(screen.queryByRole("note")).toBeNull();
+    cleanup();
+    render(<RewardsTab ctx={makeCtx({ rewards: [] })} />);
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
   it("les règles et la boutique parlent aussi de la journée", () => {
     const ctx = makeCtx({ family: dailyFamily, rewards: [reward("r1", { costPoints: 40 })] });
     render(<RulesTab ctx={ctx} />);

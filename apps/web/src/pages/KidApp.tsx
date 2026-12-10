@@ -4,7 +4,7 @@ import { api, ApiError, assetUrl } from "../data/api";
 import type { Child, Family, KidHome, PointEvent, Redemption, Reward } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
-import { afford, capitalize, comeBack, countdown, gainText, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, waitCount } from "../ui/format";
+import { afford, byTier, capitalize, comeBack, countdown, gainText, goalText, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, TIER_WORDS, waitCount } from "../ui/format";
 import "./kid.css";
 
 const SEEN_KEY = "oe.kid.seenWallet";
@@ -59,7 +59,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
   if (!home) {
     return <div className="page k-loading" role="status" aria-label="Chargement"><Mascot pose="sleep" size={140} /></div>;
   }
-  const { child, family, rewards, events, redemptions } = home;
+  const { child, family, events, redemptions } = home;
 
   const buy = async (r: Reward) => {
     try {
@@ -84,7 +84,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
       <div className="page k-page">
         <KidHeader child={child} />
         {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} />}
-        {tab === "shop" && <Wishes title="La boutique" rewards={sortWishes(rewards, child.targetRewardId)} child={child} redemptions={redemptions} onPick={setBuying} />}
+        {tab === "shop" && <ShopTab home={home} onPick={setBuying} />}
         {tab === "history" && <HistoryTab events={events} onLogout={onLogout} />}
       </div>
       <KidTabbar tab={tab} onChange={setTab} />
@@ -117,9 +117,11 @@ function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) 
   const { child, family, rewards, events } = home;
   const week = child.week;
   const words = rhythmWords(family);
-  const wishes = sortWishes(rewards, child.targetRewardId);
+  // l'objectif est épinglé en haut : les envies montrent les autres récompenses
+  const wishes = rewards.filter((r) => r.id !== child.targetRewardId);
   return (
     <div className="k-home">
+      <GoalCard home={home} onPick={onPick} onShop={onShop} />
       <WeekCard child={child} family={family} tip={savingsTip(home)} />
       <div className="k-col">
         <Wishes title="Mes envies" rewards={wishes.slice(0, HOME_WISHES)} child={child} redemptions={home.redemptions} onPick={onPick} />
@@ -133,6 +135,56 @@ function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) 
         )}
       </section>
     </div>
+  );
+}
+
+/** Objectif épinglé en haut de l'écran : la récompense visée et sa tirelire qui se remplit. */
+function GoalCard({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) => void; onShop: () => void }) {
+  const { child, family, rewards } = home;
+  const goal = rewards.find((r) => r.id === child.targetRewardId);
+  if (!goal) {
+    if (rewards.length === 0) return null;
+    return (
+      <button type="button" className="k-goal empty" onClick={onShop}>
+        <Art value={artValue("mascot-think")} size={64} />
+        <span className="k-goal-text">
+          <span className="k-goal-title">Choisis ton objectif</span>
+          <span className="k-goal-count">Ouvre la boutique et épingle la récompense qui te fait rêver.</span>
+        </span>
+      </button>
+    );
+  }
+  const price = priceOf(goal);
+  return (
+    <button type="button" className="k-goal" aria-label={`Mon objectif : ${goal.title}`} onClick={() => onPick(goal)}>
+      <RewardPic reward={goal} size={84} />
+      <span className="k-goal-text">
+        <span className="k-goal-eyebrow">Mon objectif</span>
+        <span className="k-goal-title">{goal.title}</span>
+        <Bar value={child.wallet} max={price} />
+        <span className="k-goal-count"><b>{Math.min(child.wallet, price)}</b> / {price} pts · {goalText(price, child.wallet, family)}</span>
+      </span>
+    </button>
+  );
+}
+
+/** La boutique en trois vitesses : petits plaisirs, récompenses à attendre un peu, grands projets. */
+function ShopTab({ home, onPick }: { home: KidHome; onPick: (r: Reward) => void }) {
+  const { child, family, rewards, redemptions } = home;
+  const groups = byTier(sortWishes(rewards, child.targetRewardId), family);
+  if (groups.length === 0) return <Wishes title="La boutique" rewards={[]} child={child} redemptions={redemptions} onPick={onPick} />;
+  return (
+    <section className="k-section k-shop" aria-label="La boutique">
+      <h2>La boutique</h2>
+      {groups.map((g) => (
+        <div key={g.tier} className="k-tier" role="group" aria-label={TIER_WORDS[g.tier].title}>
+          <h3>{TIER_WORDS[g.tier].title} <span className="k-tier-hint">{TIER_WORDS[g.tier].hint}</span></h3>
+          <div className="k-wishes">
+            {g.rewards.map((r) => <WishCard key={r.id} reward={r} child={child} until={rewardLock(r, redemptions)} onPick={onPick} />)}
+          </div>
+        </div>
+      ))}
+    </section>
   );
 }
 
