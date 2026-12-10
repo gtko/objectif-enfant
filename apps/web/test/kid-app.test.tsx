@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import confetti from "canvas-confetti";
+import { api, ApiError } from "../src/data/api";
+import type { Child, Family, KidHome, PointEvent, Reward } from "../src/data/types";
+import { KidApp, sortWishes, weekMood } from "../src/pages/KidApp";
+
+vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
+
+const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", weeklyPoints: 50, centsPerPoint: 5, currency: "EUR", settleDow: 5, settleHour: 18 };
+const reward = (id: string, costPoints: number, extra: Partial<Reward> = {}): Reward => ({
+  id, title: `Récompense ${id}`, description: null, emoji: "i:rw-gift", imageUrl: null, imageKey: null, costPoints, realCents: null, active: true, sort: 0, ...extra,
+});
+const event = (id: string, delta: number, extra: Partial<PointEvent> = {}): PointEvent => ({
+  id, kind: delta < 0 ? "penalty" : "bonus", label: `Événement ${id}`, emoji: "i:bh-shout", delta, note: null, weekId: "w1", createdAt: Date.now() - 3_600_000, undone: false, ...extra,
+});
+const child = (extra: Partial<Child> = {}): Child => ({
+  id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null,
+  week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 49 }, lastWeek: { points: 40, max: 50, endAt: 0 }, ...extra,
+});
+const home = (extra: Partial<KidHome> = {}): KidHome => ({
+  family, child: child(), redemptions: [],
+  rewards: [reward("a", 40), reward("b", 200, { description: "Une belle sortie", imageUrl: "/files/x.png" })],
+  events: [event("e1", -1), event("e2", 1, { label: "Aide à la maison" }), event("old", 5, { weekId: "w0" })],
+  ...extra,
+});
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.mocked(confetti).mockClear();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const mount = async (data: KidHome) => {
+  vi.spyOn(api, "kid").mockResolvedValue(data);
+  const onLogout = vi.fn();
+  render(<KidApp onLogout={onLogout} />);
+  await screen.findByRole("heading", { name: "Léo !" });
+  return onLogout;
+};
+
+describe("weekMood / sortWishes", () => {
+  it("choisit la pose de Pépite selon le score", () => {
+    expect(weekMood(45, 50).pose).toBe("cheer");
+    expect(weekMood(30, 50).pose).toBe("wave");
+    expect(weekMood(10, 50).pose).toBe("sad");
+    expect(weekMood(0, 0).pose).toBe("sad");
+  });
+  it("met l'objectif en tête", () => {
+    expect(sortWishes([reward("a", 1), reward("b", 2)], "b").map((r) => r.id)).toEqual(["b", "a"]);
+    expect(sortWishes([reward("a", 1), reward("b", 2)], null).map((r) => r.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("<KidApp>", () => {
+  it("montre Pépite qui dort pendant le chargement", () => {
+    vi.spyOn(api, "kid").mockReturnValue(new Promise(() => undefined));
+    render(<KidApp onLogout={() => undefined} />);
+    expect(screen.getByRole("status", { name: "Chargement" })).toBeTruthy();
+  });
+
+  it("affiche l'en-tête, l'anneau de la semaine, les envies et la semaine", async () => {
+    await mount(home());
+    expect(screen.getByLabelText("49 sur 50")).toBeTruthy();
+    expect(document.querySelector(".big-number")?.textContent).toBe("49");
+    expect(screen.getByLabelText("Ma cagnotte : 60 points")).toBeTruthy();
+    expect(screen.getByText("Super semaine, continue !").tagName).toBe("P");
+    expect(screen.getByText("Je peux l'avoir !")).toBeTruthy();
+    expect(screen.getByText("Encore 140 pts")).toBeTruthy();
+    expect(screen.getByText("Aide à la maison")).toBeTruthy();
+    expect(screen.queryByText("Événement old")).toBeNull();
+    expect(screen.getByText(/La semaine dernière/).textContent).toContain("40");
+    expect(screen.getByRole("navigation", { name: "Navigation enfant" })).toBeTruthy();
+  });
+
+  it("fête les nouveaux points de la cagnotte", async () => {
+    localStorage.setItem("oe.kid.seenWallet", "10");
+    await mount(home());
+    expect(confetti).toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("+50 points dans ta cagnotte !");
+  });
+
+  it("achète une récompense depuis la modale illustrée", async () => {
+    await mount(home());
+    const buy = vi.spyOn(api, "buy").mockResolvedValue({ child: child() });
+    vi.mocked(api.kid).mockResolvedValue(home({ child: child({ wallet: 20 }) }));
+    fireEvent.click(screen.getByText("Récompense a"));
+    const dialog = screen.getByRole("dialog", { name: "Récompense a" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Je l'achète !" }));
+    await waitFor(() => expect(buy).toHaveBeenCalledWith("a"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(confetti).toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("Cadeau : c'est acheté !");
+  });
+
+  it("affiche l'erreur de l'API, ou « Oups », si l'achat échoue", async () => {
+    await mount(home());
+    const buy = vi.spyOn(api, "buy").mockRejectedValueOnce(new ApiError(400, "Pas assez de points"));
+    fireEvent.click(screen.getByText("Récompense a"));
+    fireEvent.click(screen.getByRole("button", { name: "Je l'achète !" }));
+    expect(await screen.findByText("Pas assez de points")).toBeTruthy();
+    buy.mockRejectedValueOnce(new Error("réseau"));
+    fireEvent.click(screen.getByRole("button", { name: "Je l'achète !" }));
+    expect(await screen.findByText("Oups")).toBeTruthy();
+  });
+
+  it("dit ce qu'il manque et permet de viser un objectif", async () => {
+    await mount(home());
+    const target = vi.spyOn(api, "setTarget").mockResolvedValue({ ok: true });
+    fireEvent.click(screen.getByText("Récompense b"));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/Il te manque 140 points/)).toBeTruthy();
+    expect(within(dialog).getByText("Une belle sortie")).toBeTruthy();
+    expect(dialog.querySelector("img.k-photo")?.getAttribute("src")).toContain("/files/x.png");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fermer" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByText("Récompense b"));
+    fireEvent.click(screen.getByRole("button", { name: "C'est mon objectif" }));
+    await waitFor(() => expect(target).toHaveBeenCalledWith("b"));
+  });
+
+  it("retire l'objectif déjà choisi et le montre en tête", async () => {
+    await mount(home({ child: child({ targetRewardId: "b" }) }));
+    const flag = screen.getByText("Mon objectif");
+    expect(flag.closest("button")?.textContent).toContain("Récompense b");
+    const target = vi.spyOn(api, "setTarget").mockResolvedValue({ ok: true });
+    fireEvent.click(screen.getByText("Récompense b"));
+    fireEvent.click(screen.getByRole("button", { name: "Ce n'est plus mon objectif" }));
+    await waitFor(() => expect(target).toHaveBeenCalledWith(null));
+  });
+
+  it("passe de l'onglet Moi à la boutique puis à l'histoire", async () => {
+    const many = ["a", "b", "c", "d", "e"].map((id, i) => reward(id, 10 * (i + 1)));
+    const onLogout = await mount(home({ rewards: many }));
+    expect(screen.queryByText("Récompense e")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Voir toute la boutique" }));
+    expect(screen.getByRole("heading", { name: "La boutique" })).toBeTruthy();
+    expect(screen.getByText("Récompense e")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Boutique" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.click(screen.getByRole("button", { name: "Histoire" }));
+    expect(screen.getByRole("heading", { name: "Mon histoire" })).toBeTruthy();
+    expect(screen.getByText("Événement old")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Déconnecter cette tablette" }));
+    expect(onLogout).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Moi" }));
+    expect(screen.getByRole("heading", { name: "Mes envies" })).toBeTruthy();
+  });
+
+  it("adapte Pépite au score et gère semaine absente et listes vides", async () => {
+    await mount(home({ child: child({ week: { id: "w1", startAt: 0, endAt: 0, max: 50, score: 30 } }) }));
+    expect(screen.getByText(/Pas mal/)).toBeTruthy();
+    cleanup();
+    await mount(home({ child: child({ week: { id: "w1", startAt: 0, endAt: 0, max: 50, score: 5 } }) }));
+    expect(screen.getByText(/Semaine difficile/)).toBeTruthy();
+    cleanup();
+    await mount(home({ child: child({ week: null, lastWeek: null }), rewards: [], events: [] }));
+    expect(screen.getByText(/Ta semaine commence bientôt/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Pas encore de récompense" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Rien pour l'instant" })).toBeTruthy();
+    expect(screen.queryByText(/La semaine dernière/)).toBeNull();
+  });
+
+  it("garde l'écran de chargement si l'API échoue", async () => {
+    const kid = vi.spyOn(api, "kid").mockRejectedValue(new Error("hors ligne"));
+    render(<KidApp onLogout={() => undefined} />);
+    await waitFor(() => expect(kid).toHaveBeenCalled());
+    expect(screen.getByRole("status", { name: "Chargement" })).toBeTruthy();
+  });
+});

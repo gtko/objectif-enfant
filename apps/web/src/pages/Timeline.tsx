@@ -1,4 +1,5 @@
 import type { PointEvent } from "../data/types";
+import { Art, EmptyState } from "../ui/components";
 import { relativeTime } from "../ui/format";
 
 const KIND_LABEL: Record<PointEvent["kind"], string> = {
@@ -10,24 +11,35 @@ const KIND_LABEL: Record<PointEvent["kind"], string> = {
   adjust: "Cagnotte",
 };
 
-export function Timeline({ events, onUndo, openWeekId }: { events: PointEvent[]; onUndo?: (e: PointEvent) => void; openWeekId: string | null }) {
-  if (events.length === 0) return <p className="muted" style={{ margin: 0 }}>Rien pour l'instant. Une semaine parfaite en vue ✨</p>;
+interface TimelineProps { events: PointEvent[]; onUndo?: (e: PointEvent) => void; openWeekId: string | null }
+
+export function Timeline({ events, onUndo, openWeekId }: TimelineProps) {
+  if (events.length === 0) {
+    return <div className="p-tl-empty"><EmptyState pose="sleep" title="Rien pour l'instant" text="Une semaine parfaite en vue." /></div>;
+  }
   return (
-    <div className="timeline">
-      {events.map((e) => {
-        const canUndo = onUndo && !e.undone && (e.kind === "penalty" || e.kind === "bonus") && e.weekId === openWeekId;
-        return (
-          <div key={e.id} className={`tl-item ${e.undone ? "undone" : ""}`}>
-            <span className="e">{e.emoji}</span>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontWeight: 600 }}>{e.label}</div>
-              <div className="muted small">{KIND_LABEL[e.kind]} · {relativeTime(e.createdAt)}{e.note ? ` · ${e.note}` : ""}</div>
-            </div>
-            <span className={`d ${e.delta >= 0 ? "plus" : "minus"}`}>{e.delta > 0 ? "+" : ""}{e.delta}</span>
-            {canUndo && <button className="icon-btn" title="Annuler" onClick={() => onUndo(e)}>↩️</button>}
-          </div>
-        );
-      })}
+    <div className="timeline p-tl">
+      {events.map((e) => <TimelineRow key={e.id} event={e} onUndo={undoable(e, openWeekId) ? onUndo : undefined} />)}
+    </div>
+  );
+}
+
+/** Seuls les appuis (règle ou bonne action) de la semaine en cours peuvent être annulés. */
+function undoable(e: PointEvent, openWeekId: string | null): boolean {
+  return !e.undone && (e.kind === "penalty" || e.kind === "bonus") && e.weekId === openWeekId;
+}
+
+function TimelineRow({ event: e, onUndo }: { event: PointEvent; onUndo: ((e: PointEvent) => void) | undefined }) {
+  const tone = e.delta >= 0 ? "plus" : "minus";
+  return (
+    <div className={`tl-item ${e.undone ? "undone" : ""}`}>
+      <span className="e"><Art value={e.emoji} size={36} /></span>
+      <div className="t">
+        <div>{e.label}</div>
+        <div className="muted small">{KIND_LABEL[e.kind]} · {relativeTime(e.createdAt)}{e.note ? ` · ${e.note}` : ""}</div>
+      </div>
+      <span className={`d ${tone}`}>{e.delta > 0 ? "+" : ""}{e.delta}</span>
+      {onUndo && <button className="btn ghost small p-undo" aria-label={`Annuler : ${e.label}`} onClick={() => onUndo(e)}>Annuler</button>}
     </div>
   );
 }

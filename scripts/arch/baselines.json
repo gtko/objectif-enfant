@@ -11,7 +11,7 @@
   "env-outside-config": [],
   "file-size-ceilings": {},
   "floors": {
-    "unit-test-files": 10,
+    "unit-test-files": 16,
     "integration-test-files": 5,
     "e2e-steps": 4,
     "fast-check-properties": 7,
@@ -20,9 +20,6 @@
   },
   "function-complexity-ceilings": {
     "apps/api/src/children-routes.ts": 1,
-    "apps/web/src/pages/KidApp.tsx": 2,
-    "apps/web/src/pages/KidPanel.tsx": 1,
-    "apps/web/src/pages/RewardsTab.tsx": 1,
     "packages/core/src/schedule.ts": 1
   },
   "hexa-api-hono": [],
@@ -55,17 +52,6 @@
     "apps/api/src/platform/seed.ts",
     "apps/api/src/platform/views.ts",
     "apps/api/src/rewards-routes.ts",
-    "apps/web/src/App.tsx",
-    "apps/web/src/data/api.ts",
-    "apps/web/src/pages/KidApp.tsx",
-    "apps/web/src/pages/KidPanel.tsx",
-    "apps/web/src/pages/KidsTab.tsx",
-    "apps/web/src/pages/ParentApp.tsx",
-    "apps/web/src/pages/PurchasesTab.tsx",
-    "apps/web/src/pages/RewardsTab.tsx",
-    "apps/web/src/pages/RulesTab.tsx",
-    "apps/web/src/pages/SettingsTab.tsx",
-    "apps/web/src/pages/Timeline.tsx",
-    "apps/web/src/pages/Welcome.tsx"
+    "apps/web/src/App.tsx"
   ]
 }

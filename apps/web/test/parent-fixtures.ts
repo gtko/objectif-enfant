@@ -1,0 +1,54 @@
+// Données factices partagées par les tests des écrans parents (parent-*.test.tsx).
+import { vi } from "vitest";
+import type { Behavior, Child, Family, PointEvent, Reward } from "../src/data/types";
+import type { ParentCtx, ParentData } from "../src/pages/ParentApp";
+
+export const family: Family = {
+  id: "f1", name: "Famille Martin", timezone: "Europe/Paris", weeklyPoints: 50, centsPerPoint: 5, currency: "EUR", settleDow: 5, settleHour: 18,
+};
+
+export const child = (over: Partial<Child> = {}): Child => ({
+  id: "c1", name: "Léo", emoji: "i:av-dino", color: "#22C79A", avatarUrl: null, wallet: 160, targetRewardId: null,
+  week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 42 }, lastWeek: null, ...over,
+});
+
+export const behaviors: Behavior[] = [
+  { id: "b1", kind: "rule", title: "Chambre pas rangée", emoji: "i:bh-broom", points: 1, active: true, sort: 1 },
+  { id: "b2", kind: "rule", title: "Cris", emoji: "🙊", points: 2, active: true, sort: 2 },
+  { id: "b3", kind: "bonus", title: "Aide à table", emoji: "i:bh-hands", points: 1, active: true, sort: 3 },
+  { id: "b4", kind: "rule", title: "Inactive", emoji: "i:bh-bed", points: 1, active: false, sort: 4 },
+];
+
+const reward = (id: string, title: string, sort: number, over: Partial<Reward> = {}): Reward => ({
+  id, title, description: null, emoji: "i:rw-movie", imageUrl: null, imageKey: null, costPoints: 60, realCents: null, active: true, sort, ...over,
+});
+export const rewards: Reward[] = [
+  reward("r4", "Quatrième", 4),
+  reward("r1", "Soirée film", 1),
+  reward("r2", "Crédits de jeu", 2, { emoji: "i:rw-gamecoins", costPoints: 180, imageUrl: "/files/photo.webp" }),
+  reward("r3", "Jeux vidéo", 3, { emoji: "🎮", costPoints: 80 }),
+  reward("r0", "Cachée", 0, { active: false }),
+];
+
+export const event = (over: Partial<PointEvent> = {}): PointEvent => ({
+  id: "e1", kind: "penalty", label: "A crié sur sa sœur", emoji: "i:bh-shout", delta: -1, note: null, weekId: "w1",
+  createdAt: Date.now() - 60_000, undone: false, ...over,
+});
+
+export function makeCtx(over: Partial<ParentData> = {}): ParentCtx {
+  return {
+    data: { family, children: [child()], behaviors, rewards, pending: [], ...over },
+    reload: vi.fn(async () => undefined),
+    toast: vi.fn(),
+    fail: vi.fn(),
+  };
+}
+
+/** Fabrique du mock de ../src/data/api (à appeler dans vi.mock via vi.hoisted). */
+export function apiMock() {
+  return {
+    family: vi.fn(), children: vi.fn(), behaviors: vi.fn(), rewards: vi.fn(), redemptions: vi.fn(),
+    child: vi.fn(), tap: vi.fn(), undo: vi.fn(), addChild: vi.fn(), pairingCode: vi.fn(), adjust: vi.fn(),
+    updateChild: vi.fn(), removeChild: vi.fn(), upload: vi.fn(),
+  };
+}

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../data/api";
 import type { Behavior, Child, PointEvent } from "../data/types";
-import { Avatar, buzz, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
+import { artLabel, artValue, pastel } from "../ui/art";
+import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
 import { countdown, pointsValue } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import { Timeline } from "./Timeline";
@@ -9,24 +10,23 @@ import { Timeline } from "./Timeline";
 export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child; onBack: () => void }) {
   const [events, setEvents] = useState<PointEvent[]>([]);
   const [busy, setBusy] = useState(false);
-  const [modal, setModal] = useState<"code" | "custom" | "edit" | "wallet" | null>(null);
+  const [modal, setModal] = useState<Tool | null>(null);
   const loadEvents = useCallback(async () => setEvents((await api.child(child.id)).events), [child.id]);
   useEffect(() => { void loadEvents(); }, [loadEvents, child.wallet, child.week?.score]);
 
   const active = ctx.data.behaviors.filter((b) => b.active);
-  const rules = active.filter((b) => b.kind === "rule");
-  const bonuses = active.filter((b) => b.kind === "bonus");
   const week = child.week;
+  const refresh = () => Promise.all([ctx.reload(), loadEvents()]);
 
   async function tap(b: Behavior) {
     setBusy(true);
     buzz(b.kind === "rule" ? 60 : 25);
     try {
       const res = await api.tap(child.id, { behaviorId: b.id });
-      await Promise.all([ctx.reload(), loadEvents()]);
-      ctx.toast(`${b.emoji} ${res.event.delta > 0 ? "+" : ""}${res.event.delta} pour ${child.name}`, {
+      await refresh();
+      ctx.toast(`${b.title || artLabel(b.emoji)} · ${res.event.delta > 0 ? "+" : ""}${res.event.delta} pour ${child.name}`, {
         label: "Annuler",
-        run: () => void api.undo(res.event.id).then(() => Promise.all([ctx.reload(), loadEvents()])).catch(ctx.fail),
+        run: () => void api.undo(res.event.id).then(refresh).catch(ctx.fail),
       });
     } catch (e) {
       ctx.fail(e);
@@ -38,66 +38,98 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
   async function undo(ev: PointEvent) {
     try {
       await api.undo(ev.id);
-      await Promise.all([ctx.reload(), loadEvents()]);
-      ctx.toast("Annulé ↩️");
+      await refresh();
+      ctx.toast(`Annulé : ${ev.label}`);
     } catch (e) {
       ctx.fail(e);
     }
   }
 
+  const full = week ? week.score >= week.max : false;
   return (
     <div className="stack">
-      <button className="btn ghost small" style={{ alignSelf: "flex-start" }} onClick={onBack}>← Tous les enfants</button>
-      <div className="card row wrap" style={{ gap: 18 }}>
-        <Avatar child={child} size={84} />
-        <div className="stack" style={{ flex: 1, gap: 6, minWidth: 180 }}>
-          <h1>{child.name}</h1>
-          <span className="coin" style={{ alignSelf: "flex-start" }}>Cagnotte : {child.wallet} pts ≈ {pointsValue(child.wallet, ctx.data.family)}</span>
-          {week && <span className="muted small">Bilan de la semaine dans {countdown(week.endAt)}</span>}
-        </div>
-        {week && <Ring value={week.score} max={week.max} size={120} color={child.color} label="cette semaine" />}
-      </div>
-
+      <button className="btn ghost small p-back" onClick={onBack}>← Tous les enfants</button>
+      <KidHero ctx={ctx} child={child} />
       <div className="split">
         <div className="stack">
-          <h2>Règle pas respectée 😬</h2>
-          <div className="grid tight">
-            {rules.map((b) => (
-              <button key={b.id} className="tap rule" disabled={busy || week?.score === 0} onClick={() => void tap(b)}>
-                <span className="emoji">{b.emoji}</span>
-                <span>{b.title}</span>
-                <span className="pts">−{b.points}</span>
-              </button>
-            ))}
-          </div>
-          <h2>Bonne action 🌟</h2>
-          <div className="grid tight">
-            {bonuses.map((b) => (
-              <button key={b.id} className="tap bonus" disabled={busy || (week ? week.score >= week.max : false)} onClick={() => void tap(b)}>
-                <span className="emoji">{b.emoji}</span>
-                <span>{b.title}</span>
-                <span className="pts">+{b.points}</span>
-              </button>
-            ))}
-          </div>
-          {week && week.score >= week.max && <div className="pill gold">Plafond de {week.max} points atteint cette semaine 🏅</div>}
-          <div className="row wrap">
-            <button className="btn ghost small" onClick={() => setModal("custom")}>✏️ Autre chose…</button>
-            <button className="btn ghost small" onClick={() => setModal("code")}>📲 Connecter sa tablette</button>
-            <button className="btn ghost small" onClick={() => setModal("wallet")}>🪙 Corriger la cagnotte</button>
-            <button className="btn ghost small" onClick={() => setModal("edit")}>🎨 Modifier</button>
-          </div>
+          <TapSection kind="rule" title="Règle pas respectée" art="mascot-sad" items={active} disabled={busy || week?.score === 0} onTap={tap} />
+          <TapSection kind="bonus" title="Bonne action" art="bh-star" items={active} disabled={busy || full} onTap={tap} />
+          {week && full && (
+            <div className="pill gold p-cap"><Art value={artValue("mascot-cheer")} size={28} />Plafond de {week.max} points atteint cette semaine</div>
+          )}
+          <PanelTools onOpen={setModal} />
         </div>
-        <div className="card stack">
+        <section className="card stack" aria-label="Historique">
           <h2>Historique</h2>
           <Timeline events={events} onUndo={(ev) => void undo(ev)} openWeekId={week?.id ?? null} />
-        </div>
+        </section>
       </div>
 
       {modal === "code" && <PairingModal ctx={ctx} child={child} onClose={() => setModal(null)} />}
       {modal === "custom" && <CustomModal ctx={ctx} child={child} onClose={() => setModal(null)} onDone={loadEvents} />}
       {modal === "wallet" && <WalletModal ctx={ctx} child={child} onClose={() => setModal(null)} />}
       {modal === "edit" && <EditModal ctx={ctx} child={child} onClose={() => setModal(null)} onRemoved={onBack} />}
+    </div>
+  );
+}
+
+type Tool = "code" | "custom" | "edit" | "wallet";
+
+function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
+  const week = child.week;
+  return (
+    <div className="card p-kid-hero" style={{ background: pastel(child.color, 0.9) }}>
+      <Avatar child={child} size={88} />
+      <div className="p-kid-id" style={{ flex: 1 }}>
+        <h1>{child.name}</h1>
+        <Coin value={`Cagnotte : ${child.wallet} pts ≈ ${pointsValue(child.wallet, ctx.data.family)}`} />
+        {week && <span className="muted small">Bilan de la semaine dans {countdown(week.endAt)}</span>}
+      </div>
+      {week && (
+        <div className="p-ring" role="img" aria-label={`${week.score} sur ${week.max}`}>
+          <Ring value={week.score} max={week.max} size={120} color={child.color} label="cette semaine" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface TapSectionProps { kind: Behavior["kind"]; title: string; art: string; items: Behavior[]; disabled: boolean; onTap: (b: Behavior) => Promise<void> }
+
+/** Grosses tuiles illustrées : règles (corail) ou bonnes actions (menthe). */
+function TapSection(p: TapSectionProps) {
+  const list = p.items.filter((b) => b.kind === p.kind);
+  const sign = p.kind === "rule" ? "−" : "+";
+  return (
+    <>
+      <h2 className="p-section-title"><Art value={artValue(p.art)} size={36} />{p.title}</h2>
+      {list.length === 0 && <p className="muted small">Rien à afficher : ajoute-en dans l'onglet Règles.</p>}
+      <div className="p-tiles">
+        {list.map((b) => (
+          <button key={b.id} className={`tap ${p.kind}`} disabled={p.disabled} onClick={() => void p.onTap(b)}>
+            <span className="emoji"><Art value={b.emoji} size={56} /></span>
+            <span>{b.title}</span>
+            <span className="pts">{sign}{b.points}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const TOOLS: ReadonlyArray<[Tool, string, string]> = [
+  ["custom", "bh-thumb", "Autre chose…"],
+  ["code", "rw-tablet", "Connecter sa tablette"],
+  ["wallet", "coin", "Corriger la cagnotte"],
+  ["edit", "av-fox", "Modifier"],
+];
+
+function PanelTools({ onOpen }: { onOpen: (t: Tool) => void }) {
+  return (
+    <div className="p-tools">
+      {TOOLS.map(([id, art, label]) => (
+        <button key={id} className="btn ghost small" onClick={() => onOpen(id)}><Art value={artValue(art)} size={24} />{label}</button>
+      ))}
     </div>
   );
 }
@@ -202,7 +234,7 @@ function EditModal({ ctx, child, onClose, onRemoved }: { ctx: ParentCtx; child: 
         <input className="input" type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void upload(e.target.files?.[0])} />
       </label>
       <label className="field">Prénom<input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <div className="field">Animal<EmojiPicker value={emoji} onChange={setEmoji} /></div>
+      <div className="field">Animal<EmojiPicker value={emoji} onChange={setEmoji} kind="avatar" /></div>
       <div className="field">Couleur<ColorPicker value={color} onChange={setColor} /></div>
       <button className="btn" onClick={save}>Enregistrer</button>
       <button className="btn tomato small" onClick={() => void remove()}>Retirer cet enfant</button>
