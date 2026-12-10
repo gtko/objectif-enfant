@@ -146,6 +146,13 @@ function WeekCard({ child, family, tip }: { child: Child; family: Family; tip: s
       </section>
     );
   }
+  if (week.paused) {
+    return (
+      <section className="card dark k-week">
+        <Mascot pose="sleep" size={96} bubble={`Ta ${period} est en pause : pas de points à gagner pour l'instant. Ta cagnotte t'attend !`} />
+      </section>
+    );
+  }
   const mood = weekMood(week.score, week.max, period);
   const pct = week.max > 0 ? Math.min(100, Math.round((week.score / week.max) * 100)) : 0;
   return (
