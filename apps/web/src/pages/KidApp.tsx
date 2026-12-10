@@ -66,7 +66,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
       await api.buy(r.id);
       localStorage.setItem(SEEN_KEY, String(child.wallet - r.costPoints));
       celebrate();
-      toast.show(`${artLabel(r.emoji)} : c'est acheté ! Papa ou maman va te le donner.`);
+      toast.show(`${r.title || artLabel(r.emoji)} : c'est acheté ! Papa ou maman va te le donner.`);
       setBuying(null);
       await load();
     } catch (e) {

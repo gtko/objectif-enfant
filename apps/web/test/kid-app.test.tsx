@@ -93,7 +93,7 @@ describe("<KidApp>", () => {
     await waitFor(() => expect(buy).toHaveBeenCalledWith("a"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(confetti).toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toContain("Cadeau : c'est acheté !");
+    expect(screen.getByRole("status").textContent).toContain("Récompense a : c'est acheté !");
   });
 
   it("affiche l'erreur de l'API, ou « Oups », si l'achat échoue", async () => {

@@ -70,13 +70,14 @@ function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
 }
 
 /** Dernière action non annulée d'un enfant, rechargée quand sa cagnotte ou son score bouge. */
-function useLastEvent(child: Child): PointEvent | null {
-  const [last, setLast] = useState<PointEvent | null>(null);
+/** undefined = pas encore chargé ou en erreur : on n'affiche rien plutôt qu'un « aucune action » trompeur. */
+function useLastEvent(child: Child): PointEvent | null | undefined {
+  const [last, setLast] = useState<PointEvent | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
     api.child(child.id)
       .then((r) => { if (alive) setLast(r.events.find((e) => !e.undone) ?? null); })
-      .catch(() => undefined);
+      .catch(() => { if (alive) setLast(undefined); });
     return () => { alive = false; };
   }, [child.id, child.wallet, child.week?.score]);
   return last;
@@ -90,9 +91,11 @@ const QUICK = {
 function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen: () => void }) {
   const week = child.week;
   const last = useLastEvent(child);
-  const onKey = (e: KeyboardEvent) => { if (e.key === "Enter" && e.target === e.currentTarget) onOpen(); };
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onOpen(); }
+  };
   return (
-    <article className="card clickable p-kid" tabIndex={0} onClick={onOpen} onKeyDown={onKey}>
+    <article className="card clickable p-kid" tabIndex={0} aria-label={`Fiche de ${child.name}`} onClick={onOpen} onKeyDown={onKey}>
       <div className="p-kid-top">
         <Avatar child={child} size={72} />
         <div className="p-kid-id">
@@ -111,7 +114,8 @@ function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen:
   );
 }
 
-function LastAction({ event }: { event: PointEvent | null }) {
+function LastAction({ event }: { event: PointEvent | null | undefined }) {
+  if (event === undefined) return null;
   if (!event) return <div className="p-last muted">Aucune action récente</div>;
   const tone = event.delta < 0 ? "minus" : "plus";
   return (

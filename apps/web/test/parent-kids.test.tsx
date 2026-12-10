@@ -145,8 +145,11 @@ describe("<KidsTab> tableau de bord", () => {
     fireEvent.click(screen.getByRole("button", { name: /Tous les enfants/ }));
     fireEvent.keyDown(within(card()).getByRole("button", { name: "+ Bravo" }), { key: "Enter" });
     expect(screen.queryByRole("heading", { name: /Règle pas respectée/ })).toBeNull();
-    fireEvent.keyDown(card(), { key: " " });
+    fireEvent.keyDown(card(), { key: "a" });
     expect(screen.queryByRole("heading", { name: /Règle pas respectée/ })).toBeNull();
+    fireEvent.keyDown(card(), { key: " " });
+    expect(await screen.findByRole("heading", { name: /Règle pas respectée/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Tous les enfants/ }));
     fireEvent.keyDown(card(), { key: "Enter" });
     expect(await screen.findByRole("heading", { name: /Règle pas respectée/ })).toBeTruthy();
   });
