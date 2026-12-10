@@ -69,8 +69,9 @@ export const redemptionRoutes = new Hono<AppEnv>()
     const db = c.env.DB;
     await db.batch([
       db.prepare("UPDATE redemptions SET status = 'cancelled', resolved_at = ? WHERE id = ? AND status = 'pending'").bind(c.get("now"), r.id),
-      db.prepare("UPDATE children SET wallet = wallet + ? WHERE id = ?").bind(r.cost_points, r.child_id),
-      db.prepare("INSERT INTO events (id, family_id, child_id, kind, label, emoji, delta, created_by, created_at) VALUES (?, ?, ?, 'refund', ?, '↩️', ?, ?, ?)")
+      // Remboursement une seule fois, même si deux annulations arrivent ensemble : chaque écriture suit la précédente.
+      db.prepare("UPDATE children SET wallet = wallet + ? WHERE id = ? AND changes() = 1").bind(r.cost_points, r.child_id),
+      db.prepare("INSERT INTO events (id, family_id, child_id, kind, label, emoji, delta, created_by, created_at) SELECT ?, ?, ?, 'refund', ?, '↩️', ?, ?, ? WHERE changes() = 1")
         .bind(newId(), s.familyId, r.child_id, `Remboursé : ${r.title}`, r.cost_points, s.parentId, c.get("now")),
     ]);
     return c.json({ ok: true });

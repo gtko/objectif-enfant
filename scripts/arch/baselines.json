@@ -9,7 +9,11 @@
   ],
   "env-outside-config": [],
   "file-size-ceilings": {},
-  "floors": {},
+  "floors": {
+    "unit-test-files": 7,
+    "integration-test-files": 5,
+    "e2e-steps": 4
+  },
   "function-complexity-ceilings": {
     "apps/api/src/children-routes.ts": 1,
     "apps/web/src/pages/KidApp.tsx": 2,
@@ -36,14 +40,12 @@
     "apps/api/src/children-routes.ts",
     "apps/api/src/family-routes.ts",
     "apps/api/src/files-routes.ts",
-    "apps/api/src/index.ts",
     "apps/api/src/kid-routes.ts",
     "apps/api/src/platform/crypto.ts",
     "apps/api/src/platform/db.ts",
     "apps/api/src/platform/input.ts",
     "apps/api/src/platform/seed.ts",
     "apps/api/src/platform/views.ts",
-    "apps/api/src/platform/weeks.ts",
     "apps/api/src/rewards-routes.ts",
     "apps/web/src/App.tsx",
     "apps/web/src/data/api.ts",
