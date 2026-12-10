@@ -83,6 +83,7 @@ export async function childSummary(db: D1Database, child: ChildRow) {
     wallet: child.wallet,
     targetRewardId: child.target_reward_id,
     onDemand: child.on_demand === 1,
+    progress: { xp: child.xp, perfectPeriods: child.perfect_periods, hearts: child.hearts },
     week: week
       ? {
           id: week.id,

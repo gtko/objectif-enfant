@@ -1,3 +1,4 @@
+import type { Progress } from "@objectif-enfant/core";
 export interface Family {
   id: string;
   name: string;
@@ -26,6 +27,7 @@ export interface Child {
   wallet: number;
   targetRewardId: string | null;
   onDemand: boolean;
+  progress: Progress;
   week: Week | null;
   lastWeek: { points: number; max: number; endAt: number } | null;
 }

@@ -4,10 +4,14 @@ import { api, ApiError, assetUrl } from "../data/api";
 import type { Child, Family, KidHome, PointEvent, Redemption, Reward } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
-import { afford, byTier, capitalize, comeBack, countdown, gainText, goalText, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, TIER_WORDS, waitCount } from "../ui/format";
+import { afford, byTier, capitalize, comeBack, countdown, goalText, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, TIER_WORDS, waitCount } from "../ui/format";
+import { kidNews, seenNow, type Seen } from "../ui/progress";
+import { LevelChip, ProgressModal } from "./KidProgress";
 import "./kid.css";
 
 const SEEN_KEY = "oe.kid.seenWallet";
+const SEEN_LEVEL_KEY = "oe.kid.seenLevel";
+const SEEN_BADGES_KEY = "oe.kid.seenBadges";
 type KidTab = "home" | "shop" | "history";
 const TABS: ReadonlyArray<readonly [KidTab, string, string]> = [
   ["home", "nav-home", "Moi"],
@@ -30,17 +34,36 @@ export function sortWishes(rewards: Reward[], targetId: string | null): Reward[]
   return [...rewards].sort((a, b) => Number(b.id === targetId) - Number(a.id === targetId));
 }
 
+/** Ce que la tablette a déjà fêté, gardé sur l'appareil ; au premier passage, tout est considéré comme déjà vu. */
+function readSeen(current: Seen): Seen {
+  const wallet = localStorage.getItem(SEEN_KEY);
+  const level = localStorage.getItem(SEEN_LEVEL_KEY);
+  const badges = localStorage.getItem(SEEN_BADGES_KEY);
+  return {
+    wallet: wallet === null ? current.wallet : Number(wallet),
+    level: level === null ? current.level : Number(level),
+    badges: badges === null ? current.badges : badges.split(",").filter(Boolean),
+  };
+}
+
+function writeSeen(seen: Seen): void {
+  localStorage.setItem(SEEN_KEY, String(seen.wallet));
+  localStorage.setItem(SEEN_LEVEL_KEY, String(seen.level));
+  localStorage.setItem(SEEN_BADGES_KEY, seen.badges.join(","));
+}
+
 function useKidHome(show: (text: string) => void) {
   const [home, setHome] = useState<KidHome | null>(null);
   const load = useCallback(async () => {
     const data = await api.kid();
     setHome(data);
-    const seen = Number(localStorage.getItem(SEEN_KEY) ?? data.child.wallet);
-    if (data.child.wallet > seen) {
+    const current = seenNow(data.child.wallet, data.child.progress);
+    const news = kidNews(readSeen(current), { wallet: data.child.wallet, progress: data.child.progress, events: data.events, period: rhythmWords(data.family).period });
+    if (news) {
       celebrate();
-      show(gainText(data.child.wallet - seen, data.events));
+      show(news);
     }
-    localStorage.setItem(SEEN_KEY, String(data.child.wallet));
+    writeSeen(current);
   }, [show]);
   useEffect(() => {
     void load().catch(() => undefined);
@@ -55,6 +78,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
   const { home, load } = useKidHome(toast.show);
   const [buying, setBuying] = useState<Reward | null>(null);
   const [tab, setTab] = useState<KidTab>("home");
+  const [progressOpen, setProgressOpen] = useState(false);
 
   if (!home) {
     return <div className="page k-loading" role="status" aria-label="Chargement"><Mascot pose="sleep" size={140} /></div>;
@@ -82,7 +106,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
   return (
     <>
       <div className="page k-page">
-        <KidHeader child={child} />
+        <KidHeader child={child} onProgress={() => setProgressOpen(true)} />
         {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} />}
         {tab === "shop" && <ShopTab home={home} onPick={setBuying} />}
         {tab === "history" && <HistoryTab events={events} onLogout={onLogout} />}
@@ -92,18 +116,20 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
         <BuyModal reward={buying} child={child} family={family} until={rewardLock(buying, redemptions)} onClose={() => setBuying(null)}
           onBuy={() => void buy(buying)} onAim={() => void aim(buying)} />
       )}
+      {progressOpen && <ProgressModal child={child} period={rhythmWords(family).period} onClose={() => setProgressOpen(false)} />}
       <Toast msg={toast.msg} onDone={toast.clear} />
     </>
   );
 }
 
-function KidHeader({ child }: { child: Child }) {
+function KidHeader({ child, onProgress }: { child: Child; onProgress: () => void }) {
   return (
     <header className="k-header">
       <Avatar child={child} size={60} />
       <div className="k-hello">
         <span className="k-salut">Salut</span>
         <h1>{child.name} !</h1>
+        <LevelChip child={child} onOpen={onProgress} />
       </div>
       <span className="k-wallet" aria-label={`Ma cagnotte : ${child.wallet} points`}>
         <Coin size={26} />

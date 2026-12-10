@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { applyDelta } from "@objectif-enfant/core";
+import { applyDelta, xpGain } from "@objectif-enfant/core";
 import type { AppEnv } from "./env";
 import { requireParent } from "./auth-middleware";
 import { all, first, newId, run, stmt } from "./platform/db";
@@ -144,7 +144,7 @@ export const childrenRoutes = new Hono<AppEnv>()
     const reason = str(body, "label", { max: 80, optional: true });
     const id = newId();
     await db.batch([
-      stmt(db, "UPDATE children SET wallet = wallet + ? WHERE id = ? AND archived = 0", points, child.id),
+      stmt(db, "UPDATE children SET wallet = wallet + ?, xp = xp + ?, hearts = hearts + 1 WHERE id = ? AND archived = 0", points, xpGain(points), child.id),
       stmt(db, "INSERT INTO events (id, family_id, child_id, kind, label, emoji, delta, created_by, created_at) SELECT ?, ?, ?, 'adjust', ?, ?, ?, ?, ? WHERE changes() = 1",
         id, s.familyId, child.id, reason ? `Coup de cœur : ${reason}` : "Coup de cœur", SURPRISE_ART, points, s.parentId, c.get("now")),
     ]);

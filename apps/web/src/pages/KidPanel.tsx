@@ -3,7 +3,8 @@ import { api } from "../data/api";
 import type { Behavior, Child, PointEvent } from "../data/types";
 import { artLabel, artValue, pastel } from "../ui/art";
 import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
-import { capitalize, countdown, pointsValue, rhythmWords } from "../ui/format";
+import { capitalize, countdown, plural, pointsValue, rhythmWords } from "../ui/format";
+import { earnedKeys, levelLabel } from "../ui/progress";
 import type { ParentCtx } from "./ParentApp";
 import { isPaused, PresenceToggle } from "./Presence";
 import { SurpriseButton, SurpriseModal } from "./Surprise";
@@ -94,6 +95,7 @@ function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
       <div className="p-kid-id" style={{ flex: 1 }}>
         <h1>{child.name}</h1>
         <Coin value={`Cagnotte : ${child.wallet} pts ≈ ${pointsValue(child.wallet, ctx.data.family)}`} />
+        <span className="pill p-level">{levelLabel(child.progress)} · {plural(earnedKeys(child.progress).length, "badge")}</span>
         {week && <span className="muted small">{week.paused ? `${capitalize(words.period)} en pause` : `Bilan de la ${words.period} dans ${countdown(week.endAt)}`}</span>}
       </div>
       {week && !week.paused && (
