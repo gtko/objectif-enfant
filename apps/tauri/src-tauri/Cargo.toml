@@ -1,6 +1,6 @@
 [package]
 name = "objectif-enfant"
-version = "0.2.0"
+version = "0.3.0"
 description = "Objectif Enfant"
 authors = ["gtko"]
 license = ""

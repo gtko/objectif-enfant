@@ -2,6 +2,33 @@
 
 Toutes les nouveautés d'Objectif Enfant, version par version.
 
+## [0.3.0] - 2026-12-10
+
+Les gros cadeaux arrivent plus vite : l'épargne rapporte, et les parents peuvent donner un coup de pouce. Et on peut repartir de zéro quand on s'est trompé.
+
+### L'épargne rapporte
+- Nouvelle carte **« L'épargne »** dans Réglages : choisissez des **intérêts sur la cagnotte** (2, 5 ou 10 % par semaine, ou pas d'intérêts).
+- Chaque semaine, la cagnotte d'un enfant qui **n'a rien acheté** grossit de ce pourcentage, sans dépasser l'équivalent d'une semaine parfaite.
+- L'enfant apprend à épargner : garder ses points, c'est en gagner d'autres.
+
+### Le coup de pouce des parents
+- Sur chaque récompense, les parents peuvent offrir **25, 50 ou 75 %** du cadeau.
+- L'enfant ne paie que le reste avec ses points : un gros cadeau devient atteignable en quelques semaines.
+- Le coup de pouce est affiché sur la récompense, côté parent comme côté enfant.
+
+### Nettoyer l'historique
+- Dans la fiche d'un enfant, **« Nettoyer l'historique »** efface l'historique de ses journées et semaines passées. Les points de la période en cours (jour ou semaine) ne sont pas touchés.
+- En option, la cagnotte peut aussi être **remise à zéro**, par exemple après des points versés par erreur.
+
+### Jours à débloquer
+- Pour un enfant qui n'est pas là tous les jours (garde alternée), cochez **« N'est pas là tous les jours »** dans sa fiche.
+- Sa journée reste en pause, sans point à gagner.
+- Un bouton **« Débloquer la journée »** sur sa carte lui donne ses points les jours où il est à la maison.
+
+### Installer ou mettre à jour l'app
+- **Android (téléphone et tablette)** : télécharger le fichier `.apk` joint à cette version et l'ouvrir sur l'appareil. Il remplace la version précédente sans perdre la connexion.
+- **Web** : https://objectif-enfant.gtux-prog.workers.dev (déjà à jour).
+
 ## [0.2.0] - 2026-12-10
 
 Plus besoin d'attendre le vendredi : les points peuvent maintenant se gagner et se valider chaque jour. Et les mots de passe deviennent plus faciles à gérer.
