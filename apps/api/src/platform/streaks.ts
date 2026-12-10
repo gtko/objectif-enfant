@@ -13,12 +13,17 @@ const STREAK_ART = "i:mascot-cheer";
 
 export const streakLabel = (good: number, present: number): string => `Série de la semaine : ${good} bonnes journées sur ${present}`;
 
-/** Périodes validées de l'enfant dont l'échéance tombe après `since` et jusqu'à `until`, dans l'ordre. */
+const DAY_MS = 86_400_000;
+
+/**
+ * Périodes validées de l'enfant dont l'échéance tombe après `since` et jusqu'à `until`, dans l'ordre.
+ * Une période soldée plus d'un jour avant son échéance (changement de rythme en cours de semaine) n'est pas une journée de la série.
+ */
 async function periodsBetween(db: D1Database, childId: string, since: number, until: number): Promise<PeriodResult[]> {
   const rows = await all<{ earned: number | null; max: number }>(
     db,
-    "SELECT settled_points AS earned, max_points AS max FROM weeks WHERE child_id = ? AND status = 'settled' AND end_at > ? AND end_at <= ? ORDER BY end_at",
-    childId, since, until,
+    "SELECT settled_points AS earned, max_points AS max FROM weeks WHERE child_id = ? AND status = 'settled' AND end_at > ? AND end_at <= ? AND settled_at >= end_at - ? ORDER BY end_at",
+    childId, since, until, DAY_MS,
   );
   return rows.map((r) => ({ earned: r.earned ?? 0, max: r.max }));
 }

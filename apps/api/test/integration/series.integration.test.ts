@@ -69,6 +69,21 @@ describe("séries souples", () => {
     expect((await child(parent, childId)).child.progress.streaks).toBe(0);
   });
 
+  it("la semaine soldée par un changement de rythme ne compte pas comme une journée de la série", async () => {
+    // lundi 7 décembre : la famille passe au rythme quotidien, sa semaine (échéance vendredi) est soldée quatre jours avant
+    const f = await at("2026-12-07T10:00:00Z", async () => {
+      const made = await familyWithChild(h, "Bascule");
+      await h.call("/family", { token: made.parent, method: "PATCH", body: { ...DAILY, streakBonus: 10 } });
+      return made;
+    });
+    const kid = await pair(f.parent, f.childId);
+    const monday = await at("2026-12-07T10:05:00Z", () => h.call("/kid", { token: kid }));
+    expect(monday.json.streak).toEqual({ bonus: 10, days: [], alive: true });
+    await playDay(f, 7, 0);
+    const tuesday = await at("2026-12-08T08:00:00Z", () => h.call("/kid", { token: kid }));
+    expect(tuesday.json.streak).toEqual({ bonus: 10, days: [true], alive: true });
+  });
+
   it("5 bonnes journées sur 7 rapportent le bonus le dimanche soir, une seule fois", async () => {
     const f = await dailyFamily("Série");
     const kid = await pair(f.parent, f.childId);
