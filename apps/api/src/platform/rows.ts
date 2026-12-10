@@ -1,0 +1,76 @@
+/** Formes des lignes D1. */
+export interface FamilyRow {
+  id: string;
+  name: string;
+  timezone: string;
+  weekly_points: number;
+  cents_per_point: number;
+  currency: string;
+  settle_dow: number;
+  settle_hour: number;
+}
+export interface ChildRow {
+  id: string;
+  family_id: string;
+  name: string;
+  emoji: string;
+  color: string;
+  avatar_key: string | null;
+  wallet: number;
+  target_reward_id: string | null;
+}
+export interface WeekRow {
+  id: string;
+  child_id: string;
+  family_id: string;
+  start_at: number;
+  end_at: number;
+  base_points: number;
+  max_points: number;
+  status: "open" | "settled";
+  settled_points: number | null;
+}
+export interface EventRow {
+  id: string;
+  child_id: string;
+  week_id: string | null;
+  kind: "penalty" | "bonus" | "settlement" | "purchase" | "refund" | "adjust";
+  behavior_id: string | null;
+  label: string;
+  emoji: string;
+  delta: number;
+  note: string | null;
+  created_at: number;
+  undone_at: number | null;
+}
+export interface BehaviorRow {
+  id: string;
+  kind: "rule" | "bonus";
+  title: string;
+  emoji: string;
+  points: number;
+  active: number;
+  sort: number;
+}
+export interface RewardRow {
+  id: string;
+  title: string;
+  description: string | null;
+  emoji: string;
+  image_key: string | null;
+  cost_points: number;
+  real_cents: number | null;
+  active: number;
+  sort: number;
+}
+export interface RedemptionRow {
+  id: string;
+  child_id: string;
+  reward_id: string | null;
+  title: string;
+  emoji: string;
+  cost_points: number;
+  status: "pending" | "delivered" | "cancelled";
+  created_at: number;
+  resolved_at: number | null;
+}

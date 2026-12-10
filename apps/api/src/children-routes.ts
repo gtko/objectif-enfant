@@ -1,0 +1,129 @@
+import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { applyDelta } from "@objectif-enfant/core";
+import type { AppEnv } from "./env";
+import { requireParent } from "./auth-middleware";
+import { all, first, newId, run } from "./platform/db";
+import { randomDigits } from "./platform/crypto";
+import { int, notFound, readJson, reqStr, str } from "./platform/input";
+import { childEvents, childSummary, eventView, findChild } from "./platform/views";
+import { currentScore, ensureOpenWeek, loadFamily } from "./platform/weeks";
+import type { BehaviorRow, ChildRow, EventRow, WeekRow } from "./platform/rows";
+
+const COLOR = /^#[0-9a-fA-F]{6}$/;
+
+async function mustChild(db: D1Database, familyId: string, childId: string): Promise<ChildRow> {
+  return (await findChild(db, familyId, childId)) ?? notFound("Enfant");
+}
+
+export const childrenRoutes = new Hono<AppEnv>()
+  .use(requireParent)
+  .get("/", async (c) => {
+    const s = c.get("session");
+    const rows = await all<ChildRow>(c.env.DB, "SELECT * FROM children WHERE family_id = ? AND archived = 0 ORDER BY created_at", s.familyId);
+    return c.json({ children: await Promise.all(rows.map((r) => childSummary(c.env.DB, r))) });
+  })
+  .post("/", async (c) => {
+    const s = c.get("session");
+    const body = await readJson(c.req.raw);
+    const name = reqStr(body, "name", 40);
+    const emoji = str(body, "emoji", { max: 16, optional: true }) ?? "🦊";
+    const color = str(body, "color", { max: 7, optional: true }) ?? "#ff8a3d";
+    if (!COLOR.test(color)) throw new HTTPException(400, { message: "Couleur invalide" });
+    const id = newId();
+    const now = c.get("now");
+    await run(c.env.DB, "INSERT INTO children (id, family_id, name, emoji, color, created_at) VALUES (?, ?, ?, ?, ?, ?)", id, s.familyId, name, emoji, color, now);
+    await ensureOpenWeek(c.env.DB, await loadFamily(c.env.DB, s.familyId), id, now);
+    return c.json({ child: await childSummary(c.env.DB, await mustChild(c.env.DB, s.familyId, id)) }, 201);
+  })
+  .get("/:id", async (c) => {
+    const s = c.get("session");
+    const child = await mustChild(c.env.DB, s.familyId, c.req.param("id"));
+    return c.json({ child: await childSummary(c.env.DB, child), events: await childEvents(c.env.DB, child.id, 100) });
+  })
+  .patch("/:id", async (c) => {
+    const s = c.get("session");
+    const child = await mustChild(c.env.DB, s.familyId, c.req.param("id"));
+    const body = await readJson(c.req.raw);
+    const color = str(body, "color", { max: 7, optional: true });
+    if (color && !COLOR.test(color)) throw new HTTPException(400, { message: "Couleur invalide" });
+    const avatarKey = str(body, "avatarKey", { max: 120, optional: true });
+    await run(c.env.DB, "UPDATE children SET name = COALESCE(?, name), emoji = COALESCE(?, emoji), color = COALESCE(?, color), avatar_key = COALESCE(?, avatar_key) WHERE id = ?",
+      str(body, "name", { max: 40, optional: true }), str(body, "emoji", { max: 16, optional: true }), color, avatarKey, child.id);
+    return c.json({ child: await childSummary(c.env.DB, await mustChild(c.env.DB, s.familyId, child.id)) });
+  })
+  .delete("/:id", async (c) => {
+    const s = c.get("session");
+    const child = await mustChild(c.env.DB, s.familyId, c.req.param("id"));
+    await run(c.env.DB, "UPDATE children SET archived = 1 WHERE id = ?", child.id);
+    await run(c.env.DB, "DELETE FROM sessions WHERE child_id = ?", child.id);
+    return c.json({ ok: true });
+  })
+  /** Code à 6 chiffres, valable 15 minutes, pour connecter la tablette de l'enfant. */
+  .post("/:id/pairing-code", async (c) => {
+    const s = c.get("session");
+    const child = await mustChild(c.env.DB, s.familyId, c.req.param("id"));
+    const code = randomDigits(6);
+    const expiresAt = c.get("now") + 15 * 60_000;
+    await run(c.env.DB, "DELETE FROM pairing_codes WHERE child_id = ? OR expires_at < ?", child.id, c.get("now"));
+    await run(c.env.DB, "INSERT INTO pairing_codes (code, family_id, child_id, expires_at) VALUES (?, ?, ?, ?)", code, s.familyId, child.id, expiresAt);
+    return c.json({ code, expiresAt });
+  })
+  /** Le bouton du parent : -1 pour une règle non respectée, +1 pour une bonne action. */
+  .post("/:id/events", async (c) => {
+    const s = c.get("session");
+    const db = c.env.DB;
+    const now = c.get("now");
+    const child = await mustChild(db, s.familyId, c.req.param("id"));
+    const body = await readJson(c.req.raw);
+    const behaviorId = str(body, "behaviorId", { max: 64, optional: true });
+    const behavior = behaviorId
+      ? ((await first<BehaviorRow>(db, "SELECT * FROM behaviors WHERE id = ? AND family_id = ?", behaviorId, s.familyId)) ?? notFound("Règle"))
+      : null;
+    const kind = behavior ? (behavior.kind === "rule" ? "penalty" : "bonus") : reqStr(body, "kind", 10);
+    if (kind !== "penalty" && kind !== "bonus") throw new HTTPException(400, { message: "kind doit valoir penalty ou bonus" });
+    const points = behavior?.points ?? (int(body, "points", { min: 1, max: 100 }) as number);
+    const label = behavior?.title ?? reqStr(body, "label", 80);
+    const emoji = behavior?.emoji ?? str(body, "emoji", { max: 16, optional: true }) ?? (kind === "penalty" ? "😬" : "🌟");
+    const week = await ensureOpenWeek(db, await loadFamily(db, s.familyId), child.id, now);
+    const score = await currentScore(db, week);
+    const delta = applyDelta(score, kind === "penalty" ? -points : points, week.max_points);
+    if (delta === 0) {
+      const message = kind === "bonus" ? `Plafond de ${week.max_points} points déjà atteint cette semaine` : "Plus aucun point à retirer cette semaine";
+      throw new HTTPException(409, { message });
+    }
+    const id = newId();
+    await run(db, "INSERT INTO events (id, family_id, child_id, week_id, kind, behavior_id, label, emoji, delta, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      id, s.familyId, child.id, week.id, kind, behavior?.id ?? null, label, emoji, delta, str(body, "note", { max: 200, optional: true }), s.parentId, now);
+    const event = await first<EventRow>(db, "SELECT * FROM events WHERE id = ?", id);
+    return c.json({ event: event ? eventView(event) : null, child: await childSummary(db, child) }, 201);
+  })
+  /** Correction manuelle de la cagnotte (ex. reprise d'un ancien système). */
+  .post("/:id/adjust", async (c) => {
+    const s = c.get("session");
+    const child = await mustChild(c.env.DB, s.familyId, c.req.param("id"));
+    const body = await readJson(c.req.raw);
+    const delta = int(body, "delta", { min: -100_000, max: 100_000 }) as number;
+    if (child.wallet + delta < 0) throw new HTTPException(409, { message: "La cagnotte ne peut pas devenir négative" });
+    const label = str(body, "label", { max: 80, optional: true }) ?? "Ajustement de la cagnotte";
+    await c.env.DB.batch([
+      c.env.DB.prepare("UPDATE children SET wallet = wallet + ? WHERE id = ?").bind(delta, child.id),
+      c.env.DB.prepare("INSERT INTO events (id, family_id, child_id, kind, label, emoji, delta, created_by, created_at) VALUES (?, ?, ?, 'adjust', ?, '🪙', ?, ?, ?)")
+        .bind(newId(), s.familyId, child.id, label, delta, s.parentId, c.get("now")),
+    ]);
+    return c.json({ child: await childSummary(c.env.DB, await mustChild(c.env.DB, s.familyId, child.id)) });
+  });
+
+/** Annulation d'un appui par erreur (seulement pendant la semaine en cours). */
+export const eventRoutes = new Hono<AppEnv>().use(requireParent).post("/:id/undo", async (c) => {
+  const s = c.get("session");
+  const db = c.env.DB;
+  const event = await first<EventRow>(db, "SELECT * FROM events WHERE id = ? AND family_id = ?", c.req.param("id"), s.familyId);
+  if (!event) notFound("Événement");
+  if (event.kind !== "penalty" && event.kind !== "bonus") throw new HTTPException(400, { message: "Seuls les points de la semaine s'annulent" });
+  const week = await first<WeekRow>(db, "SELECT * FROM weeks WHERE id = ?", event.week_id);
+  if (!week || week.status !== "open") throw new HTTPException(409, { message: "Cette semaine est déjà clôturée" });
+  await run(db, "UPDATE events SET undone_at = ? WHERE id = ? AND undone_at IS NULL", c.get("now"), event.id);
+  const child = await mustChild(db, s.familyId, event.child_id);
+  return c.json({ child: await childSummary(db, child) });
+});
