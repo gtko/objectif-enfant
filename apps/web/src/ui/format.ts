@@ -1,5 +1,5 @@
-import { formatMoney, isDaily, pointsToCents, timeToAfford, type Wait } from "@objectif-enfant/core";
-import type { Family } from "../data/types";
+import { boostedCost, formatMoney, interestDay, isDaily, lastSettleAt, pointsPerWeek, pointsToCents, timeToAfford, weeklyInterest, type Wait } from "@objectif-enfant/core";
+import type { Child, Family, Redemption, Reward } from "../data/types";
 
 export const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 
@@ -36,6 +36,35 @@ export const waitCount = (wait: Wait): string => plural(wait.count, wait.unit ==
 /** « 4 jours parfaits », « 3 semaines parfaites ». */
 export function waitText(wait: Wait): string {
   return `${waitCount(wait)} ${wait.unit === "day" ? "parfait" : "parfaite"}${wait.count > 1 ? "s" : ""}`;
+}
+
+/** Prix payé par l'enfant pour une récompense, coup de pouce des parents déduit. */
+export const priceOf = (r: Pick<Reward, "costPoints" | "boostPercent">): number => boostedCost(r.costPoints, r.boostPercent);
+
+/** « dimanche à 20 h » : le moment de la semaine où les intérêts sont versés. */
+export const interestWhen = (f: Pick<Family, "settleDays" | "settleHour">): string => `${DAYS[interestDay(f.settleDays)]} à ${f.settleHour} h`;
+
+/** Intérêts qu'une cagnotte de `wallet` points rapporte en une semaine sans achat. */
+export const interestOn = (wallet: number, f: Pick<Family, "interestPercent" | "periodPoints" | "settleDays">): number =>
+  weeklyInterest(wallet, f.interestPercent, pointsPerWeek(f));
+
+/** Vrai si l'enfant a fait un achat (non annulé) depuis le dernier versement d'intérêts : il n'en touchera pas cette semaine. */
+export function boughtThisWeek(redemptions: readonly Redemption[], f: Family, now: number = Date.now()): boolean {
+  const since = lastSettleAt(now, f.timezone, [interestDay(f.settleDays)], f.settleHour);
+  return redemptions.some((r) => r.status !== "cancelled" && r.createdAt > since);
+}
+
+/** Phrase d'encouragement à épargner pour l'enfant, ou null si la famille n'a pas activé les intérêts. */
+export function savingsTip(home: { family: Family; child: Pick<Child, "wallet">; redemptions: readonly Redemption[] }, now: number = Date.now()): string | null {
+  const { family, child } = home;
+  if (family.interestPercent <= 0) return null;
+  const when = interestWhen(family);
+  if (boughtThisWeek(home.redemptions, family, now)) {
+    return `Tu as fait un achat cette semaine : pas d'intérêts ${when}. Garde ta cagnotte la semaine prochaine pour la faire grossir !`;
+  }
+  const gain = interestOn(child.wallet, family);
+  if (gain > 0) return `Si tu n'achètes rien d'ici ${when}, ta cagnotte gagne au moins ${plural(gain, "point")} d'intérêts.`;
+  return `Garde tes points : chaque ${when}, ta cagnotte grossit de ${family.interestPercent} % si tu n'as rien acheté.`;
 }
 
 export function plural(n: number, word: string): string {

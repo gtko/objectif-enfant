@@ -10,6 +10,8 @@ export interface FamilyRow {
   /** Masque de bits des jours de validation (bit n = jour n, 0 = dimanche). */
   settle_days: number;
   settle_hour: number;
+  /** Intérêts hebdomadaires sur la cagnotte, en pourcentage (0 = aucun). */
+  interest_percent: number;
 }
 export interface ChildRow {
   id: string;
@@ -61,6 +63,8 @@ export interface RewardRow {
   emoji: string;
   image_key: string | null;
   cost_points: number;
+  /** Part offerte par les parents, en pourcentage (0 = aucune). */
+  boost_percent: number;
   real_cents: number | null;
   active: number;
   sort: number;

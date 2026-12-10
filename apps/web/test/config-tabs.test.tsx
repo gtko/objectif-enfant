@@ -5,17 +5,17 @@ import type { Behavior, Child, Family, Redemption, Reward } from "../src/data/ty
 import type { ParentCtx, ParentData } from "../src/pages/ParentApp";
 import { MIN_PASSWORD, ParentsSection } from "../src/pages/ParentsSection";
 import { PurchasesTab } from "../src/pages/PurchasesTab";
-import { DEFAULT_REWARD_ART, eurosToCents, RewardsTab } from "../src/pages/RewardsTab";
+import { BOOSTS, DEFAULT_REWARD_ART, eurosToCents, RewardsTab } from "../src/pages/RewardsTab";
 import { DEFAULT_BEHAVIOR_ART, RulesTab } from "../src/pages/RulesTab";
-import { DAILY_PRESET, SettingsTab, WEEKLY_PRESET } from "../src/pages/SettingsTab";
+import { DAILY_PRESET, INTEREST_RATES, SettingsTab, WEEKLY_PRESET } from "../src/pages/SettingsTab";
 
-const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18 };
+const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0 };
 const leo: Child = { id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, week: null, lastWeek: null };
 const behavior = (id: string, kind: Behavior["kind"], extra: Partial<Behavior> = {}): Behavior => ({
   id, kind, title: `Comportement ${id}`, emoji: "🙊", points: 1, active: true, sort: 0, ...extra,
 });
 const reward = (id: string, extra: Partial<Reward> = {}): Reward => ({
-  id, title: `Récompense ${id}`, description: null, emoji: "🎁", imageUrl: null, imageKey: null, costPoints: 100, realCents: null, active: true, sort: 0, ...extra,
+  id, title: `Récompense ${id}`, description: null, emoji: "🎁", imageUrl: null, imageKey: null, costPoints: 100, boostPercent: 0, realCents: null, active: true, sort: 0, ...extra,
 });
 const purchase = (id: string, extra: Partial<Redemption> = {}): Redemption => ({
   id, childId: "c1", rewardId: "r1", title: `Achat ${id}`, emoji: "i:rw-pizza", costPoints: 40, status: "pending", createdAt: Date.now(), ...extra,
@@ -304,6 +304,62 @@ describe("<SettingsTab> rythme des points", () => {
     fireEvent.click(screen.getByRole("button", { name: "Valider la journée maintenant" }));
     await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Journée déjà validée"));
     expect(settle).toHaveBeenCalledTimes(2);
+  });
+
+  it("règle les intérêts sur l'épargne et explique ce qu'ils rapportent", async () => {
+    const update = vi.spyOn(api, "updateFamily").mockResolvedValue({ family: { ...dailyFamily, interestPercent: 5 }, settled: 0 });
+    const ctx = makeCtx({ family: dailyFamily });
+    render(<SettingsTab ctx={ctx} meId="p1" onLogout={() => undefined} />);
+    expect(screen.getByRole("heading", { name: "L'épargne" })).toBeTruthy();
+    const select = screen.getByLabelText(/Intérêts sur la cagnotte/) as HTMLSelectElement;
+    expect(select.value).toBe("0");
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Pas d'intérêts", "2 % par semaine", "5 % par semaine", "10 % par semaine"]);
+    expect(INTEREST_RATES).toEqual([0, 2, 5, 10]);
+    expect(screen.getByText(/Avec des intérêts, une cagnotte gardée sans achat grossit chaque semaine/)).toBeTruthy();
+    fireEvent.change(select, { target: { value: "5" } });
+    expect(screen.getByText("Chaque dimanche à 20 h, la cagnotte d'un enfant qui n'a rien acheté de la semaine grossit de 5 %, sans dépasser 70 points (une semaine parfaite). Exemple : 200 points gardés rapportent 10 points.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Réglages enregistrés"));
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ interestPercent: 5, periodPoints: 10 }));
+    cleanup();
+    // un taux réglé ailleurs (ex. 7 %) reste proposé dans la liste
+    render(<SettingsTab ctx={makeCtx({ family: { ...family, interestPercent: 7 } })} meId="p1" onLogout={() => undefined} />);
+    const other = screen.getByLabelText(/Intérêts sur la cagnotte/) as HTMLSelectElement;
+    expect(other.value).toBe("7");
+    expect([...other.options].map((o) => o.value)).toEqual(["0", "2", "5", "7", "10"]);
+    expect(screen.getByText(/Chaque vendredi à 18 h, .* grossit de 7 %, sans dépasser 50 points/)).toBeTruthy();
+  });
+
+  it("propose un coup de pouce des parents sur une récompense", async () => {
+    const update = vi.spyOn(api, "updateReward").mockResolvedValue({ reward: reward("r1") });
+    const ctx = makeCtx({ rewards: [reward("r1", { costPoints: 1000, boostPercent: 50 }), reward("r2", { costPoints: 300, boostPercent: 40 })] });
+    render(<RewardsTab ctx={ctx} />);
+    const tile = screen.getByText("Récompense r1").closest("button") as HTMLElement;
+    expect(within(tile).getByText("500 pts")).toBeTruthy();
+    expect(within(tile).getByText("Coup de pouce −50 %")).toBeTruthy();
+    expect(within(tile).getByLabelText("au lieu de 1000 points").textContent).toBe("1000 pts");
+    expect(tile.textContent).toMatch(/25,00\s€/);
+    expect(tile.textContent).toContain("10 semaines parfaites");
+    fireEvent.click(tile);
+    const dialog = screen.getByRole("dialog", { name: "Modifier la récompense" });
+    const select = within(dialog).getByLabelText(/Coup de pouce des parents/) as HTMLSelectElement;
+    expect(select.value).toBe("50");
+    expect(BOOSTS).toEqual([0, 25, 50, 75]);
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Pas de coup de pouce", "J'offre 25 % du cadeau", "J'offre 50 % du cadeau", "J'offre 75 % du cadeau"]);
+    expect(within(dialog).getByText("l'enfant paie 500 pts au lieu de 1000 (10 semaines parfaites)")).toBeTruthy();
+    expect(dialog.querySelector(".c-preview")?.textContent).toContain("500 pts");
+    fireEvent.change(select, { target: { value: "75" } });
+    expect(within(dialog).getByText("l'enfant paie 250 pts au lieu de 1000 (5 semaines parfaites)")).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith("r1", expect.objectContaining({ costPoints: 1000, boostPercent: 75 })));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // une part réglée ailleurs (40 %) reste proposée ; sans coup de pouce, l'aide explique à quoi il sert
+    fireEvent.click(screen.getByText("Récompense r2").closest("button") as HTMLElement);
+    const second = within(screen.getByRole("dialog")).getByLabelText(/Coup de pouce des parents/) as HTMLSelectElement;
+    expect([...second.options].map((o) => o.value)).toEqual(["0", "25", "40", "50", "75"]);
+    fireEvent.change(second, { target: { value: "0" } });
+    expect(screen.getByText("facultatif : tu offres une partie d'un gros cadeau")).toBeTruthy();
+    expect(screen.getByRole("dialog").querySelector(".c-preview")?.textContent).toContain("300 pts");
   });
 
   it("les règles et la boutique parlent aussi de la journée", () => {

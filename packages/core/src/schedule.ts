@@ -62,6 +62,18 @@ export function nextSettleAt(nowMs: number, timeZone: string, days: readonly num
   throw new Error("nextSettleAt: aucun jour de validation");
 }
 
+/** Dernière échéance au plus tard à `nowMs` : un des jours `days` (0 = dimanche … 6 = samedi), à `hour` heure locale. */
+export function lastSettleAt(nowMs: number, timeZone: string, days: readonly number[], hour: number): number {
+  const today = localParts(nowMs, timeZone);
+  for (let back = 0; back <= 7; back++) {
+    if (!days.includes((today.dow + 7 - back) % 7)) continue;
+    const base = new Date(Date.UTC(today.year, today.month - 1, today.day) - back * DAY_MS);
+    const at = zonedToUtc(base.getUTCFullYear(), base.getUTCMonth() + 1, base.getUTCDate(), hour, timeZone);
+    if (at <= nowMs) return at;
+  }
+  throw new Error("lastSettleAt: aucun jour de validation");
+}
+
 /** Calendrier des validations d'une famille : fuseau, jours (0 = dimanche … 6 = samedi) et heure locale. */
 export interface SettleCalendar {
   readonly timeZone: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextSettleAt, validatedEarly } from "../src/schedule";
+import { lastSettleAt, nextSettleAt, validatedEarly } from "../src/schedule";
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -62,5 +62,33 @@ describe("validatedEarly", () => {
   it("la période qui se termine demain soir a déjà été validée aujourd'hui", () => {
     expect(early(tonight + 86_400_000)).toBe(true);
     expect(early(tonight + 1)).toBe(true);
+  });
+});
+
+describe("lastSettleAt", () => {
+  const ALL = [0, 1, 2, 3, 4, 5, 6];
+  const at = (now: string, days: number[], hour = 20) => iso(lastSettleAt(Date.parse(now), "Europe/Paris", days, hour));
+
+  it("un jeudi matin, le dernier dimanche 20 h est celui d'il y a quatre jours", () => {
+    expect(at("2026-12-10T11:00:00Z", [0])).toBe("2026-12-06T19:00:00.000Z");
+  });
+  it("à l'heure pile, l'échéance vient de tomber", () => {
+    expect(at("2026-12-06T19:00:00Z", [0])).toBe("2026-12-06T19:00:00.000Z");
+    expect(at("2026-12-06T18:59:59Z", [0])).toBe("2026-11-29T19:00:00.000Z");
+  });
+  it("tous les jours : hier soir avant 20 h, ce soir après", () => {
+    expect(at("2026-12-10T11:00:00Z", ALL)).toBe("2026-12-09T19:00:00.000Z");
+    expect(at("2026-12-10T19:30:00Z", ALL)).toBe("2026-12-10T19:00:00.000Z");
+  });
+  it("du lundi au vendredi, le week-end renvoie au vendredi soir", () => {
+    expect(at("2026-12-13T10:00:00Z", [1, 2, 3, 4, 5])).toBe("2026-12-11T19:00:00.000Z");
+  });
+  it("gère l'heure d'été, le changement d'année et un autre fuseau", () => {
+    expect(at("2026-07-01T08:00:00Z", [5], 18)).toBe("2026-06-26T16:00:00.000Z");
+    expect(at("2027-01-01T10:00:00Z", [4])).toBe("2026-12-31T19:00:00.000Z");
+    expect(iso(lastSettleAt(Date.parse("2026-12-10T11:00:00Z"), "America/Montreal", [5], 18))).toBe("2026-12-04T23:00:00.000Z");
+  });
+  it("refuse une liste de jours vide", () => {
+    expect(() => lastSettleAt(Date.parse("2026-12-10T11:00:00Z"), "Europe/Paris", [], 20)).toThrow("lastSettleAt: aucun jour de validation");
   });
 });

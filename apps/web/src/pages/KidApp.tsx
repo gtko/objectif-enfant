@@ -4,7 +4,7 @@ import { api, ApiError, assetUrl } from "../data/api";
 import type { Child, Family, KidHome, PointEvent, Reward } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
-import { afford, capitalize, countdown, pointsValue, relativeTime, rhythmWords, waitCount } from "../ui/format";
+import { afford, capitalize, countdown, pointsValue, priceOf, relativeTime, rhythmWords, savingsTip, waitCount } from "../ui/format";
 import "./kid.css";
 
 const SEEN_KEY = "oe.kid.seenWallet";
@@ -64,7 +64,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
   const buy = async (r: Reward) => {
     try {
       await api.buy(r.id);
-      localStorage.setItem(SEEN_KEY, String(child.wallet - r.costPoints));
+      localStorage.setItem(SEEN_KEY, String(child.wallet - priceOf(r)));
       celebrate();
       toast.show(`${r.title || artLabel(r.emoji)} : c'est acheté ! Papa ou maman va te le donner.`);
       setBuying(null);
@@ -120,7 +120,7 @@ function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) 
   const wishes = sortWishes(rewards, child.targetRewardId);
   return (
     <div className="k-home">
-      <WeekCard child={child} family={family} />
+      <WeekCard child={child} family={family} tip={savingsTip(home)} />
       <div className="k-col">
         <Wishes title="Mes envies" rewards={wishes.slice(0, HOME_WISHES)} child={child} onPick={onPick} />
         {wishes.length > HOME_WISHES && <button className="btn ghost block" onClick={onShop}>Voir toute la boutique</button>}
@@ -136,7 +136,7 @@ function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) 
   );
 }
 
-function WeekCard({ child, family }: { child: Child; family: Family }) {
+function WeekCard({ child, family, tip }: { child: Child; family: Family; tip: string | null }) {
   const week = child.week;
   const { period } = rhythmWords(family);
   if (!week) {
@@ -160,6 +160,7 @@ function WeekCard({ child, family }: { child: Child; family: Family }) {
         <Mascot pose={mood.pose} size={72} bubble={mood.text} />
         <p className="muted small">Bilan dans {countdown(week.endAt)} : tes points iront dans ta cagnotte.</p>
         <p className="muted small">Ta cagnotte vaut environ {pointsValue(child.wallet, family)}.</p>
+        {tip && <p className="k-tip"><Art value={artValue("mascot-coins")} size={32} />{tip}</p>}
       </div>
     </section>
   );
@@ -187,16 +188,18 @@ function Wishes({ title, rewards, child, onPick }: { title: string; rewards: Rew
 }
 
 function WishCard({ reward, child, onPick }: { reward: Reward; child: Child; onPick: (r: Reward) => void }) {
-  const ok = canBuy(child.wallet, reward.costPoints);
+  const price = priceOf(reward);
+  const ok = canBuy(child.wallet, price);
   const isTarget = child.targetRewardId === reward.id;
   return (
     <button type="button" className={`k-wish${ok ? " ok" : ""}${isTarget ? " target" : ""}`} onClick={() => onPick(reward)}>
       {isTarget && <span className="k-flag">Mon objectif</span>}
       <RewardPic reward={reward} size={72} />
       <span className="k-wish-title">{reward.title}</span>
-      <Coin value={`${reward.costPoints} pts`} />
-      <span className={ok ? "k-can" : "k-left"}>{ok ? "Je peux l'avoir !" : `Encore ${reward.costPoints - child.wallet} pts`}</span>
-      <Bar value={child.wallet} max={reward.costPoints} />
+      <Coin value={`${price} pts`} />
+      {reward.boostPercent > 0 && <span className="k-boost">Coup de pouce −{reward.boostPercent} %</span>}
+      <span className={ok ? "k-can" : "k-left"}>{ok ? "Je peux l'avoir !" : `Encore ${price - child.wallet} pts`}</span>
+      <Bar value={child.wallet} max={price} />
     </button>
   );
 }
@@ -246,18 +249,25 @@ function KidTabbar({ tab, onChange }: { tab: KidTab; onChange: (t: KidTab) => vo
 function BuyModal({ reward, child, family, onClose, onBuy, onAim }: {
   reward: Reward; child: Child; family: Family; onClose: () => void; onBuy: () => void; onAim: () => void;
 }) {
-  const ok = canBuy(child.wallet, reward.costPoints);
-  const wait = waitCount(afford(reward.costPoints, child.wallet, family));
+  const price = priceOf(reward);
+  const ok = canBuy(child.wallet, price);
+  const wait = waitCount(afford(price, child.wallet, family));
   return (
     <Modal title={reward.title} onClose={onClose}>
       <div className="k-buy-pic"><RewardPic reward={reward} size={140} /></div>
       {reward.description && <p className="muted">{reward.description}</p>}
-      <div className="k-buy-row"><span>Prix</span><Coin value={`${reward.costPoints} pts`} /></div>
+      {reward.boostPercent > 0 && (
+        <>
+          <div className="k-buy-row k-buy-full"><span>Prix normal</span><span>{reward.costPoints} pts</span></div>
+          <div className="k-buy-row k-buy-gift"><span>Coup de pouce de tes parents</span><span>−{reward.costPoints - price} pts</span></div>
+        </>
+      )}
+      <div className="k-buy-row"><span>{reward.boostPercent > 0 ? "Ton prix" : "Prix"}</span><Coin value={`${price} pts`} /></div>
       <div className="k-buy-row"><span>Ta cagnotte</span><Coin value={`${child.wallet} pts`} /></div>
       {ok ? (
         <button className="btn mint block" onClick={onBuy}>Je l'achète !</button>
       ) : (
-        <Mascot pose="think" size={64} bubble={`Il te manque ${reward.costPoints - child.wallet} points : environ ${wait} sans bêtise.`} />
+        <Mascot pose="think" size={64} bubble={`Il te manque ${price - child.wallet} points : environ ${wait} sans bêtise.`} />
       )}
       <button className="btn ghost block" onClick={onAim}>{child.targetRewardId === reward.id ? "Ce n'est plus mon objectif" : "C'est mon objectif"}</button>
     </Modal>

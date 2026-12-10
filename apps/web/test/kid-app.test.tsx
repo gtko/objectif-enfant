@@ -7,9 +7,9 @@ import { KidApp, sortWishes, weekMood } from "../src/pages/KidApp";
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 
-const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18 };
+const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0 };
 const reward = (id: string, costPoints: number, extra: Partial<Reward> = {}): Reward => ({
-  id, title: `Récompense ${id}`, description: null, emoji: "i:rw-gift", imageUrl: null, imageKey: null, costPoints, realCents: null, active: true, sort: 0, ...extra,
+  id, title: `Récompense ${id}`, description: null, emoji: "i:rw-gift", imageUrl: null, imageKey: null, costPoints, boostPercent: 0, realCents: null, active: true, sort: 0, ...extra,
 });
 const event = (id: string, delta: number, extra: Partial<PointEvent> = {}): PointEvent => ({
   id, kind: delta < 0 ? "penalty" : "bonus", label: `Événement ${id}`, emoji: "i:bh-shout", delta, note: null, weekId: "w1", createdAt: Date.now() - 3_600_000, undone: false, ...extra,
@@ -183,6 +183,46 @@ describe("<KidApp>", () => {
     cleanup();
     await mount(home({ family: dailyFamily, child: child({ week: null }) }));
     expect(screen.getByText(/Ta journée commence bientôt/)).toBeTruthy();
+  });
+
+  it("avec un coup de pouce des parents, l'enfant voit et paie sa part", async () => {
+    await mount(home({ rewards: [reward("c", 100, { boostPercent: 50 }), reward("d", 400, { boostPercent: 25 })] }));
+    const card = screen.getByText("Récompense c").closest("button") as HTMLElement;
+    expect(within(card).getByText("50 pts")).toBeTruthy();
+    expect(within(card).getByText("Coup de pouce −50 %")).toBeTruthy();
+    expect(within(card).getByText("Je peux l'avoir !")).toBeTruthy();
+    expect(within(screen.getByText("Récompense d").closest("button") as HTMLElement).getByText("Encore 240 pts")).toBeTruthy();
+    fireEvent.click(screen.getByText("Récompense d"));
+    let dialog = screen.getByRole("dialog", { name: "Récompense d" });
+    expect(within(dialog).getByText("Prix normal").parentElement?.textContent).toBe("Prix normal400 pts");
+    expect(within(dialog).getByText("Coup de pouce de tes parents").parentElement?.textContent).toBe("Coup de pouce de tes parents−100 pts");
+    expect(within(dialog).getByText("Ton prix").parentElement?.textContent).toBe("Ton prix300 pts");
+    expect(within(dialog).getByText(/Il te manque 240 points : environ 5 semaines sans bêtise/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fermer" }));
+    const buy = vi.spyOn(api, "buy").mockResolvedValue({ child: child({ wallet: 10 }) });
+    vi.mocked(api.kid).mockResolvedValue(home({ child: child({ wallet: 10 }) }));
+    fireEvent.click(screen.getByText("Récompense c"));
+    dialog = screen.getByRole("dialog", { name: "Récompense c" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Je l'achète !" }));
+    await waitFor(() => expect(buy).toHaveBeenCalledWith("c"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // la cagnotte attendue après l'achat est 60 − 50 : pas de fausse fête « + points » au rechargement
+    expect(localStorage.getItem("oe.kid.seenWallet")).toBe("10");
+  });
+
+  it("sans coup de pouce, la modale n'affiche qu'un prix", async () => {
+    await mount(home());
+    fireEvent.click(screen.getByText("Récompense a"));
+    const dialog = screen.getByRole("dialog", { name: "Récompense a" });
+    expect(within(dialog).getByText("Prix").parentElement?.textContent).toBe("Prix40 pts");
+    expect(within(dialog).queryByText("Prix normal")).toBeNull();
+    expect(screen.queryByText(/Coup de pouce/)).toBeNull();
+    expect(document.querySelector(".k-tip")).toBeNull();
+  });
+
+  it("encourage à épargner quand la famille a activé les intérêts", async () => {
+    await mount(home({ family: { ...family, interestPercent: 5 } }));
+    expect(document.querySelector(".k-tip")?.textContent).toBe("Si tu n'achètes rien d'ici vendredi à 18 h, ta cagnotte gagne au moins 3 points d'intérêts.");
   });
 
   it("garde l'écran de chargement si l'API échoue", async () => {

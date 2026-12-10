@@ -7,6 +7,7 @@ export interface Family {
   currency: string;
   settleDays: number[];
   settleHour: number;
+  interestPercent: number;
 }
 export interface Week {
   id: string;
@@ -55,6 +56,7 @@ export interface Reward {
   imageUrl: string | null;
   imageKey: string | null;
   costPoints: number;
+  boostPercent: number;
   realCents: number | null;
   active: boolean;
   sort: number;

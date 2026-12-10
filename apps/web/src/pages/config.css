@@ -27,6 +27,7 @@
 .c-reward-title { font-family: var(--font-title); font-size: 18px; font-weight: 600; line-height: 1.15; }
 .c-price { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
 .c-euros { font-weight: 800; color: var(--muted); font-size: 14px; }
+.c-old { font-weight: 800; color: var(--muted); font-size: 14px; }
 .c-flag { position: absolute; top: 10px; right: 10px; }
 .c-photo { object-fit: cover; border-radius: 18px; }
 .c-suggest { padding: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

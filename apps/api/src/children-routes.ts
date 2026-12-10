@@ -32,7 +32,7 @@ export const childrenRoutes = new Hono<AppEnv>()
     if (!COLOR.test(color)) throw new HTTPException(400, { message: "Couleur invalide" });
     const id = newId();
     const now = c.get("now");
-    await run(c.env.DB, "INSERT INTO children (id, family_id, name, emoji, color, created_at) VALUES (?, ?, ?, ?, ?, ?)", id, s.familyId, name, emoji, color, now);
+    await run(c.env.DB, "INSERT INTO children (id, family_id, name, emoji, color, created_at, interest_paid_at) VALUES (?, ?, ?, ?, ?, ?, ?)", id, s.familyId, name, emoji, color, now, now);
     await ensureOpenWeek(c.env.DB, await loadFamily(c.env.DB, s.familyId), id, now);
     return c.json({ child: await childSummary(c.env.DB, await mustChild(c.env.DB, s.familyId, id)) }, 201);
   })
