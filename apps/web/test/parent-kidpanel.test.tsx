@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../src/data/api";
-import { KidPanel } from "../src/pages/KidPanel";
+import { digitsOnly, KidPanel } from "../src/pages/KidPanel";
 import { Timeline } from "../src/pages/Timeline";
 import { ART_SRC } from "../src/ui/art";
 import { child, event, makeCtx, dailyFamily } from "./parent-fixtures";
@@ -123,10 +123,56 @@ describe("<KidPanel>", () => {
     await waitFor(() => expect(m.tap).toHaveBeenCalledWith("c1", { kind: "bonus", points: 3, label: "Mensonge", emoji: "🌟" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: /Corriger la cagnotte/ }));
-    fireEvent.change(screen.getByLabelText(/Ajouter \(ou retirer/), { target: { value: "10" } });
+    expect(screen.getByRole("button", { name: "Ajouter" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByLabelText("Nombre de points"), { target: { value: "10" } });
     fireEvent.click(screen.getByRole("button", { name: "Nouveau solde : 170 pts" }));
     await waitFor(() => expect(m.adjust).toHaveBeenCalledWith("c1", 10, undefined));
     expect(ctx.reload).toHaveBeenCalled();
+  });
+
+  it("retire des points de la cagnotte sans avoir à taper de signe moins", async () => {
+    const { ctx } = panel();
+    m.adjust.mockResolvedValueOnce({ child: child() }).mockRejectedValueOnce(new Error("non"));
+    const open = () => {
+      fireEvent.click(screen.getByRole("button", { name: /Corriger la cagnotte/ }));
+      return within(screen.getByRole("dialog", { name: "Corriger la cagnotte" }));
+    };
+    let dlg = open();
+    const field = dlg.getByLabelText("Nombre de points") as HTMLInputElement;
+    // champ texte à clavier numérique : il se vide, et un « - » tapé par habitude est ignoré au lieu de fausser le montant
+    expect([field.type, field.inputMode, field.value]).toEqual(["text", "numeric", ""]);
+    const submit = () => dlg.getByRole("button", { name: /^Nouveau solde/ }) as HTMLButtonElement;
+    expect(submit().disabled).toBe(true);
+    expect(dlg.queryByRole("button", { name: /Tout retirer/ })).toBeNull();
+    fireEvent.click(dlg.getByRole("button", { name: "Retirer" }));
+    fireEvent.change(field, { target: { value: "-50" } });
+    expect(field.value).toBe("50");
+    expect(submit().textContent).toBe("Nouveau solde : 110 pts");
+    fireEvent.change(field, { target: { value: "161" } });
+    expect(dlg.getByRole("alert").textContent).toBe("La cagnotte ne contient que 160 points");
+    expect(submit().disabled).toBe(true);
+    fireEvent.click(dlg.getByRole("button", { name: "Tout retirer (160 pts)" }));
+    expect(dlg.queryByRole("alert")).toBeNull();
+    expect(submit().textContent).toBe("Nouveau solde : 0 pts");
+    fireEvent.change(dlg.getByLabelText("Motif"), { target: { value: "Versés par erreur" } });
+    fireEvent.click(submit());
+    await waitFor(() => expect(m.adjust).toHaveBeenCalledWith("c1", -160, "Versés par erreur"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    dlg = open();
+    fireEvent.click(dlg.getByRole("button", { name: "Retirer" }));
+    fireEvent.click(dlg.getByRole("button", { name: "Ajouter" }));
+    expect(dlg.queryByRole("button", { name: /Tout retirer/ })).toBeNull();
+    fireEvent.click(dlg.getByRole("button", { name: "Retirer" }));
+    fireEvent.change(dlg.getByLabelText("Nombre de points"), { target: { value: "5" } });
+    fireEvent.click(submit());
+    await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
+  });
+
+  it("ne garde que les chiffres d'un montant", () => {
+    expect(digitsOnly("-50")).toBe("50");
+    expect(digitsOnly("1 200,5 pts")).toBe("12005");
+    expect(digitsOnly("12345678")).toBe("123456");
+    expect(digitsOnly("")).toBe("");
   });
 
   it("modifie et retire l'enfant", async () => {
