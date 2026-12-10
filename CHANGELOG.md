@@ -13,6 +13,9 @@ Plus besoin d'attendre le vendredi : les points peuvent maintenant se gagner et 
 - Le rythme se choisit dans **Réglages** (« Les points se gagnent : Chaque jour » ou « Chaque semaine »). Le rythme de la semaine, avec le bilan du vendredi, reste disponible.
 - Avec 5 centimes le point, une semaine complète rapporte 3,50 €.
 
+### Corriger la cagnotte
+- Deux boutons **Retirer / Ajouter**, plus besoin de taper un nombre négatif.
+
 ### Les mots de passe
 - Un bouton **« Afficher »** permet de relire son mot de passe avant de valider.
 - À l'inscription, le mot de passe est **demandé deux fois**, pour éviter les fautes de frappe.
