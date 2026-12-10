@@ -1,11 +1,17 @@
 // Appels réseau des comptes parents : chemins, méthodes et corps envoyés à l'API.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError, tokenStore } from "../src/data/api";
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  localStorage.clear();
+// Projet « logique » (Node) : le stockage du jeton est remplacé par une mémoire le temps du test.
+beforeEach(() => {
+  const memory = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => memory.get(k) ?? null,
+    setItem: (k: string, v: string) => void memory.set(k, v),
+    removeItem: (k: string) => void memory.delete(k),
+  });
 });
+afterEach(() => vi.unstubAllGlobals());
 
 function stubFetch(status = 200, body: unknown = { ok: true }) {
   const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify(body), { status }));
