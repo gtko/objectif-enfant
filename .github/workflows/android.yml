@@ -1,5 +1,6 @@
 # Android : compile l'APK signé (téléphone et tablette) et le publie.
 # - workflow_dispatch : APK en artefact du run.
+# - pull_request (apps/tauri) : compilation seule ; APK non signé si les secrets manquent.
 # - tag v* : APK en artefact + GitHub Release, dont le texte vient de la section du tag dans CHANGELOG.md.
 # Secrets requis : ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
 # Variable de dépôt facultative : VITE_API_URL (sinon l'API de production).
@@ -9,6 +10,9 @@ on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+  # Sur une PR qui touche l'app Android : on vérifie seulement que l'APK compile.
+  pull_request:
+    paths: ["apps/tauri/**", ".github/workflows/android.yml"]
 
 permissions:
   contents: read
@@ -22,6 +26,8 @@ jobs:
     name: APK signé
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -58,6 +64,7 @@ jobs:
         run: test "$TAG" = "v$VERSION" || { echo "::error::Le tag $TAG ne correspond pas à la version $VERSION de tauri.conf.json"; exit 1; }
 
       - name: Clé de signature (hors dépôt)
+        if: env.HAS_KEY == 'true' || github.event_name != 'pull_request'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -92,7 +99,7 @@ jobs:
           out="objectif-enfant-$VERSION.apk"
           cp "$src" "$out"
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner
-          "$apksigner" verify --verbose "$out" | head -n 5
+          if [ "$HAS_KEY" = true ]; then "$apksigner" verify --verbose "$out" | head -n 5; else echo "::warning::APK non signé (secrets absents)"; fi
           grep -rq "$VITE_API_URL" apps/web/dist/assets || { echo "::error::URL de l'API absente du bundle web"; exit 1; }
           echo "file=$out" >> "$GITHUB_OUTPUT"
           echo "APK : $out ($(du -h "$out" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
