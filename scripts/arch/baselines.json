@@ -1,6 +1,13 @@
 {
+  "cross-package-relative-imports": [],
+  "domain-dependencies": [
+    "web: pages -> data",
+    "web: pages -> ui",
+    "web: ui -> data"
+  ],
   "env-outside-config": [],
   "floors": {},
+  "inter-domain-scc": [],
   "mutation-score-floors": {},
   "storage-keys-without-prefix": []
 }
