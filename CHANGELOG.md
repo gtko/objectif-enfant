@@ -20,6 +20,11 @@ Les gros cadeaux arrivent plus vite : l'épargne rapporte, et les parents peuven
 - Dans la fiche d'un enfant, **« Nettoyer l'historique »** efface l'historique de ses journées et semaines passées. Les points de la période en cours (jour ou semaine) ne sont pas touchés.
 - En option, la cagnotte peut aussi être **remise à zéro**, par exemple après des points versés par erreur.
 
+### Jours à débloquer
+- Pour un enfant qui n'est pas là tous les jours (garde alternée), cochez **« N'est pas là tous les jours »** dans sa fiche.
+- Sa journée reste en pause, sans point à gagner.
+- Un bouton **« Débloquer la journée »** sur sa carte lui donne ses points les jours où il est à la maison.
+
 ### Installer ou mettre à jour l'app
 - **Android (téléphone et tablette)** : télécharger le fichier `.apk` joint à cette version et l'ouvrir sur l'appareil. Il remplace la version précédente sans perdre la connexion.
 - **Web** : https://objectif-enfant.gtux-prog.workers.dev (déjà à jour).
