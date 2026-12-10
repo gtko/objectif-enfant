@@ -1,9 +1,12 @@
 /** Seul point d'accès réseau du front. */
-import type { Behavior, Child, Family, KidHome, Me, ParentAccount, PointEvent, Redemption, Reward } from "./types";
+import type { Behavior, Child, Family, KidHome, Me, PointEvent, Redemption, Reward } from "./types";
 
 const TOKEN_KEY = "oe.token";
 /** Vide sur le web (même origine) ; URL du Worker dans l'app Tauri. */
 export const API_BASE: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
+
+/** Compte d'un parent de la famille (sans secret). */
+export type ParentAccount = NonNullable<Me["parent"]>;
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError } from "../data/api";
-import type { Behavior, Child, Family, Me, ParentAccount, Redemption, Reward } from "../data/types";
+import { api, ApiError, type ParentAccount } from "../data/api";
+import type { Behavior, Child, Family, Me, Redemption, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, EmptyState, Toast, useToast } from "../ui/components";
 import { KidsTab } from "./KidsTab";

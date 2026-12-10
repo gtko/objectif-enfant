@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { api } from "../src/data/api";
-import type { Behavior, Child, Family, ParentAccount, Redemption, Reward } from "../src/data/types";
+import { api, type ParentAccount } from "../src/data/api";
+import type { Behavior, Child, Family, Redemption, Reward } from "../src/data/types";
 import type { ParentCtx, ParentData } from "../src/pages/ParentApp";
 import { MIN_PASSWORD, ParentsSection } from "../src/pages/ParentsSection";
 import { PurchasesTab } from "../src/pages/PurchasesTab";

@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { api } from "../data/api";
-import type { ParentAccount } from "../data/types";
+import { api, type ParentAccount } from "../data/api";
 import { SectionHead } from "../ui/components";
 import { PasswordField } from "../ui/PasswordField";
 import type { ParentCtx } from "./ParentApp";

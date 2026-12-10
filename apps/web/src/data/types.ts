@@ -69,16 +69,10 @@ export interface Redemption {
   status: "pending" | "delivered" | "cancelled";
   createdAt: number;
 }
-/** Compte d'un parent de la famille (sans secret). */
-export interface ParentAccount {
-  id: string;
-  name: string;
-  email: string;
-}
 export interface Me {
   kind: "parent" | "child";
   family: Family;
-  parent: ParentAccount | null;
+  parent: { id: string; name: string; email: string } | null;
   child: Child | null;
 }
 export interface KidHome {

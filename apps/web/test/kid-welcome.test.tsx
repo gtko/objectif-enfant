@@ -40,6 +40,7 @@ describe("<Welcome>", () => {
     fireEvent.click(screen.getByText("Je suis un parent"));
     fireEvent.click(screen.getByRole("button", { name: "Pas encore de compte ?" }));
     fireEvent.change(screen.getByLabelText("Ton prénom"), { target: { value: "Papa" } });
+    fireEvent.change(screen.getByLabelText(/Nom de la famille/), { target: { value: "Famille Martin" } });
     fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "papa@exemple.fr" } });
     fireEvent.change(screen.getByLabelText("Mot de passe"), { target: { value: "motdepasse" } });
     fireEvent.change(screen.getByLabelText("Confirmation"), { target: { value: "motdepase" } });
@@ -49,7 +50,7 @@ describe("<Welcome>", () => {
     fireEvent.change(screen.getByLabelText("Confirmation"), { target: { value: "motdepasse" } });
     fireEvent.click(screen.getByRole("button", { name: "Créer mon compte" }));
     await waitFor(() => expect(onLogged).toHaveBeenCalled());
-    expect(signup).toHaveBeenCalledWith({ email: "papa@exemple.fr", password: "motdepasse", name: "Papa", familyName: undefined });
+    expect(signup).toHaveBeenCalledWith({ email: "papa@exemple.fr", password: "motdepasse", name: "Papa", familyName: "Famille Martin" });
     fireEvent.click(screen.getByRole("button", { name: "Déjà un compte ?" }));
     expect(screen.getByRole("button", { name: "Se connecter" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "← Retour" }));
