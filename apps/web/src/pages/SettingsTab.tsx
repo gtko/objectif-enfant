@@ -1,26 +1,13 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { weeksToAfford } from "@objectif-enfant/core";
 import { api } from "../data/api";
-import { artValue } from "../ui/art";
-import { Art } from "../ui/components";
+import { SectionHead } from "../ui/components";
 import { DAYS, money, pointsValue } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
+import { ParentsSection } from "./ParentsSection";
 import "./config.css";
 
-/** En-tête de section illustré. */
-function SectionHead({ icon, title, children }: { icon: string; title: string; children?: ReactNode }) {
-  return (
-    <div className="c-head">
-      <Art value={artValue(icon)} size={48} />
-      <div className="c-head-text">
-        <h2>{title}</h2>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-export function SettingsTab({ ctx, onLogout }: { ctx: ParentCtx; onLogout: () => void }) {
+export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: string | null; onLogout: () => void }) {
   const f = ctx.data.family;
   const [form, setForm] = useState({ name: f.name, weeklyPoints: f.weeklyPoints, centsPerPoint: f.centsPerPoint, settleDow: f.settleDow, settleHour: f.settleHour, timezone: f.timezone });
   const preview = { ...f, ...form };
@@ -80,36 +67,12 @@ export function SettingsTab({ ctx, onLogout }: { ctx: ParentCtx; onLogout: () =>
       </section>
 
       <button className="btn c-save" onClick={save}>Enregistrer</button>
-      <SecondParent ctx={ctx} />
+      <ParentsSection ctx={ctx} meId={meId} />
       <section className="card stack c-section">
         <SectionHead icon="mascot-coins" title="Actions" />
         <button className="btn sun" onClick={() => void settle()}>Faire le bilan de la semaine maintenant</button>
         <button className="btn ghost" onClick={onLogout}>Se déconnecter</button>
       </section>
     </div>
-  );
-}
-
-function SecondParent({ ctx }: { ctx: ParentCtx }) {
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const add = async () => {
-    try {
-      await api.addParent(form);
-      ctx.toast(`${form.name} peut maintenant se connecter`);
-      setForm({ name: "", email: "", password: "" });
-    } catch (e) {
-      ctx.fail(e);
-    }
-  };
-  return (
-    <section className="card stack c-section">
-      <SectionHead icon="nav-kids" title="Ajouter un parent">
-        <p className="muted small">L'autre parent aura son propre accès, sur son téléphone ou sur le web.</p>
-      </SectionHead>
-      <input className="input" placeholder="Prénom" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-      <input className="input" type="email" placeholder="E-mail" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-      <input className="input" type="password" placeholder="Mot de passe provisoire (8 caractères min.)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-      <button className="btn ghost" disabled={!form.name || !form.email || form.password.length < 8} onClick={() => void add()}>Ajouter</button>
-    </section>
   );
 }

@@ -1,5 +1,5 @@
 /** Seul point d'accès réseau du front. */
-import type { Behavior, Child, Family, KidHome, Me, PointEvent, Redemption, Reward } from "./types";
+import type { Behavior, Child, Family, KidHome, Me, ParentAccount, PointEvent, Redemption, Reward } from "./types";
 
 const TOKEN_KEY = "oe.token";
 /** Vide sur le web (même origine) ; URL du Worker dans l'app Tauri. */
@@ -46,10 +46,13 @@ export const api = {
   pair: (code: string, deviceName: string) => request<{ token: string }>("/auth/pair", { body: { code, deviceName } }),
   logout: () => request<{ ok: true }>("/auth/logout", { body: {} }),
   me: () => request<Me>("/auth/me"),
+  changePassword: (b: { currentPassword: string; newPassword: string }) => request<{ ok: true }>("/auth/password", { body: b }),
 
-  family: () => request<{ family: Family }>("/family"),
+  family: () => request<{ family: Family; parents: ParentAccount[] }>("/family"),
   updateFamily: (b: Partial<Family>) => request<{ family: Family }>("/family", { method: "PATCH", body: b }),
   addParent: (b: { name: string; email: string; password: string }) => request<{ parent: { id: string } }>("/family/parents", { body: b }),
+  resetParentPassword: (id: string, password: string) => request<{ ok: true }>(`/family/parents/${id}/password`, { body: { password } }),
+  removeParent: (id: string) => request<{ ok: true }>(`/family/parents/${id}`, { method: "DELETE" }),
   settleNow: () => request<{ settled: number }>("/family/settle-now", { body: {} }),
 
   children: () => request<{ children: Child[] }>("/children"),

@@ -37,7 +37,7 @@ export const event = (over: Partial<PointEvent> = {}): PointEvent => ({
 
 export function makeCtx(over: Partial<ParentData> = {}): ParentCtx {
   return {
-    data: { family, children: [child()], behaviors, rewards, pending: [], ...over },
+    data: { family, parents: [], children: [child()], behaviors, rewards, pending: [], ...over },
     reload: vi.fn(async () => undefined),
     toast: vi.fn(),
     fail: vi.fn(),

@@ -22,7 +22,7 @@ const me: Me = { kind: "parent", family, parent: { id: "p1", name: "Grégoire", 
 const m = vi.mocked(api);
 
 function serve(children = [child()], pending = 0) {
-  m.family.mockResolvedValue({ family });
+  m.family.mockResolvedValue({ family, parents: [] });
   m.children.mockResolvedValue({ children });
   m.behaviors.mockResolvedValue({ behaviors });
   m.rewards.mockResolvedValue({ rewards });

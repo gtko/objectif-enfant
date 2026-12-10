@@ -2,11 +2,14 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError, tokenStore } from "../data/api";
 import { artValue } from "../ui/art";
 import { Art, Mascot } from "../ui/components";
+import { PasswordField } from "../ui/PasswordField";
 import "./kid.css";
 
 type Mode = "choose" | "login" | "signup" | "kid";
-type Form = { email: string; password: string; name: string; familyName: string; code: string };
-type SetField = (k: keyof Form) => (e: { target: { value: string } }) => void;
+type Form = { email: string; password: string; confirm: string; name: string; familyName: string; code: string };
+type SetValue = (k: keyof Form) => (value: string) => void;
+
+export const MISMATCH = "Les deux mots de passe ne sont pas identiques";
 
 const TITLES: Record<Exclude<Mode, "choose">, { pose: string; title: string; submit: string }> = {
   kid: { pose: "mascot-think", title: "Connecte ta tablette", submit: "C'est parti !" },
@@ -25,12 +28,13 @@ export function Welcome({ onLogged }: { onLogged: () => void }) {
   const [mode, setMode] = useState<Mode>("choose");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState<Form>({ email: "", password: "", name: "", familyName: "", code: "" });
-  const set: SetField = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const [form, setForm] = useState<Form>({ email: "", password: "", confirm: "", name: "", familyName: "", code: "" });
+  const set: SetValue = (k) => (value) => setForm((f) => ({ ...f, [k]: value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (mode === "choose") return;
+    if (mode === "signup" && form.confirm !== form.password) return setError(MISMATCH);
     setBusy(true);
     setError(null);
     try {
@@ -91,27 +95,30 @@ function Choice({ onPick }: { onPick: (m: Mode) => void }) {
   );
 }
 
-function KidFields({ form, set }: { form: Form; set: SetField }) {
+function KidFields({ form, set }: { form: Form; set: SetValue }) {
   return (
     <>
       <p className="muted">Demande à papa ou maman le code à 6 chiffres.</p>
       <input className="input code-input" inputMode="numeric" maxLength={6} placeholder="••••••" aria-label="Code à 6 chiffres"
-        value={form.code} onChange={set("code")} autoFocus />
+        value={form.code} onChange={(e) => set("code")(e.target.value)} autoFocus />
     </>
   );
 }
 
-function ParentFields({ mode, form, set }: { mode: "login" | "signup"; form: Form; set: SetField }) {
+function ParentFields({ mode, form, set }: { mode: "login" | "signup"; form: Form; set: SetValue }) {
+  const signup = mode === "signup";
   return (
     <>
-      {mode === "signup" && (
+      {signup && (
         <>
-          <label className="field">Ton prénom<input className="input" value={form.name} onChange={set("name")} required /></label>
-          <label className="field">Nom de la famille <span className="hint">facultatif</span><input className="input" value={form.familyName} onChange={set("familyName")} placeholder="Famille Martin" /></label>
+          <label className="field">Ton prénom<input className="input" value={form.name} onChange={(e) => set("name")(e.target.value)} required /></label>
+          <label className="field">Nom de la famille <span className="hint">facultatif</span><input className="input" value={form.familyName} onChange={(e) => set("familyName")(e.target.value)} placeholder="Famille Martin" /></label>
         </>
       )}
-      <label className="field">E-mail<input className="input" type="email" autoComplete="email" value={form.email} onChange={set("email")} required /></label>
-      <label className="field">Mot de passe<input className="input" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={8} value={form.password} onChange={set("password")} required /></label>
+      <label className="field">E-mail<input className="input" type="email" autoComplete="email" value={form.email} onChange={(e) => set("email")(e.target.value)} required /></label>
+      <PasswordField label="Mot de passe" hint={signup ? "8 caractères minimum" : undefined} autoComplete={signup ? "new-password" : "current-password"}
+        minLength={8} required value={form.password} onChange={set("password")} />
+      {signup && <PasswordField label="Confirmation" hint="retape-le pour éviter une faute de frappe" autoComplete="new-password" required value={form.confirm} onChange={set("confirm")} />}
     </>
   );
 }

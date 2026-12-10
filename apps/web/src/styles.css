@@ -110,6 +110,14 @@ b, strong { font-weight: 800; }
   width: 100%; border: 2px solid #E9E0F7; border-radius: 16px; padding: 12px 14px; background: #fff; outline: none; font-weight: 700;
 }
 .input:focus { border-color: var(--violet); }
+/* Champ mot de passe avec bouton Afficher / Masquer */
+.pw-wrap { position: relative; display: flex; }
+.pw-wrap .input { flex: 1; min-width: 0; padding-right: 96px; }
+.pw-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 800; color: var(--violet-dark); padding: 8px 10px; border-radius: 12px;
+}
+.pw-toggle:hover { background: var(--violet-soft); }
 label.field, .field { display: flex; flex-direction: column; gap: 6px; font-weight: 800; }
 label.field .hint, .hint { font-weight: 600; font-size: 13px; color: var(--muted); }
 
