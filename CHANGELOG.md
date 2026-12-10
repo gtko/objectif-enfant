@@ -2,6 +2,46 @@
 
 Toutes les nouveautés d'Objectif Enfant, version par version.
 
+## [0.4.0] - 2026-12-10
+
+La boutique devient un vrai jeu : des objectifs à viser, des niveaux qui ne baissent jamais, des missions que l'enfant coche lui-même et un projet à réussir en famille.
+
+### Coup de cœur
+- Dans la fiche d'un enfant, **« Coup de cœur »** offre 1 à 10 points surprise pour une belle initiative, avec un petit mot (« a aidé sa sœur »).
+- Ces points vont droit dans la cagnotte, **en plus** des points de la journée ou de la semaine.
+
+### Une boutique en trois vitesses, avec un objectif épinglé
+- La boutique de l'enfant est rangée en trois rayons : **« Petits plaisirs »** (1 à 3 jours), **« Ça vaut le coup d'attendre »** (1 à 2 semaines) et **« Mes grands projets »**.
+- L'enfant choisit **son objectif** : il reste épinglé en haut de sa tablette, avec sa barre de progression.
+- Côté parent, un conseil s'affiche quand il manque un petit plaisir rapide à gagner.
+
+### Une récompense « 1 fois par semaine »
+- Sur chaque récompense, une **limite** peut être réglée : 1 fois par jour, par semaine, toutes les 2 semaines ou par mois.
+- L'enfant voit quand il pourra la reprendre.
+
+### Niveaux et badges
+- Chaque point gagné est aussi un point d'**expérience**, qui ne baisse jamais, même quand la cagnotte est dépensée.
+- **10 niveaux** à gravir, de « Petite étoile » à « Légende », et **11 badges** à collectionner (journées en or, coups de cœur, séries réussies…).
+
+### Séries souples
+- Nouvelle carte **« Les séries »** dans Réglages (rythme « Chaque jour ») : un **bonus de 5, 10 ou 20 points** le dimanche soir pour l'enfant qui a réussi **5 journées sur 7**.
+- Deux jours ratés ne remettent pas tout à zéro. Désactivé tant que vous ne le réglez pas.
+
+### Mes missions : l'enfant coche, on valide ensemble
+- Sur sa tablette, l'enfant coche les bonnes actions qu'il a faites : **« Je l'ai fait ! »**. La mission passe **« en attente »**.
+- Le soir, sa fiche s'ouvre sur **« À valider ensemble »** : Valider, Pas cette fois, ou Tout valider, avec confettis et tintement de pièces.
+- Si le bilan du soir est déjà passé, vous avez encore une journée pour valider : les points vont alors droit dans la cagnotte.
+
+### La cagnotte de la famille
+- Dans la Boutique, lancez un **projet de famille** (une sortie, une soirée pizza) avec un objectif en points.
+- Chaque enfant peut y verser des points de sa cagnotte avec **« Je participe »**.
+- En option, un **bonus d'équipe** fait monter la jauge chaque fois que tous les enfants réussissent leur journée.
+- Un projet annulé rend à chaque enfant ce qu'il avait versé.
+
+### Installer ou mettre à jour l'app
+- **Android (téléphone et tablette)** : télécharger le fichier `.apk` joint à cette version et l'ouvrir sur l'appareil. Il remplace la version précédente sans perdre la connexion.
+- **Web** : https://objectif-enfant.gtux-prog.workers.dev (déjà à jour).
+
 ## [0.3.0] - 2026-12-10
 
 Les gros cadeaux arrivent plus vite : l'épargne rapporte, et les parents peuvent donner un coup de pouce. Et on peut repartir de zéro quand on s'est trompé.
