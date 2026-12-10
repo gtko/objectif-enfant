@@ -26,8 +26,8 @@ describe("propriétés de la progression", () => {
   it("un badge gagné ne se perd pas quand les compteurs montent", () => {
     fc.assert(
       fc.property(xp, count, count, xp, count, count, (a, b, c, da, db, dc) => {
-        const before = badgesFor({ xp: a, perfectPeriods: b, hearts: c });
-        const after = badgesFor({ xp: a + da, perfectPeriods: b + db, hearts: c + dc });
+        const before = badgesFor({ xp: a, perfectPeriods: b, hearts: c, streaks: c });
+        const after = badgesFor({ xp: a + da, perfectPeriods: b + db, hearts: c + dc, streaks: c + dc });
         return before.every((badge, i) => !badge.earned || after[i]?.earned === true) && after.every((badge) => badge.value >= 0 && badge.value <= badge.goal);
       }),
     );

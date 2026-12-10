@@ -48,6 +48,8 @@ export interface Progress {
   readonly perfectPeriods: number;
   /** Nombre de coups de cœur reçus. */
   readonly hearts: number;
+  /** Nombre de séries de la semaine réussies. */
+  readonly streaks: number;
 }
 
 export interface BadgeRule {
@@ -64,8 +66,10 @@ export const BADGES: readonly BadgeRule[] = [
   { key: "xp-100", stat: "xp", goal: 100 },
   { key: "gold-5", stat: "perfectPeriods", goal: 5 },
   { key: "heart-5", stat: "hearts", goal: 5 },
+  { key: "streak-1", stat: "streaks", goal: 1 },
   { key: "xp-500", stat: "xp", goal: 500 },
   { key: "gold-20", stat: "perfectPeriods", goal: 20 },
+  { key: "streak-4", stat: "streaks", goal: 4 },
   { key: "xp-1000", stat: "xp", goal: 1000 },
 ];
 

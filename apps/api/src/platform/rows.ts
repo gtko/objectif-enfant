@@ -12,6 +12,7 @@ export interface FamilyRow {
   settle_hour: number;
   /** Intérêts hebdomadaires sur la cagnotte, en pourcentage (0 = aucun). */
   interest_percent: number;
+  streak_bonus: number;
 }
 export interface ChildRow {
   id: string;
@@ -23,7 +24,7 @@ export interface ChildRow {
   wallet: number;
   target_reward_id: string | null;
   on_demand: number;
-  xp: number; perfect_periods: number; hearts: number;
+  xp: number; perfect_periods: number; hearts: number; streaks: number;
 }
 export interface WeekRow {
   id: string;

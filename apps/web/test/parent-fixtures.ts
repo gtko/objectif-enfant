@@ -4,14 +4,14 @@ import type { Behavior, Child, Family, PointEvent, Reward } from "../src/data/ty
 import type { ParentCtx, ParentData } from "../src/pages/ParentApp";
 
 export const family: Family = {
-  id: "f1", name: "Famille Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0,
+  id: "f1", name: "Famille Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0, streakBonus: 0,
 };
 
 /** La même famille passée à 10 points par jour, validés chaque soir à 20 h. */
 export const dailyFamily: Family = { ...family, periodPoints: 10, settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 20 };
 
 export const child = (over: Partial<Child> = {}): Child => ({
-  id: "c1", name: "Léo", emoji: "i:av-dino", color: "#22C79A", avatarUrl: null, wallet: 160, targetRewardId: null, onDemand: false, progress: { xp: 0, perfectPeriods: 0, hearts: 0 },
+  id: "c1", name: "Léo", emoji: "i:av-dino", color: "#22C79A", avatarUrl: null, wallet: 160, targetRewardId: null, onDemand: false, progress: { xp: 0, perfectPeriods: 0, hearts: 0, streaks: 0 },
   week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 42, paused: false }, lastWeek: null, ...over,
 });
 

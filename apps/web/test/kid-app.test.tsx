@@ -7,7 +7,7 @@ import { KidApp, sortWishes, weekMood, wishStatus } from "../src/pages/KidApp";
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 
-const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0 };
+const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0, streakBonus: 0 };
 const reward = (id: string, costPoints: number, extra: Partial<Reward> = {}): Reward => ({
   id, title: `Récompense ${id}`, description: null, emoji: "i:rw-gift", imageUrl: null, imageKey: null, costPoints, boostPercent: 0, cooldownDays: 0, realCents: null, active: true, sort: 0, ...extra,
 });
@@ -15,11 +15,11 @@ const event = (id: string, delta: number, extra: Partial<PointEvent> = {}): Poin
   id, kind: delta < 0 ? "penalty" : "bonus", label: `Événement ${id}`, emoji: "i:bh-shout", delta, note: null, weekId: "w1", createdAt: Date.now() - 3_600_000, undone: false, ...extra,
 });
 const child = (extra: Partial<Child> = {}): Child => ({
-  id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, onDemand: false, progress: { xp: 0, perfectPeriods: 0, hearts: 0 },
+  id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, onDemand: false, progress: { xp: 0, perfectPeriods: 0, hearts: 0, streaks: 0 },
   week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 49, paused: false }, lastWeek: { points: 40, max: 50, endAt: 0 }, ...extra,
 });
 const home = (extra: Partial<KidHome> = {}): KidHome => ({
-  family, child: child(), redemptions: [],
+  family, child: child(), redemptions: [], streak: null,
   rewards: [reward("a", 40), reward("b", 200, { description: "Une belle sortie", imageUrl: "/files/x.png" })],
   events: [event("e1", -1), event("e2", 1, { label: "Aide à la maison" }), event("old", 5, { weekId: "w0" })],
   ...extra,
@@ -239,6 +239,23 @@ describe("<KidApp>", () => {
     fireEvent.click(screen.getByRole("button", { name: "Boutique" }));
     expect(screen.getByRole("heading", { name: "La boutique" })).toBeTruthy();
     expect(screen.getAllByRole("heading", { name: "Pas encore de récompense" }).length).toBeGreaterThan(0);
+  });
+
+  it("montre la série de la semaine quand la famille a réglé un bonus", async () => {
+    await mount(home({ family: dailyFamily, streak: { bonus: 10, days: [true, false, true], alive: true } }));
+    const card = screen.getByRole("region", { name: "Ma série de la semaine" });
+    expect(card.className).not.toContain("lost");
+    const dots = within(card).getByRole("list", { name: "2 bonnes journées sur 3" });
+    expect([...dots.children].map((li) => li.className)).toEqual(["ok", "ko", "ok"]);
+    expect(within(card).getByText("2 bonnes journées cette semaine. Garde le rythme : 10 points bonus dimanche à 20 h !")).toBeTruthy();
+    cleanup();
+    await mount(home({ family: dailyFamily, streak: { bonus: 10, days: [false, false, false], alive: false } }));
+    const lost = screen.getByRole("region", { name: "Ma série de la semaine" });
+    expect(lost.className).toContain("lost");
+    expect(within(lost).getByText(/Série manquée cette semaine/)).toBeTruthy();
+    cleanup();
+    await mount(home({ family: dailyFamily, streak: null }));
+    expect(screen.queryByRole("region", { name: "Ma série de la semaine" })).toBeNull();
   });
 
   it("passe de l'onglet Moi à la boutique puis à l'histoire", async () => {

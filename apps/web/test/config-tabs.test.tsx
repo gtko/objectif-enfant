@@ -7,10 +7,10 @@ import { MIN_PASSWORD, ParentsSection } from "../src/pages/ParentsSection";
 import { PurchasesTab } from "../src/pages/PurchasesTab";
 import { BOOSTS, LIMITS, DEFAULT_REWARD_ART, eurosToCents, RewardsTab } from "../src/pages/RewardsTab";
 import { DEFAULT_BEHAVIOR_ART, RulesTab } from "../src/pages/RulesTab";
-import { DAILY_PRESET, INTEREST_RATES, SettingsTab, WEEKLY_PRESET } from "../src/pages/SettingsTab";
+import { DAILY_PRESET, INTEREST_RATES, SettingsTab, STREAK_BONUSES, streakHelp, WEEKLY_PRESET } from "../src/pages/SettingsTab";
 
-const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0 };
-const leo: Child = { id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, onDemand: false, progress: { xp: 0, perfectPeriods: 0, hearts: 0 }, week: null, lastWeek: null };
+const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0, streakBonus: 0 };
+const leo: Child = { id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, onDemand: false, progress: { xp: 0, perfectPeriods: 0, hearts: 0, streaks: 0 }, week: null, lastWeek: null };
 const behavior = (id: string, kind: Behavior["kind"], extra: Partial<Behavior> = {}): Behavior => ({
   id, kind, title: `Comportement ${id}`, emoji: "🙊", points: 1, active: true, sort: 0, ...extra,
 });
@@ -328,6 +328,28 @@ describe("<SettingsTab> rythme des points", () => {
     expect(other.value).toBe("7");
     expect([...other.options].map((o) => o.value)).toEqual(["0", "2", "5", "7", "10"]);
     expect(screen.getByText(/Chaque vendredi à 18 h, .* grossit de 7 %, sans dépasser 50 points/)).toBeTruthy();
+  });
+
+  it("règle le bonus de série, réservé au rythme quotidien", async () => {
+    const update = vi.spyOn(api, "updateFamily").mockResolvedValue({ family: { ...dailyFamily, streakBonus: 10 }, settled: 0 });
+    render(<SettingsTab ctx={makeCtx({ family: dailyFamily })} meId="p1" onLogout={() => undefined} />);
+    const select = screen.getByLabelText(/Bonus de série/) as HTMLSelectElement;
+    expect(select.disabled).toBe(false);
+    expect(STREAK_BONUSES).toEqual([0, 5, 10, 20]);
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Pas de bonus", "+5 points par semaine réussie", "+10 points par semaine réussie", "+20 points par semaine réussie"]);
+    expect(screen.getByText(/Avec un bonus, 5 bonnes journées sur 7 \(au moins 8 points gardés sur 10\)/)).toBeTruthy();
+    fireEvent.change(select, { target: { value: "10" } });
+    expect(screen.getByText(/Chaque dimanche à 20 h, l'enfant qui a réussi 5 journées sur 7 \(au moins 8 points gardés sur 10\) reçoit 10 points en plus/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ streakBonus: 10 })));
+    cleanup();
+    // rythme hebdomadaire : le réglage est grisé et explique pourquoi ; un bonus réglé ailleurs reste proposé
+    render(<SettingsTab ctx={makeCtx({ family: { ...family, streakBonus: 15 } })} meId="p1" onLogout={() => undefined} />);
+    const off = screen.getByLabelText(/Bonus de série/) as HTMLSelectElement;
+    expect(off.disabled).toBe(true);
+    expect([...off.options].map((o) => o.value)).toEqual(["0", "5", "10", "15", "20"]);
+    expect(screen.getByText(/choisis « Chaque jour » dans le rythme pour les activer/)).toBeTruthy();
+    expect(streakHelp({ streakBonus: 5, periodPoints: 7, settleDays: [1, 2, 3, 4, 5], settleHour: 19 }, true)).toContain("Chaque vendredi à 19 h, l'enfant qui a réussi 5 journées sur 7 (au moins 6 points gardés sur 7) reçoit 5 points");
   });
 
   it("propose un coup de pouce des parents sur une récompense", async () => {

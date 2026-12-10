@@ -4,7 +4,7 @@ import { api, ApiError, assetUrl } from "../data/api";
 import type { Child, Family, KidHome, PointEvent, Redemption, Reward } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
-import { afford, byTier, capitalize, comeBack, countdown, goalText, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, TIER_WORDS, waitCount } from "../ui/format";
+import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, streakText, TIER_WORDS, waitCount } from "../ui/format";
 import { kidNews, seenNow, type Seen } from "../ui/progress";
 import { LevelChip, ProgressModal } from "./KidProgress";
 import "./kid.css";
@@ -149,6 +149,7 @@ function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) 
     <div className="k-home">
       <GoalCard home={home} onPick={onPick} onShop={onShop} />
       <WeekCard child={child} family={family} tip={savingsTip(home)} />
+      {home.streak && <StreakCard streak={home.streak} when={interestWhen(family)} />}
       <div className="k-col">
         <Wishes title="Mes envies" rewards={wishes.slice(0, HOME_WISHES)} child={child} redemptions={home.redemptions} onPick={onPick} />
         {wishes.length > HOME_WISHES && <button className="btn ghost block" onClick={onShop}>Voir toute la boutique</button>}
@@ -161,6 +162,22 @@ function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) 
         )}
       </section>
     </div>
+  );
+}
+
+/** Série de la semaine : une pastille par journée jouée (réussie ou ratée) et le bonus à la clé. */
+function StreakCard({ streak, when }: { streak: NonNullable<KidHome["streak"]>; when: string }) {
+  const good = streak.days.filter(Boolean).length;
+  return (
+    <section className={`k-streak${streak.alive ? "" : " lost"}`} aria-label="Ma série de la semaine">
+      <Art value={artValue(streak.alive ? "mascot-cheer" : "mascot-think")} size={56} />
+      <div className="k-streak-text">
+        <ol className="k-dots" aria-label={`${good} bonnes journées sur ${streak.days.length}`}>
+          {streak.days.map((ok, i) => <li key={i} className={ok ? "ok" : "ko"} />)}
+        </ol>
+        <p>{streakText(streak, when)}</p>
+      </div>
+    </section>
   );
 }
 
