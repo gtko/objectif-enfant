@@ -4,6 +4,7 @@ import type { Me } from "./data/types";
 import { Welcome } from "./pages/Welcome";
 import { ParentApp } from "./pages/ParentApp";
 import { KidApp } from "./pages/KidApp";
+import { Art, EmptyState } from "./ui/components";
 
 export function App() {
   const [me, setMe] = useState<Me | null>(null);
@@ -36,15 +37,10 @@ export function App() {
     setMe(null);
   };
 
-  if (loading) return <div className="page hero"><img className="logo" src="/icon.svg" alt="Chargement" /></div>;
+  if (loading) return <div className="page hero"><Art value="i:mascot-wave" size={120} label="Chargement" className="logo" /></div>;
   if (offline) {
-    return (
-      <div className="page hero stack" style={{ alignItems: "center" }}>
-        <div style={{ fontSize: 60 }}>📡</div>
-        <h2>Pas de connexion</h2>
-        <button className="btn" onClick={() => { setLoading(true); void load(); }}>Réessayer</button>
-      </div>
-    );
+    const retry = { label: "Réessayer", onClick: () => { setLoading(true); void load(); } };
+    return <div className="page"><EmptyState pose="sad" title="Pas de connexion" text="Pépite n'arrive pas à joindre le serveur." action={retry} /></div>;
   }
   if (!me) return <Welcome onLogged={load} />;
   return me.kind === "parent" ? <ParentApp me={me} onLogout={logout} /> : <KidApp onLogout={logout} />;

@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import confetti from "canvas-confetti";
 import { assetUrl } from "../data/api";
+import { AVATAR_KEYS, BEHAVIOR_KEYS, LEGACY, REWARD_KEYS, artLabel, artValue, pastel, resolveArt } from "./art";
 import type { Child } from "../data/types";
 
+/** Avatar d'un enfant : photo si présente, sinon son illustration sur un fond pastel tiré de sa couleur. */
 export function Avatar({ child, size = 64 }: { child: Pick<Child, "emoji" | "color" | "avatarUrl" | "name">; size?: number }) {
   const url = assetUrl(child.avatarUrl);
   return (
-    <div className="avatar" style={{ width: size, height: size, background: child.color, fontSize: size * 0.55 }} aria-label={child.name}>
-      {url ? <img src={url} alt="" /> : child.emoji}
+    <div className="avatar" role="img" aria-label={child.name}
+      style={{ width: size, height: size, background: url ? child.color : pastel(child.color), fontSize: size * 0.55 }}>
+      {url ? <img src={url} alt="" /> : <Art value={child.emoji} size={Math.round(size * 0.92)} />}
     </div>
   );
 }
 
-export function Ring({ value, max, size = 120, color = "#7c5cff", label }: { value: number; max: number; size?: number; color?: string; label?: string }) {
+export function Ring({ value, max, size = 120, color = "#6C4DF6", label }: { value: number; max: number; size?: number; color?: string; label?: string }) {
   const stroke = size * 0.11;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -20,7 +23,7 @@ export function Ring({ value, max, size = 120, color = "#7c5cff", label }: { val
   return (
     <div className="ring" style={{ width: size, height: size }}>
       <svg width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="#efe9ff" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="#EFEAF9" strokeWidth={stroke} fill="none" />
         <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: "stroke-dashoffset .6s cubic-bezier(.2,1.4,.4,1)" }} />
       </svg>
@@ -47,7 +50,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       <div className="modal stack" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="row spread">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Fermer">✖️</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Fermer">×</button>
         </div>
         {children}
       </div>
@@ -84,14 +87,6 @@ export const EMOJIS = ["🦊", "🐯", "🐼", "🦄", "🐸", "🐵", "🦁", "
   "🦷", "🛁", "🥦", "🐕", "🍽️", "🏃", "🤝", "🧩", "🎬", "🏊", "🚲", "💎"];
 export const COLORS = ["#ff8a3d", "#7c5cff", "#ff7ab6", "#2ed3a0", "#4cc3ff", "#ffb400", "#ff5d5d", "#8e6f4e"];
 
-export function EmojiPicker({ value, onChange }: { value: string; onChange: (e: string) => void }) {
-  return (
-    <div className="emoji-grid">
-      {EMOJIS.map((e) => <button type="button" key={e} className={e === value ? "on" : ""} onClick={() => onChange(e)}>{e}</button>)}
-    </div>
-  );
-}
-
 export function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
     <div className="colors">
@@ -101,10 +96,95 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (c: 
 }
 
 export function celebrate(): void {
-  void confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ["#7c5cff", "#ff7ab6", "#ffd84a", "#2ed3a0", "#4cc3ff"] });
+  void confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ["#FFC233", "#FF6B57", "#22C79A", "#6C4DF6", "#FFE08A"] });
 }
 
 /** Petite vibration sur mobile (Android/Tauri), silencieuse ailleurs. */
 export function buzz(ms = 30): void {
   if ("vibrate" in navigator) navigator.vibrate(ms);
 }
+
+/* ---------- Illustrations (mascotte Pépite, pièces, sélecteur d'icônes) ---------- */
+
+/**
+ * Illustration ou emoji de repli pour une valeur stockée (`i:<clé>` ou emoji).
+ * Décorative (alt "") par défaut ; `label` = true pour le libellé de l'illustration, ou un texte précis.
+ */
+export function Art({ value, size = 40, label, className }: { value: string | null | undefined; size?: number; label?: boolean | string; className?: string }) {
+  const art = resolveArt(value);
+  const alt = typeof label === "string" ? label : label ? artLabel(value) : "";
+  const cls = className ? `art ${className}` : "art";
+  if ("src" in art) {
+    return <img className={cls} src={art.src} alt={alt} width={size} height={size} loading="lazy" decoding="async" draggable={false} />;
+  }
+  return (
+    <span className={`${cls} art-emoji`} style={{ width: size, height: size, fontSize: size * 0.8 }}
+      {...(alt ? { role: "img", "aria-label": alt } : { "aria-hidden": true })}>
+      {art.emoji}
+    </span>
+  );
+}
+
+export type MascotPose = "wave" | "cheer" | "sad" | "sleep" | "think" | "gift" | "coins";
+
+/** Pépite, l'étoile dorée. La bulle est un paragraphe, jamais un titre. */
+export function Mascot({ pose = "wave", size = 120, bubble }: { pose?: MascotPose; size?: number; bubble?: ReactNode }) {
+  return (
+    <div className="mascot">
+      <Art value={artValue(`mascot-${pose}`)} size={size} className="mascot-img" />
+      {bubble !== undefined && <p className="bubble">{bubble}</p>}
+    </div>
+  );
+}
+
+/** Pièce dorée seule (`value` absent) ou pastille « pièce + montant ». */
+export function Coin({ value, size = 22 }: { value?: ReactNode; size?: number }) {
+  if (value === undefined) return <Art value={artValue("coin")} size={size} className="coin-icon" />;
+  return <span className="coin">{value}</span>;
+}
+
+export function EmptyState({ pose = "think", title, text, action }: {
+  pose?: MascotPose; title: string; text?: ReactNode; action?: { label: string; onClick: () => void };
+}) {
+  return (
+    <div className="empty-state">
+      <Art value={artValue(`mascot-${pose}`)} size={132} className="mascot-img" />
+      <h3>{title}</h3>
+      {text !== undefined && <p className="muted">{text}</p>}
+      {action && <button type="button" className="btn" onClick={action.onClick}>{action.label}</button>}
+    </div>
+  );
+}
+
+export type IconKind = "avatar" | "reward" | "behavior" | "all";
+const KEYS_BY_KIND: Record<IconKind, readonly string[]> = {
+  avatar: AVATAR_KEYS, reward: REWARD_KEYS, behavior: BEHAVIOR_KEYS, all: [...AVATAR_KEYS, ...REWARD_KEYS, ...BEHAVIOR_KEYS],
+};
+/** Emojis sans illustration proche, proposés en repli. */
+export const FALLBACK_EMOJIS: readonly string[] = EMOJIS.filter((e) => !LEGACY[e]);
+
+/** Sélecteur d'illustrations (valeur `i:<clé>`), puis quelques emojis en repli. */
+export function IconPicker({ value, onChange, kind = "all" }: { value: string; onChange: (v: string) => void; kind?: IconKind }) {
+  const current = resolveArt(value);
+  const currentKey = "key" in current ? current.key : null;
+  return (
+    <div className="icon-picker">
+      <div className="emoji-grid art-grid">
+        {KEYS_BY_KIND[kind].map((k) => (
+          <button type="button" key={k} className={k === currentKey ? "on" : ""} aria-pressed={k === currentKey}
+            aria-label={artLabel(artValue(k))} onClick={() => onChange(artValue(k))}>
+            <Art value={artValue(k)} size={44} />
+          </button>
+        ))}
+      </div>
+      <div className="emoji-grid">
+        {FALLBACK_EMOJIS.map((e) => (
+          <button type="button" key={e} className={e === value ? "on" : ""} aria-pressed={e === value} onClick={() => onChange(e)}>{e}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Ancien nom, conservé pour les pages existantes. */
+export const EmojiPicker = IconPicker;
