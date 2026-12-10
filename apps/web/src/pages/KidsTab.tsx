@@ -7,6 +7,7 @@ import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyStat
 import { countdown, pointsValue, priceOf, rhythmWords } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
 import { KidPanel } from "./KidPanel";
+import { isPaused, PresenceToggle } from "./Presence";
 
 interface KidsTabProps { ctx: ParentCtx; parentName?: string; onShop?: () => void }
 
@@ -136,14 +137,15 @@ function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen:
           <h2>{child.name}</h2>
           <Coin value={`${child.wallet} pts · ${pointsValue(child.wallet, ctx.data.family)}`} />
         </div>
-        {week && (
+        {week && !week.paused && (
           <div className="p-ring" role="img" aria-label={`${week.score} sur ${week.max}`}>
             <Ring value={week.score} max={week.max} size={80} color={child.color} />
           </div>
         )}
       </div>
       <LastAction event={last} />
-      <QuickActions ctx={ctx} child={child} />
+      {!isPaused(child) && <QuickActions ctx={ctx} child={child} />}
+      <PresenceToggle ctx={ctx} child={child} />
     </article>
   );
 }

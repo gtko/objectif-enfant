@@ -69,7 +69,7 @@ describe("<KidPanel>", () => {
   });
 
   it("parle de la journée quand les points se gagnent chaque jour", () => {
-    const kid = child({ week: { id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 10, score: 10 } });
+    const kid = child({ week: { id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 10, score: 10, paused: false } });
     render(<KidPanel ctx={makeCtx({ family: dailyFamily })} child={kid} onBack={() => undefined} />);
     expect(screen.getByText("Plafond de 10 points atteint aujourd'hui")).toBeTruthy();
     expect(screen.getByText(/^Bilan de la journée dans /)).toBeTruthy();
@@ -77,11 +77,11 @@ describe("<KidPanel>", () => {
   });
 
   it("bloque aux bornes et montre le plafond atteint", () => {
-    panel({ week: { id: "w1", startAt: 0, endAt: Date.now() + 1000, max: 50, score: 50 } });
+    panel({ week: { id: "w1", startAt: 0, endAt: Date.now() + 1000, max: 50, score: 50, paused: false } });
     expect(screen.getByText("Plafond de 50 points atteint cette semaine")).toBeTruthy();
     expect((document.querySelector("button.tap.bonus") as HTMLButtonElement).disabled).toBe(true);
     cleanup();
-    panel({ week: { id: "w1", startAt: 0, endAt: Date.now() + 1000, max: 50, score: 0 } });
+    panel({ week: { id: "w1", startAt: 0, endAt: Date.now() + 1000, max: 50, score: 0, paused: false } });
     expect((document.querySelector("button.tap.rule") as HTMLButtonElement).disabled).toBe(true);
   });
 

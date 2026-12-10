@@ -10,7 +10,7 @@ import { DEFAULT_BEHAVIOR_ART, RulesTab } from "../src/pages/RulesTab";
 import { DAILY_PRESET, INTEREST_RATES, SettingsTab, WEEKLY_PRESET } from "../src/pages/SettingsTab";
 
 const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0 };
-const leo: Child = { id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, week: null, lastWeek: null };
+const leo: Child = { id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, onDemand: false, week: null, lastWeek: null };
 const behavior = (id: string, kind: Behavior["kind"], extra: Partial<Behavior> = {}): Behavior => ({
   id, kind, title: `Comportement ${id}`, emoji: "🙊", points: 1, active: true, sort: 0, ...extra,
 });

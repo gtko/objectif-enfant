@@ -1,6 +1,6 @@
 /** Périodes de points (une semaine ou une journée selon le rythme de la famille) : ouverture, score courant et validation. */
 import { isDaily, maskToDays, nextSettleAt, settleWeek, validatedEarly, weekScore } from "@objectif-enfant/core";
-import { all, first, newId, stmt } from "./db";
+import { all, first, newId, run, stmt } from "./db";
 import type { ChildRow, FamilyRow, WeekRow } from "./rows";
 
 export async function loadFamily(db: D1Database, familyId: string): Promise<FamilyRow> {
@@ -26,6 +26,16 @@ export async function ensureOpenWeek(db: D1Database, family: FamilyRow, childId:
   const created = await first<WeekRow>(db, "SELECT * FROM weeks WHERE child_id = ? AND status = 'open'", childId);
   if (!created) throw new Error("semaine non créée");
   return created;
+}
+
+/**
+ * Enfant qui n'est pas là tous les jours : sa période en cours est mise en pause (aucun point à gagner)
+ * ou débloquée avec les points de la famille. Les appuis déjà faits restent et recomptent au déblocage.
+ */
+export async function setPresence(db: D1Database, family: FamilyRow, opts: { childId: string; present: boolean; now: number }): Promise<void> {
+  const week = await ensureOpenWeek(db, family, opts.childId, opts.now);
+  const points = opts.present ? family.weekly_points : 0;
+  await run(db, "UPDATE weeks SET base_points = ?, max_points = ? WHERE id = ? AND status = 'open'", points, points, week.id);
 }
 
 export async function weekDeltas(db: D1Database, weekId: string): Promise<number[]> {
@@ -68,6 +78,8 @@ async function settleOne(db: D1Database, week: WeekRow, now: number, opts: { mod
   // sinon la même journée (ou la même semaine) rapporterait deux fois ses points.
   const from = opts.mode === "replan" ? now : Math.max(week.end_at, now);
   const next = nextSettleAt(from, family.timezone, days, family.settle_hour);
+  // Un enfant qui n'est pas là tous les jours repart en pause : rien à gagner tant qu'un parent ne débloque pas la période.
+  const points = child.on_demand === 1 ? 0 : family.weekly_points;
   // Une seule clôture par période, même si le cron repasse ou tourne deux fois en même temps (spec/cagnotte, SettledAtMostOnce) :
   // chaque écriture du lot n'a lieu que si la précédente a modifié une ligne (changes() = 1), en commençant par le passage
   // open -> settled de la période. Une seconde exécution ne trouve plus la période ouverte et n'écrit rien.
@@ -76,16 +88,17 @@ async function settleOne(db: D1Database, week: WeekRow, now: number, opts: { mod
     stmt(db, "UPDATE children SET wallet = wallet + ? WHERE id = ? AND changes() = 1", result.earned, child.id),
     stmt(
       db,
-      "INSERT INTO events (id, family_id, child_id, week_id, kind, label, emoji, delta, created_at) SELECT ?, ?, ?, ?, 'settlement', ?, '🏆', ?, ? WHERE changes() = 1",
-      newId(), family.id, child.id, week.id, settlementLabel(opts.daily ?? isDaily(days), result.earned, week.max_points), result.earned, now,
+      "INSERT INTO weeks (id, child_id, family_id, start_at, end_at, base_points, max_points) SELECT ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1",
+      newId(), child.id, family.id, now, next, points, points,
     ),
+    // Une période en pause (plafond 0) se termine sans bilan dans le journal : il n'y avait rien à gagner.
     stmt(
       db,
-      "INSERT INTO weeks (id, child_id, family_id, start_at, end_at, base_points, max_points) SELECT ?, ?, ?, ?, ?, ?, ? WHERE changes() = 1",
-      newId(), child.id, family.id, now, next, family.weekly_points, family.weekly_points,
+      "INSERT INTO events (id, family_id, child_id, week_id, kind, label, emoji, delta, created_at) SELECT ?, ?, ?, ?, 'settlement', ?, '🏆', ?, ? WHERE changes() = 1 AND ? > 0",
+      newId(), family.id, child.id, week.id, settlementLabel(opts.daily ?? isDaily(days), result.earned, week.max_points), result.earned, now, week.max_points,
     ),
   ]);
-  return written[0]?.meta.changes === 1 ? { childId: child.id, earned: result.earned, max: week.max_points } : null;
+  return written[0]?.meta.changes === 1 && week.max_points > 0 ? { childId: child.id, earned: result.earned, max: week.max_points } : null;
 }
 
 /** Périodes ouvertes d'une famille qu'un parent peut encore valider maintenant (pas déjà validées en avance). */

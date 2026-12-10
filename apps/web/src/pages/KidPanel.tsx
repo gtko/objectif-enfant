@@ -3,8 +3,9 @@ import { api } from "../data/api";
 import type { Behavior, Child, PointEvent } from "../data/types";
 import { artLabel, artValue, pastel } from "../ui/art";
 import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
-import { countdown, pointsValue, rhythmWords } from "../ui/format";
+import { capitalize, countdown, pointsValue, rhythmWords } from "../ui/format";
 import type { ParentCtx } from "./ParentApp";
+import { isPaused, PresenceToggle } from "./Presence";
 import { Timeline } from "./Timeline";
 
 export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child; onBack: () => void }) {
@@ -45,18 +46,14 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
     }
   }
 
-  const full = week ? week.score >= week.max : false;
   return (
     <div className="stack">
       <button className="btn ghost small p-back" onClick={onBack}>← Tous les enfants</button>
       <KidHero ctx={ctx} child={child} />
       <div className="split">
         <div className="stack">
-          <TapSection kind="rule" title="Règle pas respectée" art="mascot-sad" items={active} disabled={busy || week?.score === 0} onTap={tap} />
-          <TapSection kind="bonus" title="Bonne action" art="bh-star" items={active} disabled={busy || full} onTap={tap} />
-          {week && full && (
-            <div className="pill gold p-cap"><Art value={artValue("mascot-cheer")} size={28} />Plafond de {week.max} points atteint {rhythmWords(ctx.data.family).now}</div>
-          )}
+          <PresenceToggle ctx={ctx} child={child} onDone={loadEvents} />
+          <Taps ctx={ctx} child={child} items={active} busy={busy} onTap={tap} />
           <PanelTools onOpen={setModal} />
         </div>
         <section className="card stack" aria-label="Historique">
@@ -85,14 +82,31 @@ function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
       <div className="p-kid-id" style={{ flex: 1 }}>
         <h1>{child.name}</h1>
         <Coin value={`Cagnotte : ${child.wallet} pts ≈ ${pointsValue(child.wallet, ctx.data.family)}`} />
-        {week && <span className="muted small">Bilan de la {words.period} dans {countdown(week.endAt)}</span>}
+        {week && <span className="muted small">{week.paused ? `${capitalize(words.period)} en pause` : `Bilan de la ${words.period} dans ${countdown(week.endAt)}`}</span>}
       </div>
-      {week && (
+      {week && !week.paused && (
         <div className="p-ring" role="img" aria-label={`${week.score} sur ${week.max}`}>
           <Ring value={week.score} max={week.max} size={120} color={child.color} label={words.now} />
         </div>
       )}
     </div>
+  );
+}
+
+interface TapsProps { ctx: ParentCtx; child: Child; items: Behavior[]; busy: boolean; onTap: (b: Behavior) => Promise<void> }
+
+/** Les deux rangées de tuiles (règles, bonnes actions), bloquées aux bornes de la période ou quand elle est en pause. */
+function Taps({ ctx, child, items, busy, onTap }: TapsProps) {
+  const week = child.week;
+  const full = week ? week.score >= week.max : false;
+  return (
+    <>
+      <TapSection kind="rule" title="Règle pas respectée" art="mascot-sad" items={items} disabled={busy || week?.score === 0} onTap={onTap} />
+      <TapSection kind="bonus" title="Bonne action" art="bh-star" items={items} disabled={busy || full} onTap={onTap} />
+      {week && full && !isPaused(child) && (
+        <div className="pill gold p-cap"><Art value={artValue("mascot-cheer")} size={28} />Plafond de {week.max} points atteint {rhythmWords(ctx.data.family).now}</div>
+      )}
+    </>
   );
 }
 
@@ -259,6 +273,8 @@ function EditModal({ ctx, child, onClose, onRemoved }: { ctx: ParentCtx; child: 
   const [color, setColor] = useState(child.color);
   const [avatarKey, setAvatarKey] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(child.avatarUrl);
+  const [onDemand, setOnDemand] = useState(child.onDemand);
+  const { period } = rhythmWords(ctx.data.family);
   const upload = async (file: File | undefined) => {
     if (!file) return;
     try {
@@ -271,7 +287,7 @@ function EditModal({ ctx, child, onClose, onRemoved }: { ctx: ParentCtx; child: 
   };
   const save = async () => {
     try {
-      await api.updateChild(child.id, { name, emoji, color, ...(avatarKey ? { avatarKey } : {}) });
+      await api.updateChild(child.id, { name, emoji, color, onDemand, ...(avatarKey ? { avatarKey } : {}) });
       await ctx.reload();
       onClose();
     } catch (e) {
@@ -293,6 +309,12 @@ function EditModal({ ctx, child, onClose, onRemoved }: { ctx: ParentCtx; child: 
       <label className="field">Prénom<input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
       <div className="field">Animal<EmojiPicker value={emoji} onChange={setEmoji} kind="avatar" /></div>
       <div className="field">Couleur<ColorPicker value={color} onChange={setColor} /></div>
+      <label className="row p-check">
+        <input type="checkbox" checked={onDemand} onChange={(e) => setOnDemand(e.target.checked)} />
+        <span>N'est pas là tous les jours
+          <span className="hint">garde alternée : sa {period} reste en pause, sans point à gagner, tant que tu ne la débloques pas depuis sa carte</span>
+        </span>
+      </label>
       <button className="btn" onClick={save}>Enregistrer</button>
       <button className="btn tomato small" onClick={() => void remove()}>Retirer cet enfant</button>
     </Modal>

@@ -15,8 +15,8 @@ const event = (id: string, delta: number, extra: Partial<PointEvent> = {}): Poin
   id, kind: delta < 0 ? "penalty" : "bonus", label: `Événement ${id}`, emoji: "i:bh-shout", delta, note: null, weekId: "w1", createdAt: Date.now() - 3_600_000, undone: false, ...extra,
 });
 const child = (extra: Partial<Child> = {}): Child => ({
-  id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null,
-  week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 49 }, lastWeek: { points: 40, max: 50, endAt: 0 }, ...extra,
+  id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, onDemand: false,
+  week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 49, paused: false }, lastWeek: { points: 40, max: 50, endAt: 0 }, ...extra,
 });
 const home = (extra: Partial<KidHome> = {}): KidHome => ({
   family, child: child(), redemptions: [],
@@ -158,10 +158,10 @@ describe("<KidApp>", () => {
   });
 
   it("adapte Pépite au score et gère semaine absente et listes vides", async () => {
-    await mount(home({ child: child({ week: { id: "w1", startAt: 0, endAt: 0, max: 50, score: 30 } }) }));
+    await mount(home({ child: child({ week: { id: "w1", startAt: 0, endAt: 0, max: 50, score: 30, paused: false } }) }));
     expect(screen.getByText(/Pas mal/)).toBeTruthy();
     cleanup();
-    await mount(home({ child: child({ week: { id: "w1", startAt: 0, endAt: 0, max: 50, score: 5 } }) }));
+    await mount(home({ child: child({ week: { id: "w1", startAt: 0, endAt: 0, max: 50, score: 5, paused: false } }) }));
     expect(screen.getByText(/Semaine difficile/)).toBeTruthy();
     cleanup();
     await mount(home({ child: child({ week: null, lastWeek: null }), rewards: [], events: [] }));
@@ -172,7 +172,7 @@ describe("<KidApp>", () => {
   });
 
   it("au rythme d'un jour : anneau sur 10, « aujourd'hui », attente en jours", async () => {
-    const today = { id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 10, score: 9 };
+    const today = { id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 10, score: 9, paused: false };
     await mount(home({ family: dailyFamily, child: child({ week: today, lastWeek: { points: 8, max: 10, endAt: 0 } }) }));
     expect(screen.getByLabelText("9 sur 10")).toBeTruthy();
     expect(screen.getByText("Super journée, continue !")).toBeTruthy();
@@ -223,6 +223,14 @@ describe("<KidApp>", () => {
   it("encourage à épargner quand la famille a activé les intérêts", async () => {
     await mount(home({ family: { ...family, interestPercent: 5 } }));
     expect(document.querySelector(".k-tip")?.textContent).toBe("Si tu n'achètes rien d'ici vendredi à 18 h, ta cagnotte gagne au moins 3 points d'intérêts.");
+  });
+
+  it("dit à l'enfant que sa journée est en pause quand il n'est pas à la maison", async () => {
+    const pausedDay = { id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 0, score: 0, paused: true };
+    await mount(home({ family: dailyFamily, child: child({ week: pausedDay, onDemand: true }) }));
+    expect(screen.getByText("Ta journée est en pause : pas de points à gagner pour l'instant. Ta cagnotte t'attend !")).toBeTruthy();
+    expect(screen.queryByLabelText(/sur 0/)).toBeNull();
+    expect(screen.getByLabelText("Ma cagnotte : 60 points")).toBeTruthy();
   });
 
   it("garde l'écran de chargement si l'API échoue", async () => {

@@ -11,8 +11,8 @@ export const family: Family = {
 export const dailyFamily: Family = { ...family, periodPoints: 10, settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 20 };
 
 export const child = (over: Partial<Child> = {}): Child => ({
-  id: "c1", name: "Léo", emoji: "i:av-dino", color: "#22C79A", avatarUrl: null, wallet: 160, targetRewardId: null,
-  week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 42 }, lastWeek: null, ...over,
+  id: "c1", name: "Léo", emoji: "i:av-dino", color: "#22C79A", avatarUrl: null, wallet: 160, targetRewardId: null, onDemand: false,
+  week: { id: "w1", startAt: 0, endAt: Date.now() + 2 * 86_400_000, max: 50, score: 42, paused: false }, lastWeek: null, ...over,
 });
 
 export const behaviors: Behavior[] = [
@@ -52,6 +52,6 @@ export function apiMock() {
   return {
     family: vi.fn(), children: vi.fn(), behaviors: vi.fn(), rewards: vi.fn(), redemptions: vi.fn(),
     child: vi.fn(), tap: vi.fn(), undo: vi.fn(), addChild: vi.fn(), pairingCode: vi.fn(), adjust: vi.fn(),
-    updateChild: vi.fn(), removeChild: vi.fn(), upload: vi.fn(), settleNow: vi.fn(), clearHistory: vi.fn(),
+    updateChild: vi.fn(), removeChild: vi.fn(), upload: vi.fn(), settleNow: vi.fn(), clearHistory: vi.fn(), setPresence: vi.fn(),
   };
 }
