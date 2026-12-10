@@ -54,7 +54,7 @@ export function Welcome({ onLogged }: { onLogged: () => void }) {
       <div className="w-hero">
         <Mascot pose="wave" size={mode === "choose" ? 168 : 112} />
         <h1 className="brand w-brand">Objectif<span> Enfant</span></h1>
-        <p className="muted w-pitch">Des règles claires, des points chaque semaine, et des récompenses qu'on a vraiment méritées.</p>
+        <p className="muted w-pitch">Des règles claires, des points à garder chaque jour, et des récompenses qu'on a vraiment méritées.</p>
       </div>
       {mode === "choose" ? (
         <Choice onPick={setMode} />

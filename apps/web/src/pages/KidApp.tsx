@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { canBuy, weeksToAfford } from "@objectif-enfant/core";
+import { canBuy } from "@objectif-enfant/core";
 import { api, ApiError, assetUrl } from "../data/api";
 import type { Child, Family, KidHome, PointEvent, Reward } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
-import { countdown, plural, pointsValue, relativeTime } from "../ui/format";
+import { afford, capitalize, countdown, pointsValue, relativeTime, rhythmWords, waitCount } from "../ui/format";
 import "./kid.css";
 
 const SEEN_KEY = "oe.kid.seenWallet";
@@ -17,12 +17,12 @@ const TABS: ReadonlyArray<readonly [KidTab, string, string]> = [
 /** Nombre d'envies montrées sur l'écran « Moi » (la boutique les montre toutes). */
 const HOME_WISHES = 4;
 
-/** Message de Pépite selon la part de la semaine encore en poche. */
-export function weekMood(score: number, max: number): { pose: MascotPose; text: string } {
+/** Message de Pépite selon la part de la période (« semaine » ou « journée ») encore en poche. */
+export function weekMood(score: number, max: number, period = "semaine"): { pose: MascotPose; text: string } {
   const ratio = max > 0 ? score / max : 0;
-  if (ratio >= 0.8) return { pose: "cheer", text: "Super semaine, continue !" };
-  if (ratio >= 0.5) return { pose: "wave", text: "Pas mal ! Encore un effort et ce sera une belle semaine." };
-  return { pose: "sad", text: "Semaine difficile… Tu peux encore te rattraper !" };
+  if (ratio >= 0.8) return { pose: "cheer", text: `Super ${period}, continue !` };
+  if (ratio >= 0.5) return { pose: "wave", text: `Pas mal ! Encore un effort et ce sera une belle ${period}.` };
+  return { pose: "sad", text: `${capitalize(period)} difficile… Tu peux encore te rattraper !` };
 }
 
 /** Envies dans l'ordre : l'objectif d'abord, puis les autres. */
@@ -116,6 +116,7 @@ function KidHeader({ child }: { child: Child }) {
 function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) => void; onShop: () => void }) {
   const { child, family, rewards, events } = home;
   const week = child.week;
+  const words = rhythmWords(family);
   const wishes = sortWishes(rewards, child.targetRewardId);
   return (
     <div className="k-home">
@@ -125,10 +126,10 @@ function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) 
         {wishes.length > HOME_WISHES && <button className="btn ghost block" onClick={onShop}>Voir toute la boutique</button>}
       </div>
       <section className="k-section k-col" aria-labelledby="k-week-title">
-        <h2 id="k-week-title">Cette semaine</h2>
+        <h2 id="k-week-title">{capitalize(words.now)}</h2>
         <EventList events={events.filter((e) => e.weekId === week?.id && !e.undone)} />
         {child.lastWeek && (
-          <p className="k-last">La semaine dernière, tu as gagné <b>{child.lastWeek.points}</b> points sur {child.lastWeek.max}.</p>
+          <p className="k-last">{words.last}, tu as gagné <b>{child.lastWeek.points}</b> points sur {child.lastWeek.max}.</p>
         )}
       </section>
     </div>
@@ -137,14 +138,15 @@ function HomeTab({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward) 
 
 function WeekCard({ child, family }: { child: Child; family: Family }) {
   const week = child.week;
+  const { period } = rhythmWords(family);
   if (!week) {
     return (
       <section className="card dark k-week">
-        <Mascot pose="sleep" size={96} bubble="Ta semaine commence bientôt. Pépite se repose en attendant !" />
+        <Mascot pose="sleep" size={96} bubble={`Ta ${period} commence bientôt. Pépite se repose en attendant !`} />
       </section>
     );
   }
-  const mood = weekMood(week.score, week.max);
+  const mood = weekMood(week.score, week.max, period);
   const pct = week.max > 0 ? Math.min(100, Math.round((week.score / week.max) * 100)) : 0;
   return (
     <section className="card dark k-week">
@@ -201,7 +203,7 @@ function WishCard({ reward, child, onPick }: { reward: Reward; child: Child; onP
 
 function EventList({ events, withDate = false }: { events: PointEvent[]; withDate?: boolean }) {
   if (events.length === 0) {
-    return <EmptyState pose="think" title="Rien pour l'instant" text="Une semaine parfaite en vue !" />;
+    return <EmptyState pose="think" title="Rien pour l'instant" text="Aucun point perdu pour l'instant, bravo !" />;
   }
   return (
     <ul className="k-events">
@@ -245,7 +247,7 @@ function BuyModal({ reward, child, family, onClose, onBuy, onAim }: {
   reward: Reward; child: Child; family: Family; onClose: () => void; onBuy: () => void; onAim: () => void;
 }) {
   const ok = canBuy(child.wallet, reward.costPoints);
-  const weeks = weeksToAfford(reward.costPoints, child.wallet, family.weeklyPoints);
+  const wait = waitCount(afford(reward.costPoints, child.wallet, family));
   return (
     <Modal title={reward.title} onClose={onClose}>
       <div className="k-buy-pic"><RewardPic reward={reward} size={140} /></div>
@@ -255,7 +257,7 @@ function BuyModal({ reward, child, family, onClose, onBuy, onAim }: {
       {ok ? (
         <button className="btn mint block" onClick={onBuy}>Je l'achète !</button>
       ) : (
-        <Mascot pose="think" size={64} bubble={`Il te manque ${reward.costPoints - child.wallet} points : environ ${plural(weeks, "semaine")} sans bêtise.`} />
+        <Mascot pose="think" size={64} bubble={`Il te manque ${reward.costPoints - child.wallet} points : environ ${wait} sans bêtise.`} />
       )}
       <button className="btn ghost block" onClick={onAim}>{child.targetRewardId === reward.id ? "Ce n'est plus mon objectif" : "C'est mon objectif"}</button>
     </Modal>

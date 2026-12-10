@@ -4,7 +4,7 @@ import { api } from "../src/data/api";
 import { KidPanel } from "../src/pages/KidPanel";
 import { Timeline } from "../src/pages/Timeline";
 import { ART_SRC } from "../src/ui/art";
-import { child, event, makeCtx } from "./parent-fixtures";
+import { child, event, makeCtx, dailyFamily } from "./parent-fixtures";
 
 vi.mock("../src/data/api", async () => {
   const { apiMock } = await import("./parent-fixtures");
@@ -66,6 +66,14 @@ describe("<KidPanel>", () => {
     fireEvent.click(tile);
     await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
     expect(screen.getByText(/Rien à afficher/)).toBeTruthy();
+  });
+
+  it("parle de la journée quand les points se gagnent chaque jour", () => {
+    const kid = child({ week: { id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 10, score: 10 } });
+    render(<KidPanel ctx={makeCtx({ family: dailyFamily })} child={kid} onBack={() => undefined} />);
+    expect(screen.getByText("Plafond de 10 points atteint aujourd'hui")).toBeTruthy();
+    expect(screen.getByText(/^Bilan de la journée dans /)).toBeTruthy();
+    expect(screen.getByText("aujourd'hui")).toBeTruthy();
   });
 
   it("bloque aux bornes et montre le plafond atteint", () => {

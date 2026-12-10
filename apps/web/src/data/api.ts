@@ -5,6 +5,9 @@ const TOKEN_KEY = "oe.token";
 /** Vide sur le web (même origine) ; URL du Worker dans l'app Tauri. */
 export const API_BASE: string = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
 
+/** Points versés dans la cagnotte d'un enfant par une validation. */
+export type SettledChild = { childId: string; earned: number; max: number };
+
 /** Compte d'un parent de la famille (sans secret). */
 export type ParentAccount = NonNullable<Me["parent"]>;
 
@@ -52,11 +55,11 @@ export const api = {
   changePassword: (b: { currentPassword: string; newPassword: string }) => request<{ ok: true }>("/auth/password", { body: b }),
 
   family: () => request<{ family: Family; parents: ParentAccount[] }>("/family"),
-  updateFamily: (b: Partial<Family>) => request<{ family: Family }>("/family", { method: "PATCH", body: b }),
+  updateFamily: (b: Partial<Family>) => request<{ family: Family; settled: number }>("/family", { method: "PATCH", body: b }),
   addParent: (b: { name: string; email: string; password: string }) => request<{ parent: { id: string } }>("/family/parents", { body: b }),
   resetParentPassword: (id: string, password: string) => request<{ ok: true }>(`/family/parents/${id}/password`, { body: { password } }),
   removeParent: (id: string) => request<{ ok: true }>(`/family/parents/${id}`, { method: "DELETE" }),
-  settleNow: () => request<{ settled: number }>("/family/settle-now", { body: {} }),
+  settleNow: () => request<{ settled: number; results: SettledChild[] }>("/family/settle-now", { body: {} }),
 
   children: () => request<{ children: Child[] }>("/children"),
   child: (id: string) => request<{ child: Child; events: PointEvent[] }>(`/children/${id}`),

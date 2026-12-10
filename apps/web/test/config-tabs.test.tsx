@@ -7,9 +7,9 @@ import { MIN_PASSWORD, ParentsSection } from "../src/pages/ParentsSection";
 import { PurchasesTab } from "../src/pages/PurchasesTab";
 import { DEFAULT_REWARD_ART, eurosToCents, RewardsTab } from "../src/pages/RewardsTab";
 import { DEFAULT_BEHAVIOR_ART, RulesTab } from "../src/pages/RulesTab";
-import { SettingsTab } from "../src/pages/SettingsTab";
+import { DAILY_PRESET, SettingsTab, WEEKLY_PRESET } from "../src/pages/SettingsTab";
 
-const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", weeklyPoints: 50, centsPerPoint: 5, currency: "EUR", settleDow: 5, settleHour: 18 };
+const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18 };
 const leo: Child = { id: "c1", name: "Léo", emoji: "🦊", color: "#ff8a3d", avatarUrl: null, wallet: 60, targetRewardId: null, week: null, lastWeek: null };
 const behavior = (id: string, kind: Behavior["kind"], extra: Partial<Behavior> = {}): Behavior => ({
   id, kind, title: `Comportement ${id}`, emoji: "🙊", points: 1, active: true, sort: 0, ...extra,
@@ -178,10 +178,10 @@ describe("<PurchasesTab>", () => {
 
 describe("<SettingsTab>", () => {
   it("présente les réglages en cartes et enregistre", async () => {
-    const update = vi.spyOn(api, "updateFamily").mockResolvedValueOnce({ family }).mockRejectedValueOnce(new Error("non"));
+    const update = vi.spyOn(api, "updateFamily").mockResolvedValueOnce({ family, settled: 0 }).mockRejectedValueOnce(new Error("non"));
     const ctx = makeCtx();
     render(<SettingsTab ctx={ctx} meId="p1" onLogout={() => undefined} />);
-    for (const name of ["La semaine", "Valeur des points", "Les parents", "Ajouter un parent", "Mon mot de passe", "Actions"]) {
+    for (const name of ["Le rythme", "Valeur des points", "Les parents", "Ajouter un parent", "Mon mot de passe", "Actions"]) {
       expect(screen.getByRole("heading", { name }).closest("section")?.className).toContain("card");
     }
     fireEvent.change(screen.getByLabelText("Nom de la famille"), { target: { value: "Durand" } });
@@ -193,7 +193,7 @@ describe("<SettingsTab>", () => {
   });
 
   it("fait le bilan, ajoute un parent et déconnecte", async () => {
-    vi.spyOn(api, "settleNow").mockResolvedValue({ settled: 2 });
+    vi.spyOn(api, "settleNow").mockResolvedValueOnce({ settled: 2, results: [] }).mockResolvedValueOnce({ settled: 0, results: [] });
     const addParent = vi.spyOn(api, "addParent").mockResolvedValue({ parent: { id: "p" } });
     window.confirm = vi.fn(() => true);
     const onLogout = vi.fn();
@@ -201,6 +201,8 @@ describe("<SettingsTab>", () => {
     render(<SettingsTab ctx={ctx} meId="p1" onLogout={onLogout} />);
     fireEvent.click(screen.getByRole("button", { name: "Faire le bilan de la semaine maintenant" }));
     await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Bilan fait pour 2 enfant(s)"));
+    fireEvent.click(screen.getByRole("button", { name: "Faire le bilan de la semaine maintenant" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Bilan déjà fait pour cette semaine"));
     fireEvent.change(screen.getByPlaceholderText("Prénom"), { target: { value: "Mamie" } });
     fireEvent.change(screen.getByPlaceholderText("E-mail"), { target: { value: "mamie@exemple.fr" } });
     const provisional = screen.getByPlaceholderText(/Mot de passe provisoire/) as HTMLInputElement;
@@ -234,6 +236,85 @@ describe("<SettingsTab>", () => {
     fireEvent.change(screen.getByPlaceholderText(/Mot de passe provisoire/), { target: { value: "motdepasse" } });
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(ctx.fail).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("<SettingsTab> rythme des points", () => {
+  const dailyFamily: Family = { ...family, ...DAILY_PRESET };
+  const pressed = () => within(screen.getByRole("group", { name: "Jours de validation" })).getAllByRole("button").filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.textContent);
+  const row = (title: RegExp) => screen.getByText(title).closest("tr")?.textContent?.replace(/\s/g, " ");
+
+  it("passe de 50 points par semaine à 10 points chaque soir, après confirmation", async () => {
+    const update = vi.spyOn(api, "updateFamily").mockResolvedValue({ family: dailyFamily, settled: 1 });
+    const ctx = makeCtx();
+    render(<SettingsTab ctx={ctx} meId="p1" onLogout={() => undefined} />);
+    expect(screen.queryByRole("group", { name: "Jours de validation" })).toBeNull();
+    expect(row(/Une semaine parfaite/)).toBe("Une semaine parfaite (50 pts)2,50 €");
+    expect(row(/Récompense à 9,99/)).toContain("200 pts · 4 semaines parfaites");
+
+    fireEvent.change(screen.getByLabelText("Les points se gagnent"), { target: { value: "day" } });
+    expect((screen.getByLabelText(/Points donnés chaque jour/) as HTMLInputElement).value).toBe("10");
+    expect((screen.getByLabelText("Heure de la validation du soir") as HTMLSelectElement).value).toBe("20");
+    expect(screen.queryByLabelText("Jour du bilan")).toBeNull();
+    expect(pressed()).toEqual(["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]);
+    expect(row(/Une journée parfaite/)).toBe("Une journée parfaite (10 pts)0,50 €");
+    expect(row(/Une semaine parfaite/)).toBe("Une semaine parfaite (70 pts)3,50 €");
+    expect(row(/Récompense à 9,99/)).toContain("200 pts · 3 semaines parfaites");
+    expect(screen.getByText(/Chaque soir à 20 h/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "dim." }));
+    expect(pressed()).toEqual(["lun.", "mar.", "mer.", "jeu.", "ven.", "sam."]);
+    expect(row(/Une semaine parfaite/)).toContain("(60 pts)");
+    fireEvent.click(screen.getByRole("button", { name: "dim." }));
+
+    window.confirm = vi.fn(() => false);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(update).not.toHaveBeenCalled();
+    window.confirm = vi.fn(() => true);
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Réglages enregistrés, bilan fait pour 1 enfant(s)"));
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ periodPoints: 10, settleHour: 20 }));
+    expect([...(update.mock.calls[0]?.[0].settleDays ?? [])].sort()).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it("garde au moins deux jours de validation et revient à la semaine", () => {
+    render(<SettingsTab ctx={makeCtx({ family: { ...dailyFamily, settleDays: [1, 2] } })} meId="p1" onLogout={() => undefined} />);
+    expect((screen.getByRole("button", { name: "lun." }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "mer." }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "mer." }));
+    expect((screen.getByRole("button", { name: "lun." }) as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText("Les points se gagnent"), { target: { value: "week" } });
+    expect((screen.getByLabelText(/Points donnés chaque semaine/) as HTMLInputElement).value).toBe(String(WEEKLY_PRESET.periodPoints));
+    expect((screen.getByLabelText("Jour du bilan") as HTMLSelectElement).value).toBe("5");
+    expect((screen.getByLabelText("Heure") as HTMLSelectElement).value).toBe("18");
+    fireEvent.change(screen.getByLabelText("Heure"), { target: { value: "17" } });
+    fireEvent.change(screen.getByLabelText(/Points donnés chaque semaine/), { target: { value: "40" } });
+    fireEvent.change(screen.getByLabelText(/Valeur d'un point/), { target: { value: "10" } });
+    expect(row(/Une semaine parfaite/)).toBe("Une semaine parfaite (40 pts)4,00 €");
+  });
+
+  it("au rythme d'un jour, l'action valide la journée une seule fois", async () => {
+    const settle = vi.spyOn(api, "settleNow").mockResolvedValueOnce({ settled: 1, results: [] }).mockResolvedValueOnce({ settled: 0, results: [] });
+    window.confirm = vi.fn(() => true);
+    const ctx = makeCtx({ family: dailyFamily });
+    render(<SettingsTab ctx={ctx} meId="p1" onLogout={() => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Valider la journée maintenant" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Bilan fait pour 1 enfant(s)"));
+    expect(vi.mocked(window.confirm).mock.calls[0]?.[0]).toMatch(/^Valider la journée maintenant/);
+    fireEvent.click(screen.getByRole("button", { name: "Valider la journée maintenant" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Journée déjà validée"));
+    expect(settle).toHaveBeenCalledTimes(2);
+  });
+
+  it("les règles et la boutique parlent aussi de la journée", () => {
+    const ctx = makeCtx({ family: dailyFamily, rewards: [reward("r1", { costPoints: 40 })] });
+    render(<RulesTab ctx={ctx} />);
+    expect(screen.getByText("Un appui = des points en moins pour la journée")).toBeTruthy();
+    expect(screen.getByText("Rendent des points, sans dépasser 10 par jour")).toBeTruthy();
+    cleanup();
+    render(<RewardsTab ctx={ctx} />);
+    expect(screen.getByText(/une journée parfaite = 10 pts/)).toBeTruthy();
+    expect((screen.getByText("Récompense r1").closest("button") as HTMLElement).textContent).toContain("4 jours parfaits");
   });
 });
 

@@ -15,7 +15,7 @@ interface TimelineProps { events: PointEvent[]; onUndo?: (e: PointEvent) => void
 
 export function Timeline({ events, onUndo, openWeekId }: TimelineProps) {
   if (events.length === 0) {
-    return <div className="p-tl-empty"><EmptyState pose="sleep" title="Rien pour l'instant" text="Une semaine parfaite en vue." /></div>;
+    return <div className="p-tl-empty"><EmptyState pose="sleep" title="Rien pour l'instant" text="Aucun point perdu pour l'instant." /></div>;
   }
   return (
     <div className="timeline p-tl">
@@ -24,7 +24,7 @@ export function Timeline({ events, onUndo, openWeekId }: TimelineProps) {
   );
 }
 
-/** Seuls les appuis (règle ou bonne action) de la semaine en cours peuvent être annulés. */
+/** Seuls les appuis (règle ou bonne action) de la période en cours peuvent être annulés. */
 function undoable(e: PointEvent, openWeekId: string | null): boolean {
   return !e.undone && (e.kind === "penalty" || e.kind === "bonus") && e.weekId === openWeekId;
 }

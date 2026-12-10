@@ -1,24 +1,27 @@
 # Objectif Enfant 🌟
 
-Des règles claires, des points chaque semaine, et des récompenses méritées.
+Des règles claires, des points à garder chaque jour ou chaque semaine, et des récompenses méritées.
 
 - **Parents** (téléphone Android ou web) : un appui sur une règle = des points en moins, une bonne action = des points en plus ; boutique de récompenses configurable ; achats à remettre.
-- **Enfants** (tablette Android) : leurs points de la semaine, leur cagnotte en points et en euros, leur objectif d'épargne, la boutique et l'historique.
-- **Chaque vendredi 18 h** (réglable, heure locale de la famille) : le score de la semaine rejoint la cagnotte et une nouvelle semaine repart à 50.
+- **Enfants** (tablette Android) : leurs points du jour ou de la semaine, leur cagnotte en points et en euros, leur objectif d'épargne, la boutique et l'historique.
+- **Deux rythmes au choix** (Réglages) :
+  - *chaque semaine* (par défaut) : 50 points, bilan le vendredi à 18 h ;
+  - *chaque jour* : 10 points par jour, versés dans la cagnotte chaque soir à 20 h. Un parent peut valider la journée plus tôt avec l'enfant (bouton « Valider la journée »), une seule fois par jour : la validation automatique du soir est alors sautée.
+- Jours, heure (heure locale de la famille) et nombre de points sont réglables. Changer de rythme fait le bilan tout de suite.
 
 ## Règles du jeu
 
 | Règle | Valeur par défaut |
 | --- | --- |
-| Points donnés chaque semaine | 50 (c'est aussi le plafond hebdomadaire) |
+| Points donnés chaque semaine (ou chaque jour) | 50 par semaine, ou 10 par jour (c'est aussi le plafond de la période) |
 | Règle pas respectée | −1 (réglable par règle) ; le score ne descend jamais sous 0 |
-| Bonne action | +1, jamais au-delà de 50 sur la semaine |
+| Bonne action | +1, jamais au-delà du plafond de la semaine ou de la journée |
 | Valeur d'un point | 5 centimes → semaine parfaite = 2,50 €, mois parfait ≈ 10 € |
-| 800 Robux (9,99 €) | 200 points = 4 semaines parfaites |
+| 800 Robux (9,99 €) | 200 points = 4 semaines parfaites (3 à 10 points par jour, soit 70 par semaine) |
 | 1 000 V-Bucks (8,99 €) | 180 points |
 | Soirée film / repas au choix / après-midi jeu | 40 / 30 / 60 points |
 
-Un appui par erreur s'annule (bouton « Annuler » ou ↩️ dans l'historique) tant que la semaine n'est pas clôturée.
+Un appui par erreur s'annule (bouton « Annuler » ou ↩️ dans l'historique) tant que la semaine ou la journée n'est pas validée.
 
 ## Architecture
 

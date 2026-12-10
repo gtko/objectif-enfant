@@ -7,7 +7,7 @@ import { KidApp, sortWishes, weekMood } from "../src/pages/KidApp";
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 
-const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", weeklyPoints: 50, centsPerPoint: 5, currency: "EUR", settleDow: 5, settleHour: 18 };
+const family: Family = { id: "f", name: "Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18 };
 const reward = (id: string, costPoints: number, extra: Partial<Reward> = {}): Reward => ({
   id, title: `Récompense ${id}`, description: null, emoji: "i:rw-gift", imageUrl: null, imageKey: null, costPoints, realCents: null, active: true, sort: 0, ...extra,
 });
@@ -42,7 +42,15 @@ const mount = async (data: KidHome) => {
   return onLogout;
 };
 
+const dailyFamily: Family = { ...family, periodPoints: 10, settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 20 };
+
 describe("weekMood / sortWishes", () => {
+  it("parle de journée quand les points se gagnent chaque jour", () => {
+    expect(weekMood(9, 10, "journée").text).toBe("Super journée, continue !");
+    expect(weekMood(6, 10, "journée").text).toBe("Pas mal ! Encore un effort et ce sera une belle journée.");
+    expect(weekMood(2, 10, "journée").text).toBe("Journée difficile… Tu peux encore te rattraper !");
+    expect(weekMood(45, 50).text).toBe("Super semaine, continue !");
+  });
   it("choisit la pose de Pépite selon le score", () => {
     expect(weekMood(45, 50).pose).toBe("cheer");
     expect(weekMood(30, 50).pose).toBe("wave");
@@ -161,6 +169,20 @@ describe("<KidApp>", () => {
     expect(screen.getByRole("heading", { name: "Pas encore de récompense" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Rien pour l'instant" })).toBeTruthy();
     expect(screen.queryByText(/La semaine dernière/)).toBeNull();
+  });
+
+  it("au rythme d'un jour : anneau sur 10, « aujourd'hui », attente en jours", async () => {
+    const today = { id: "w1", startAt: 0, endAt: Date.now() + 3_600_000, max: 10, score: 9 };
+    await mount(home({ family: dailyFamily, child: child({ week: today, lastWeek: { points: 8, max: 10, endAt: 0 } }) }));
+    expect(screen.getByLabelText("9 sur 10")).toBeTruthy();
+    expect(screen.getByText("Super journée, continue !")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Aujourd'hui" })).toBeTruthy();
+    expect(screen.getByText(/La dernière fois/).textContent).toContain("8");
+    fireEvent.click(screen.getByText("Récompense b"));
+    expect(within(screen.getByRole("dialog")).getByText(/Il te manque 140 points : environ 14 jours sans bêtise/)).toBeTruthy();
+    cleanup();
+    await mount(home({ family: dailyFamily, child: child({ week: null }) }));
+    expect(screen.getByText(/Ta journée commence bientôt/)).toBeTruthy();
   });
 
   it("garde l'écran de chargement si l'API échoue", async () => {

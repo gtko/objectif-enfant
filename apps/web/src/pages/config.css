@@ -53,3 +53,12 @@
 .c-parent-email { font-weight: 600; overflow-wrap: anywhere; }
 .c-parent-reset { flex: 1 1 100%; }
 .c-parent-reset .input { flex: 1 1 220px; min-width: 0; }
+
+/* Jours de validation (rythme quotidien) */
+.c-days { display: flex; flex-wrap: wrap; gap: 6px; }
+.c-day {
+  border: 2px solid var(--line); background: #fff; color: var(--muted); border-radius: 12px; padding: 8px 10px;
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; min-width: 52px;
+}
+.c-day[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
+.c-day:disabled { cursor: not-allowed; opacity: .75; }
