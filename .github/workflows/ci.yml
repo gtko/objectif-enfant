@@ -109,12 +109,14 @@ jobs:
 
   # Concept 10 : TLC explore tous les états des modèles TLA+ (spec/) et prouve leurs invariants.
   # tla2tools.jar épinglé (version + SHA-256) ; Java est préinstallé sur ubuntu-latest.
+  # On épingle une version stable : le fichier de la préversion v1.8.0 est republié à chaque build amont,
+  # son empreinte change donc sans prévenir (CI rouge le 2026-12-10 sans rapport avec le code).
   formal:
     name: Preuve formelle (TLA+ / TLC)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      TLA_VERSION: v1.8.0
+      TLA_VERSION: v1.7.4
       TLA_SHA256: 28db9aefb82351b746c3d87cfab58a9c82ae704ebcc9ee7544b79e68462d6f1b
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,6 +125,7 @@ jobs:
       - name: Télécharger et vérifier tla2tools.jar
         run: |
           curl -fsSL -o "$RUNNER_TEMP/tla2tools.jar" "https://github.com/tlaplus/tlaplus/releases/download/$TLA_VERSION/tla2tools.jar"
+          echo "Empreinte SHA-256 du fichier téléchargé : $(sha256sum "$RUNNER_TEMP/tla2tools.jar" | cut -d' ' -f1)"
           echo "$TLA_SHA256  $RUNNER_TEMP/tla2tools.jar" | sha256sum -c -
       - name: Vérifier les modèles avec TLC
         run: node scripts/arch/formal-check.mjs "$RUNNER_TEMP/tla2tools.jar"
