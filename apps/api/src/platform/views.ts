@@ -1,5 +1,5 @@
 /** Lectures composées (aucune écriture). */
-import { maskToDays, weekScore } from "@objectif-enfant/core";
+import { isPositivePeriod, jokersLeft, maskToDays, weekScore } from "@objectif-enfant/core";
 import { all, first } from "./db";
 import type { ChildRow, EventRow, FamilyRow, RedemptionRow, RewardRow, WeekRow } from "./rows";
 
@@ -18,6 +18,7 @@ export function familyView(f: FamilyRow) {
     settleHour: f.settle_hour,
     interestPercent: f.interest_percent,
     streakBonus: f.streak_bonus,
+    positive: f.positive === 1, jokers: f.jokers, jokerPrivilege: f.joker_privilege,
     // Anciens noms, lus par l'app Android 0.1.0 (une seule validation par semaine).
     weeklyPoints: f.weekly_points,
     settleDow: settleDays[0] ?? 5,
@@ -69,11 +70,21 @@ export function redemptionView(r: RedemptionRow) {
   };
 }
 
+/**
+ * Jokers d'une période positive : chaque règle oubliée (une ligne « penalty » sans point retiré) en coûte un.
+ * null pour une période classique ou en pause, où les règles retirent des points.
+ */
+export function weekJokers(week: WeekRow, total: number, kinds: readonly string[]): { total: number; left: number } | null {
+  if (!isPositivePeriod(week.base_points, week.max_points)) return null;
+  return { total, left: jokersLeft(total, kinds.filter((k) => k === "penalty").length) };
+}
+
 export async function childSummary(db: D1Database, child: ChildRow) {
   const week = await first<WeekRow>(db, "SELECT * FROM weeks WHERE child_id = ? AND status = 'open'", child.id);
   const deltas = week
-    ? await all<{ delta: number }>(db, "SELECT delta FROM events WHERE week_id = ? AND undone_at IS NULL AND kind IN ('penalty','bonus') ORDER BY created_at", week.id)
+    ? await all<{ delta: number; kind: string }>(db, "SELECT delta, kind FROM events WHERE week_id = ? AND undone_at IS NULL AND kind IN ('penalty','bonus') ORDER BY created_at", week.id)
     : [];
+  const family = await first<{ jokers: number }>(db, "SELECT jokers FROM families WHERE id = ?", child.family_id);
   const last = await first<WeekRow>(db, "SELECT * FROM weeks WHERE child_id = ? AND status = 'settled' ORDER BY end_at DESC LIMIT 1", child.id);
   return {
     id: child.id,
@@ -93,6 +104,7 @@ export async function childSummary(db: D1Database, child: ChildRow) {
           max: week.max_points,
           paused: week.max_points === 0,
           score: weekScore({ base: week.base_points, max: week.max_points }, deltas.map((d) => d.delta)),
+          jokers: weekJokers(week, family?.jokers ?? 0, deltas.map((d) => d.kind)),
         }
       : null,
     lastWeek: last ? { points: last.settled_points ?? 0, max: last.max_points, endAt: last.end_at } : null,

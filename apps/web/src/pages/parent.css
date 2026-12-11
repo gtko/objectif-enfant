@@ -45,6 +45,10 @@
 }
 .p-last.minus { background: var(--coral-soft); }
 .p-last.plus { background: var(--mint-soft); }
+.p-last.joker { background: var(--gold-soft); }
+.joker { color: var(--gold-ink); }
+.p-jokers { align-self: flex-start; background: var(--gold-soft); color: var(--gold-ink); }
+.p-jokers.out { background: var(--violet-soft); color: var(--violet-dark); }
 .p-last .t { flex: 1; min-width: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p-last b { font-weight: 800; }
 .p-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

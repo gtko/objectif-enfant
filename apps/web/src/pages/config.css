@@ -73,3 +73,4 @@
 .c-pot-shares { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .c-pot-shares .pill { white-space: normal; }
 .c-pot-cancel { align-self: flex-start; }
+.c-advice { display: block; border-radius: 16px; padding: 10px 14px; line-height: 1.35; white-space: normal; }

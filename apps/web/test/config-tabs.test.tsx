@@ -520,3 +520,60 @@ describe("<ParentsSection>", () => {
     await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
   });
 });
+
+describe("méthode positive dans les réglages et les règles", () => {
+  const positive: Family = { ...family, periodPoints: 10, settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 20, positive: true, jokers: 3, jokerPrivilege: "" };
+
+  it("bascule la famille en méthode positive avec ses jokers et son privilège", async () => {
+    const update = vi.spyOn(api, "updateFamily").mockResolvedValue({ family, settled: 0 });
+    const ctx = makeCtx({ family: { ...family, positive: false, jokers: 3, jokerPrivilege: "" } });
+    render(<SettingsTab ctx={ctx} meId="p1" onLogout={() => undefined} />);
+    expect(screen.getByRole("heading", { name: "La méthode" }).closest("section")?.className).toContain("card");
+    expect(screen.getByLabelText(/Points donnés chaque semaine/)).toBeTruthy();
+    expect(screen.getByText(/les points restants de la semaine vont dans la cagnotte/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Façon de compter les points/), { target: { value: "positive" } });
+    expect(screen.getByLabelText(/Points à gagner chaque semaine/)).toBeTruthy();
+    expect(screen.getByText(/les points gagnés de la semaine vont dans la cagnotte/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Jokers par semaine/), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText(/Privilège gardé/), { target: { value: "le film du samedi" } });
+    expect(screen.getByText(/Une règle oubliée coûte un joker sur 2 ; tant qu'il en reste un, « le film du samedi » est gardé/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Réglages enregistrés"));
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ positive: true, jokers: 2, jokerPrivilege: "le film du samedi" }));
+    fireEvent.change(screen.getByLabelText(/Façon de compter les points/), { target: { value: "classic" } });
+    expect(screen.queryByLabelText(/Jokers par semaine/)).toBeNull();
+  });
+
+  it("parle de points gagnés dans l'aide des séries", () => {
+    expect(streakHelp({ ...positive, streakBonus: 5 }, true)).toContain("au moins 8 points gagnés sur 10");
+    expect(streakHelp({ ...positive, streakBonus: 0 }, true)).toContain("au moins 8 points gagnés sur 10");
+    expect(streakHelp({ ...positive, positive: false, streakBonus: 5 }, true)).toContain("au moins 8 points gardés sur 10");
+  });
+
+  it("dans l'onglet Règles, une règle coûte un joker et les bonnes actions remplissent la journée", () => {
+    const list = [behavior("r1", "rule", { points: 2 }), behavior("b1", "bonus", { points: 3 })];
+    render(<RulesTab ctx={makeCtx({ family: positive, behaviors: list })} />);
+    expect(screen.getByText("Un appui = un joker en moins, jamais de point retiré")).toBeTruthy();
+    expect(screen.getByText("Font gagner les points de la journée, jusqu'à 10 par jour")).toBeTruthy();
+    expect(screen.getByText("−1 joker").className).toBe("pill red");
+    expect(screen.getByText("+3 pts")).toBeTruthy();
+    expect(screen.getByRole("note").textContent).toContain("tes bonnes actions n'en rapportent que 3");
+    fireEvent.click(screen.getByRole("button", { name: "Modifier Comportement r1" }));
+    expect(within(screen.getByRole("dialog", { name: "Règle" })).getByText("en méthode positive, cette règle coûte un joker et ne retire aucun point")).toBeTruthy();
+    cleanup();
+    render(<RulesTab ctx={makeCtx({ family: { ...positive, jokers: 0 }, behaviors: [behavior("r1", "rule"), behavior("b1", "bonus", { points: 10 })] })} />);
+    expect(screen.getByText("noté").className).toBe("pill red");
+    expect(screen.queryByRole("note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Modifier Comportement b1" }));
+    expect(screen.queryByText(/cette règle coûte un joker/)).toBeNull();
+  });
+
+  it("en méthode classique, l'onglet Règles ne change pas", () => {
+    render(<RulesTab ctx={makeCtx({ family: { ...family, positive: false, jokers: 3, jokerPrivilege: "" }, behaviors: [behavior("r1", "rule")] })} />);
+    expect(screen.getByText("Un appui = des points en moins pour la semaine")).toBeTruthy();
+    expect(screen.getByText("−1 pt")).toBeTruthy();
+    expect(screen.queryByRole("note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Modifier Comportement r1" }));
+    expect(screen.queryByText(/cette règle coûte un joker/)).toBeNull();
+  });
+});

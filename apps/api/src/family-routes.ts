@@ -4,8 +4,8 @@ import type { AppEnv, Session } from "./env";
 import { requireParent } from "./auth-middleware";
 import { all, first, newId, run, stmt } from "./platform/db";
 import { newCredentials } from "./platform/crypto";
-import { daysToMask, isDaily, maskToDays, MAX_INTEREST, MAX_STREAK_BONUS } from "@objectif-enfant/core";
-import { int, intList, notFound, readJson, reqStr, str } from "./platform/input";
+import { daysToMask, isDaily, maskToDays, MAX_INTEREST, MAX_JOKERS, MAX_STREAK_BONUS } from "@objectif-enfant/core";
+import { int, intList, notFound, readJson, reqStr, str, type Json } from "./platform/input";
 import { startInterest } from "./platform/interest";
 import { familyView } from "./platform/views";
 import { loadFamily, settleDue } from "./platform/weeks";
@@ -25,6 +25,18 @@ async function otherParent(db: D1Database, session: Session, id: string): Promis
   if (id === session.parentId) throw new HTTPException(400, { message: "Pour ton propre compte, utilise « Changer mon mot de passe »" });
   const row = await first<{ id: string }>(db, "SELECT id FROM parents WHERE id = ? AND family_id = ?", id, session.familyId);
   return row ? row.id : notFound("Parent");
+}
+
+/**
+ * La méthode de la famille : classique (les points sont donnés, une règle oubliée en retire) ou positive (la période part de zéro,
+ * une règle oubliée coûte un joker lié à un privilège du soir). Elle s'applique à la période suivante : celle en cours garde ses règles.
+ */
+async function saveMethod(db: D1Database, familyId: string, body: Json): Promise<void> {
+  const positive = typeof body.positive === "boolean" ? Number(body.positive) : null;
+  const jokers = int(body, "jokers", { min: 0, max: MAX_JOKERS }, true);
+  const privilege = typeof body.jokerPrivilege === "string" ? body.jokerPrivilege.trim().slice(0, 80) : null;
+  await run(db, "UPDATE families SET positive = COALESCE(?, positive), jokers = COALESCE(?, jokers), joker_privilege = COALESCE(?, joker_privilege) WHERE id = ?",
+    positive, jokers, privilege, familyId);
 }
 
 export const familyRoutes = new Hono<AppEnv>()
@@ -61,6 +73,7 @@ export const familyRoutes = new Hono<AppEnv>()
        interest_percent = COALESCE(?, interest_percent), streak_bonus = COALESCE(?, streak_bonus) WHERE id = ?`,
       name, timezone, points, cpp, days && daysToMask(days), hour, interest, streak, s.familyId,
     );
+    await saveMethod(db, s.familyId, body);
     const family = await loadFamily(db, s.familyId);
     if (before.interest_percent === 0 && family.interest_percent > 0) await startInterest(db, s.familyId, c.get("now"));
     const settled = family.settle_days === before.settle_days

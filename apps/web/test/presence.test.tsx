@@ -127,3 +127,13 @@ describe("enfant en pause dans les écrans parents", () => {
     await waitFor(() => expect(m.updateChild).toHaveBeenCalledWith("c1", expect.objectContaining({ name: "Léo", onDemand: true })));
   });
 });
+
+describe("<PresenceToggle> en méthode positive", () => {
+  it("annonce des points à gagner, pas à garder", async () => {
+    const ctx = makeCtx({ family: { ...dailyFamily, positive: true } });
+    m.setPresence.mockResolvedValue({ child: zoe({ week: OPEN }) });
+    render(<PresenceToggle ctx={ctx} child={zoe()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Débloquer la journée" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Journée débloquée : Zoé peut gagner jusqu'à 10 points"));
+  });
+});

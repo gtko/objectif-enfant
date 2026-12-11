@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../data/api";
 import type { Child } from "../data/types";
 import { capitalize, rhythmWords } from "../ui/format";
+import { methodWords } from "../ui/positive";
 import type { ParentCtx } from "./ParentApp";
 
 /** Vrai si la période en cours de l'enfant est en pause : aucun point à gagner tant qu'un parent ne la débloque pas. */
@@ -25,7 +26,7 @@ export function PresenceToggle({ ctx, child, onDone }: PresenceProps) {
       await api.setPresence(child.id, present);
       await Promise.all([ctx.reload(), onDone?.()]);
       ctx.toast(present
-        ? `${capitalize(period)} débloquée : ${child.name} a ${ctx.data.family.periodPoints} points à garder`
+        ? `${capitalize(period)} débloquée : ${child.name} ${methodWords(ctx.data.family).unlocked}`
         : `${capitalize(period)} de ${child.name} remise en pause`);
     } catch (e) {
       ctx.fail(e);

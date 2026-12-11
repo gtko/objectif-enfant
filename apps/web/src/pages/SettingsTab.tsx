@@ -4,11 +4,13 @@ import { api } from "../data/api";
 import type { Family } from "../data/types";
 import { SectionHead } from "../ui/components";
 import { afford, DAYS, interestOn, interestWhen, money, pointsValue, rhythmWords, streakReady, waitText } from "../ui/format";
+import { methodWords } from "../ui/positive";
+import { MethodSection } from "./Method";
 import type { ParentCtx } from "./ParentApp";
 import { ParentsSection } from "./ParentsSection";
 import "./config.css";
 
-type Form = Pick<Family, "name" | "periodPoints" | "centsPerPoint" | "settleDays" | "settleHour" | "timezone" | "interestPercent" | "streakBonus">;
+type Form = Pick<Family, "name" | "periodPoints" | "centsPerPoint" | "settleDays" | "settleHour" | "timezone" | "interestPercent" | "streakBonus" | "positive" | "jokers" | "jokerPrivilege">;
 type SetForm = (patch: Partial<Form>) => void;
 
 /** Réglages proposés quand on change de rythme : 50 points le vendredi à 18 h, ou 10 points chaque soir à 20 h. */
@@ -25,7 +27,7 @@ const sameDays = (a: number[], b: number[]) => [...a].sort().join() === [...b].s
 
 export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: string | null; onLogout: () => void }) {
   const f = ctx.data.family;
-  const [form, setFormState] = useState<Form>({ name: f.name, periodPoints: f.periodPoints, centsPerPoint: f.centsPerPoint, settleDays: f.settleDays, settleHour: f.settleHour, timezone: f.timezone, interestPercent: f.interestPercent, streakBonus: f.streakBonus });
+  const [form, setFormState] = useState<Form>({ name: f.name, periodPoints: f.periodPoints, centsPerPoint: f.centsPerPoint, settleDays: f.settleDays, settleHour: f.settleHour, timezone: f.timezone, interestPercent: f.interestPercent, streakBonus: f.streakBonus, positive: f.positive, jokers: f.jokers, jokerPrivilege: f.jokerPrivilege });
   const setForm: SetForm = (patch) => setFormState((old) => ({ ...old, ...patch }));
   const save = async () => {
     const changesRhythm = !sameDays(form.settleDays, f.settleDays);
@@ -41,6 +43,7 @@ export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: str
   return (
     <div className="stack c-settings">
       <RhythmSection form={form} setForm={setForm} />
+      <MethodSection preview={{ ...f, ...form }} setForm={setForm} />
       <ValueSection preview={{ ...f, ...form }} setForm={setForm} />
       <SavingsSection preview={{ ...f, ...form }} setForm={setForm} />
       <StreakSection preview={{ ...f, ...form }} setForm={setForm} />
@@ -53,6 +56,7 @@ export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: str
 
 function RhythmSection({ form, setForm }: { form: Form; setForm: SetForm }) {
   const words = rhythmWords(form);
+  const said = methodWords(form);
   const hours = Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{h} h</option>);
   return (
     <section className="card stack c-section">
@@ -64,7 +68,7 @@ function RhythmSection({ form, setForm }: { form: Form; setForm: SetForm }) {
           <option value="day">Chaque jour</option>
         </select>
       </label>
-      <label className="field">Points donnés {words.each.toLowerCase()} <span className="hint">c'est aussi le maximum gagnable {words.per}</span>
+      <label className="field">{said.setting} <span className="hint">c'est aussi le maximum gagnable {words.per}</span>
         <input className="input" type="number" min={1} max={1000} value={form.periodPoints} onChange={(e) => setForm({ periodPoints: Number(e.target.value) })} />
       </label>
       {words.daily && <DayChips days={form.settleDays} onChange={(settleDays) => setForm({ settleDays })} />}
@@ -81,8 +85,8 @@ function RhythmSection({ form, setForm }: { form: Form; setForm: SetForm }) {
       <label className="field">Fuseau horaire<input className="input" value={form.timezone} onChange={(e) => setForm({ timezone: e.target.value })} /></label>
       <p className="muted small">
         {words.daily
-          ? `Chaque soir à ${form.settleHour} h, les points restants vont dans la cagnotte. Tu peux aussi valider la journée plus tôt depuis l'onglet Enfants.`
-          : "Le jour du bilan, les points restants de la semaine vont dans la cagnotte."}
+          ? `Chaque soir à ${form.settleHour} h, les ${said.atBilan} vont dans la cagnotte. Tu peux aussi valider la journée plus tôt depuis l'onglet Enfants.`
+          : `Le jour du bilan, les ${said.atBilan} de la semaine vont dans la cagnotte.`}
         {" "}Changer de rythme fait le bilan tout de suite ; les autres réglages s'appliquent à la {words.period} suivante.
       </p>
     </section>
@@ -168,11 +172,12 @@ function StreakSection({ preview, setForm }: { preview: Family; setForm: SetForm
 }
 
 /** Explication de la carte « Les séries », selon le rythme et le bonus choisis. */
-export function streakHelp(f: Pick<Family, "streakBonus" | "periodPoints" | "settleDays" | "settleHour">, ready: boolean): string {
+export function streakHelp(f: Pick<Family, "streakBonus" | "periodPoints" | "settleDays" | "settleHour"> & { positive?: boolean }, ready: boolean): string {
   if (!ready) return "Les séries demandent des points validés au moins 5 jours par semaine : choisis « Chaque jour » dans le rythme pour les activer.";
   const good = Math.ceil(f.periodPoints * 0.8);
-  if (f.streakBonus <= 0) return `Avec un bonus, 5 bonnes journées sur 7 (au moins ${good} points gardés sur ${f.periodPoints}) rapportent des points en plus : rater un jour ou deux ne remet pas tout à zéro.`;
-  return `Chaque ${interestWhen(f)}, l'enfant qui a réussi 5 journées sur 7 (au moins ${good} points gardés sur ${f.periodPoints}) reçoit ${f.streakBonus} points en plus dans sa cagnotte. Un enfant qui n'est pas là tous les jours a droit à moins d'écarts.`;
+  const kept = f.positive ? "points gagnés" : "points gardés";
+  if (f.streakBonus <= 0) return `Avec un bonus, 5 bonnes journées sur 7 (au moins ${good} ${kept} sur ${f.periodPoints}) rapportent des points en plus : rater un jour ou deux ne remet pas tout à zéro.`;
+  return `Chaque ${interestWhen(f)}, l'enfant qui a réussi 5 journées sur 7 (au moins ${good} ${kept} sur ${f.periodPoints}) reçoit ${f.streakBonus} points en plus dans sa cagnotte. Un enfant qui n'est pas là tous les jours a droit à moins d'écarts.`;
 }
 
 function ActionsSection({ ctx, onLogout }: { ctx: ParentCtx; onLogout: () => void }) {

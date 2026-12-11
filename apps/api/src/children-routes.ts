@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { applyDelta, xpGain } from "@objectif-enfant/core";
+import { applyDelta, isPositivePeriod, xpGain } from "@objectif-enfant/core";
 import type { AppEnv } from "./env";
 import { requireParent } from "./auth-middleware";
 import { all, first, newId, run, stmt } from "./platform/db";
@@ -105,8 +105,10 @@ export const childrenRoutes = new Hono<AppEnv>()
     const week = await ensureOpenWeek(db, await loadFamily(db, s.familyId), child.id, now);
     if (week.max_points === 0) throw new HTTPException(409, { message: `La période de ${child.name} est en pause : débloque-la d'abord` });
     const score = await currentScore(db, week);
-    const delta = applyDelta(score, kind === "penalty" ? -points : points, week.max_points);
-    if (delta === 0) {
+    // Période positive : une règle oubliée ne retire aucun point, elle est notée et coûte un joker de la période.
+    const joker = kind === "penalty" && isPositivePeriod(week.base_points, week.max_points);
+    const delta = joker ? 0 : applyDelta(score, kind === "penalty" ? -points : points, week.max_points);
+    if (delta === 0 && !joker) {
       const message = kind === "bonus" ? `Plafond de ${week.max_points} points déjà atteint` : "Plus aucun point à retirer";
       throw new HTTPException(409, { message });
     }

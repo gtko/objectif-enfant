@@ -5,9 +5,10 @@ import type { Child, PointEvent, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyState, Modal, Ring } from "../ui/components";
 import { countdown, plural, pointsValue, priceOf, rhythmWords } from "../ui/format";
+import { deltaLabel, deltaTone, methodWords, tapText } from "../ui/positive";
 import { claimsOf } from "./Claims";
 import type { ParentCtx } from "./ParentApp";
-import { KidPanel } from "./KidPanel";
+import { JokerPill, KidPanel } from "./KidPanel";
 import { isPaused, PresenceToggle } from "./Presence";
 
 interface KidsTabProps { ctx: ParentCtx; parentName?: string; onShop?: () => void }
@@ -25,7 +26,7 @@ export function KidsTab({ ctx, parentName = "", onShop }: KidsTabProps) {
     return (
       <div className="card">
         <EmptyState pose="wave" title="Ajoute ton premier enfant"
-          text={`${rhythmWords(family).each} il reçoit ${family.periodPoints} points. Chaque règle oubliée lui en retire.`}
+          text={methodWords(family).intro}
           action={{ label: "Ajouter un enfant", onClick: () => setAdding(true) }} />
         {modal}
       </div>
@@ -58,6 +59,7 @@ function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
   const wallets = ctx.data.children.reduce((s, c) => s + c.wallet, 0);
   const { family } = ctx.data;
   const words = rhythmWords(family);
+  const said = methodWords(family);
   // Rythme quotidien : une fois la journée validée avant l'heure, plus rien à valider avant le lendemain.
   const validated = words.daily && weeks.length > 0 && weeks.every((w) => validatedEarly(w.endAt, Date.now(), { timeZone: family.timezone, days: family.settleDays, hour: family.settleHour }));
   const title = validated ? "Journée validée, à demain !" : `Bilan de la ${words.period} dans ${countdown(endAt ?? 0)}`;
@@ -67,11 +69,11 @@ function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
       <div className="p-hero-text">
         <span className="p-eyebrow">Bonjour {parentName}</span>
         <h1>{endAt === null ? `Votre ${words.period} commence` : title}</h1>
-        <p>{validated ? "Les points sont dans les cagnottes, une nouvelle journée a commencé." : "Pépite versera les points restants dans les cagnottes."}</p>
+        <p>{validated ? "Les points sont dans les cagnottes, une nouvelle journée a commencé." : `Pépite versera les ${said.atBilan} dans les cagnottes.`}</p>
         {words.daily && weeks.length > 0 && !validated && <ValidateDay ctx={ctx} />}
       </div>
       <div className="p-stats">
-        {max > 0 && <div className="p-stat"><b>{kept} / {max}</b><span>points gardés</span></div>}
+        {max > 0 && <div className="p-stat"><b>{kept} / {max}</b><span>{said.kept}</span></div>}
         <div className="p-stat"><b className="gold">{wallets} pts</b><span>dans les cagnottes</span></div>
       </div>
     </section>
@@ -115,12 +117,13 @@ function useLastEvent(child: Child): PointEvent | null | undefined {
       .then((r) => { if (alive) setLast(r.events.find((e) => !e.undone) ?? null); })
       .catch(() => { if (alive) setLast(undefined); });
     return () => { alive = false; };
-  }, [child.id, child.wallet, child.week?.score]);
+  }, [child.id, child.wallet, child.week?.score, child.week?.jokers?.left]);
   return last;
 }
 
 const QUICK = {
   penalty: { kind: "penalty", points: 1, label: "Point retiré", emoji: "😬" },
+  joker: { kind: "penalty", points: 1, label: "Règle oubliée", emoji: "😬" },
   bonus: { kind: "bonus", points: 1, label: "Bravo", emoji: "🌟" },
 } as const;
 
@@ -144,7 +147,8 @@ function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen:
           </div>
         )}
       </div>
-      <LastAction event={last} />
+      <LastAction event={last} jokers={ctx.data.family.jokers} />
+      <JokerPill week={week} />
       <ClaimsPill count={claimsOf(ctx.data.claims, child.id).length} />
       {!isPaused(child) && <QuickActions ctx={ctx} child={child} />}
       <PresenceToggle ctx={ctx} child={child} />
@@ -158,15 +162,15 @@ function ClaimsPill({ count }: { count: number }) {
   return <span className="pill gold p-todo">{plural(count, "mission")} à valider</span>;
 }
 
-function LastAction({ event }: { event: PointEvent | null | undefined }) {
+function LastAction({ event, jokers }: { event: PointEvent | null | undefined; jokers: number }) {
   if (event === undefined) return null;
   if (!event) return <div className="p-last muted">Aucune action récente</div>;
-  const tone = event.delta < 0 ? "minus" : "plus";
+  const tone = deltaTone(event);
   return (
     <div className={`p-last ${tone}`}>
       <Art value={event.emoji} size={32} />
       <span className="t">{event.label}</span>
-      <b className={tone}>{event.delta > 0 ? "+" : ""}{event.delta}</b>
+      <b className={tone}>{deltaLabel(event, jokers)}</b>
     </div>
   );
 }
@@ -174,13 +178,15 @@ function LastAction({ event }: { event: PointEvent | null | undefined }) {
 function QuickActions({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   const [busy, setBusy] = useState(false);
   const week = child.week;
+  // méthode positive : le bouton rouge note une règle oubliée (un joker), il reste donc possible à zéro point
+  const jokers = week?.jokers;
   async function quick(kind: keyof typeof QUICK) {
     setBusy(true);
-    buzz(kind === "penalty" ? 60 : 25);
+    buzz(kind === "bonus" ? 25 : 60);
     try {
       const res = await api.tap(child.id, { ...QUICK[kind] });
       await ctx.reload();
-      ctx.toast(`${QUICK[kind].label} · ${res.event.delta > 0 ? "+" : ""}${res.event.delta} pour ${child.name}`, {
+      ctx.toast(tapText(QUICK[kind].label, res.event, { name: child.name, jokers }), {
         label: "Annuler",
         run: () => void api.undo(res.event.id).then(ctx.reload).catch(ctx.fail),
       });
@@ -192,7 +198,9 @@ function QuickActions({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   }
   return (
     <div className="p-quick" onClick={(e) => e.stopPropagation()}>
-      <button className="btn coral" disabled={busy || week?.score === 0} onClick={() => void quick("penalty")}>− 1 point</button>
+      {jokers
+        ? <button className="btn coral" disabled={busy} aria-label="Règle oubliée" onClick={() => void quick("joker")}>{jokers.total > 0 ? "− 1 joker" : "Règle oubliée"}</button>
+        : <button className="btn coral" disabled={busy || week?.score === 0} onClick={() => void quick("penalty")}>− 1 point</button>}
       <button className="btn mint" disabled={busy || (week ? week.score >= week.max : false)} onClick={() => void quick("bonus")}>+ Bravo</button>
     </div>
   );
