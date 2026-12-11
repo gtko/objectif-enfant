@@ -2,6 +2,34 @@
 
 Toutes les nouveautés d'Objectif Enfant, version par version.
 
+## [0.5.0] - 2026-12-11
+
+La méthode positive arrive : la journée part de zéro et ne fait que monter. On ne retire plus jamais de points.
+
+### La méthode positive
+- Nouvelle carte **« La méthode »** dans Réglages : choisissez **« Positive : on part de zéro et ça ne fait que monter »**.
+- Chaque journée (ou chaque semaine) commence à **0** : les **bonnes actions** et les **missions cochées** font monter l'anneau jusqu'au maximum. Ce qui est gagné reste gagné.
+- Le changement s'applique à la journée suivante. La méthode classique reste disponible, et rien ne change tant que vous ne choisissez pas.
+
+### Des jokers à la place des points perdus
+- Une règle oubliée ne retire plus de point : elle coûte un **joker**. Vous choisissez combien l'enfant en a par journée (3 proposés).
+- Les jokers protègent un **privilège** que vous nommez avec les mots de l'enfant : « l'histoire du soir », « 15 minutes d'écran ». Tant qu'il reste un joker, le privilège est gardé.
+- Chaque matin, l'enfant retrouve **tous ses jokers**. Une mauvaise journée ne pèse pas sur la suivante.
+- Vous préférez sans joker ? Réglez-les à zéro : la règle oubliée est seulement notée dans l'historique.
+
+### Sur la tablette de l'enfant
+- Carte **« Mes jokers »** : une étoile par joker restant, et le privilège à garder.
+- Pépite n'a plus que des **mots d'encouragement**, même quand la journée commence.
+- L'historique écrit « −1 joker » au lieu de points perdus.
+
+### Pour les parents
+- Les règles et le bouton rapide affichent **« − 1 joker »**, et une pastille **« Jokers : 2 / 3 »** apparaît sur la carte de l'enfant.
+- Dans l'onglet Règles, un conseil s'affiche quand les bonnes actions ne suffisent pas à remplir la journée : ajoutez des missions concrètes (« cartable prêt avant 20 h ») ou augmentez leurs points.
+
+### Installer ou mettre à jour l'app
+- **Android (téléphone et tablette)** : télécharger le fichier `.apk` joint à cette version et l'ouvrir sur l'appareil. Il remplace la version précédente sans perdre la connexion.
+- **Web** : https://objectif-enfant.gtux-prog.workers.dev (déjà à jour).
+
 ## [0.4.0] - 2026-12-10
 
 La boutique devient un vrai jeu : des objectifs à viser, des niveaux qui ne baissent jamais, des missions que l'enfant coche lui-même et un projet à réussir en famille.
