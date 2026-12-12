@@ -4,13 +4,14 @@ import { api } from "../data/api";
 import type { Family } from "../data/types";
 import { SectionHead } from "../ui/components";
 import { afford, DAYS, interestOn, interestWhen, money, pointsValue, rhythmWords, streakReady, waitText } from "../ui/format";
+import { dailyHelp } from "../ui/auto";
 import { methodWords } from "../ui/positive";
 import { MethodSection } from "./Method";
 import type { ParentCtx } from "./ParentApp";
 import { ParentsSection } from "./ParentsSection";
 import "./config.css";
 
-type Form = Pick<Family, "name" | "periodPoints" | "centsPerPoint" | "settleDays" | "settleHour" | "timezone" | "interestPercent" | "streakBonus" | "positive" | "jokers" | "jokerPrivilege">;
+type Form = Pick<Family, "name" | "periodPoints" | "centsPerPoint" | "settleDays" | "settleHour" | "timezone" | "interestPercent" | "streakBonus" | "positive" | "jokers" | "jokerPrivilege" | "autoClaims">;
 type SetForm = (patch: Partial<Form>) => void;
 
 /** Réglages proposés quand on change de rythme : 50 points le vendredi à 18 h, ou 10 points chaque soir à 20 h. */
@@ -27,7 +28,7 @@ const sameDays = (a: number[], b: number[]) => [...a].sort().join() === [...b].s
 
 export function SettingsTab({ ctx, meId, onLogout }: { ctx: ParentCtx; meId: string | null; onLogout: () => void }) {
   const f = ctx.data.family;
-  const [form, setFormState] = useState<Form>({ name: f.name, periodPoints: f.periodPoints, centsPerPoint: f.centsPerPoint, settleDays: f.settleDays, settleHour: f.settleHour, timezone: f.timezone, interestPercent: f.interestPercent, streakBonus: f.streakBonus, positive: f.positive, jokers: f.jokers, jokerPrivilege: f.jokerPrivilege });
+  const [form, setFormState] = useState<Form>({ name: f.name, periodPoints: f.periodPoints, centsPerPoint: f.centsPerPoint, settleDays: f.settleDays, settleHour: f.settleHour, timezone: f.timezone, interestPercent: f.interestPercent, streakBonus: f.streakBonus, positive: f.positive, jokers: f.jokers, jokerPrivilege: f.jokerPrivilege, autoClaims: f.autoClaims });
   const setForm: SetForm = (patch) => setFormState((old) => ({ ...old, ...patch }));
   const save = async () => {
     const changesRhythm = !sameDays(form.settleDays, f.settleDays);
@@ -78,16 +79,16 @@ function RhythmSection({ form, setForm }: { form: Form; setForm: SetForm }) {
             <select className="input" value={form.settleDays[0]} onChange={(e) => setForm({ settleDays: [Number(e.target.value)] })}>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>
           </label>
         )}
-        <label className="field" style={{ flex: 1 }}>{words.daily ? "Heure de la validation du soir" : "Heure"}
+        <label className="field" style={{ flex: 1 }}>{words.daily ? "Heure de la validation automatique" : "Heure"}
           <select className="input" value={form.settleHour} onChange={(e) => setForm({ settleHour: Number(e.target.value) })}>{hours}</select>
         </label>
       </div>
       <label className="field">Fuseau horaire<input className="input" value={form.timezone} onChange={(e) => setForm({ timezone: e.target.value })} /></label>
       <p className="muted small">
         {words.daily
-          ? `Chaque soir à ${form.settleHour} h, les ${said.atBilan} vont dans la cagnotte. Tu peux aussi valider la journée plus tôt depuis l'onglet Enfants.`
+          ? dailyHelp(form.settleHour, said.atBilan)
           : `Le jour du bilan, les ${said.atBilan} de la semaine vont dans la cagnotte.`}
-        {" "}Changer de rythme fait le bilan tout de suite ; les autres réglages s'appliquent à la {words.period} suivante.
+        {" "}Changer de rythme fait le bilan tout de suite, changer l'heure s'applique dès la {words.period} en cours ; les autres réglages s'appliquent à la {words.period} suivante.
       </p>
     </section>
   );

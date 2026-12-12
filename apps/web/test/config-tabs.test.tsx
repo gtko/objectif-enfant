@@ -254,7 +254,7 @@ describe("<SettingsTab> rythme des points", () => {
 
     fireEvent.change(screen.getByLabelText("Les points se gagnent"), { target: { value: "day" } });
     expect((screen.getByLabelText(/Points donnés chaque jour/) as HTMLInputElement).value).toBe("10");
-    expect((screen.getByLabelText("Heure de la validation du soir") as HTMLSelectElement).value).toBe("20");
+    expect((screen.getByLabelText("Heure de la validation automatique") as HTMLSelectElement).value).toBe("20");
     expect(screen.queryByLabelText("Jour du bilan")).toBeNull();
     expect(pressed()).toEqual(["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."]);
     expect(row(/Une journée parfaite/)).toBe("Une journée parfaite (10 pts)0,50 €");
@@ -575,5 +575,23 @@ describe("méthode positive dans les réglages et les règles", () => {
     expect(screen.queryByRole("note")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Modifier Comportement r1" }));
     expect(screen.queryByText(/cette règle coûte un joker/)).toBeNull();
+  });
+});
+
+describe("validation de nuit et missions comptées toutes seules dans les réglages", () => {
+  const daily: Family = { ...family, periodPoints: 10, settleDays: [0, 1, 2, 3, 4, 5, 6], settleHour: 21, positive: false, jokers: 3, jokerPrivilege: "", autoClaims: false };
+
+  it("passe la validation à 1 h du matin et compte les missions toutes seules", async () => {
+    const update = vi.spyOn(api, "updateFamily").mockResolvedValue({ family: daily, settled: 0 });
+    const ctx = makeCtx({ family: daily });
+    render(<SettingsTab ctx={ctx} meId="p1" onLogout={() => undefined} />);
+    expect(screen.getByText(/Chaque soir à 21 h, les points restants vont dans la cagnotte tout seuls, sans rien valider\./)).toBeTruthy();
+    expect(screen.getByText(/changer l'heure s'applique dès la journée en cours/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Heure de la validation automatique"), { target: { value: "1" } });
+    expect(screen.getByText(/Chaque nuit à 1 h, les points restants vont dans la cagnotte tout seuls.*toute la soirée compte/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Missions cochées par l'enfant/), { target: { value: "auto" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Réglages enregistrés"));
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ settleHour: 1, settleDays: [0, 1, 2, 3, 4, 5, 6], autoClaims: true }));
   });
 });

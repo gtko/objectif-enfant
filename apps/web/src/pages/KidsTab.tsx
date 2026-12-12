@@ -4,6 +4,7 @@ import { api, assetUrl, type SettledChild } from "../data/api";
 import type { Child, PointEvent, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyState, Modal, Ring } from "../ui/components";
+import { claimsPillText } from "../ui/auto";
 import { countdown, plural, pointsValue, priceOf, rhythmWords } from "../ui/format";
 import { deltaLabel, deltaTone, methodWords, tapText } from "../ui/positive";
 import { claimsOf } from "./Claims";
@@ -149,7 +150,7 @@ function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen:
       </div>
       <LastAction event={last} jokers={ctx.data.family.jokers} />
       <JokerPill week={week} />
-      <ClaimsPill count={claimsOf(ctx.data.claims, child.id).length} />
+      <ClaimsPill count={claimsOf(ctx.data.claims, child.id).length} auto={ctx.data.family.autoClaims} />
       {!isPaused(child) && <QuickActions ctx={ctx} child={child} />}
       <PresenceToggle ctx={ctx} child={child} />
     </article>
@@ -157,9 +158,9 @@ function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen:
 }
 
 /** « 2 missions à valider » : l'enfant a coché des missions sur sa tablette, la fiche permet de les valider avec lui. */
-function ClaimsPill({ count }: { count: number }) {
+function ClaimsPill({ count, auto }: { count: number; auto: boolean }) {
   if (count === 0) return null;
-  return <span className="pill gold p-todo">{plural(count, "mission")} à valider</span>;
+  return <span className="pill gold p-todo">{claimsPillText(count, auto)}</span>;
 }
 
 function LastAction({ event, jokers }: { event: PointEvent | null | undefined; jokers: number }) {

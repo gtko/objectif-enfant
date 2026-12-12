@@ -9,7 +9,7 @@ export interface Family {
   settleDays: number[];
   settleHour: number;
   interestPercent: number;
-  streakBonus: number; positive: boolean; jokers: number; jokerPrivilege: string;
+  streakBonus: number; positive: boolean; jokers: number; jokerPrivilege: string; autoClaims: boolean;
 }
 export interface Week {
   id: string;

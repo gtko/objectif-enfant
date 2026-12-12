@@ -8,7 +8,8 @@ import { daysToMask, isDaily, maskToDays, MAX_INTEREST, MAX_JOKERS, MAX_STREAK_B
 import { int, intList, notFound, readJson, reqStr, str, type Json } from "./platform/input";
 import { startInterest } from "./platform/interest";
 import { familyView } from "./platform/views";
-import { loadFamily, settleDue } from "./platform/weeks";
+import { runBilan } from "./platform/bilan";
+import { loadFamily, moveOpenPeriods } from "./platform/weeks";
 import type { FamilyRow } from "./platform/rows";
 
 function validTimezone(tz: string): boolean {
@@ -35,8 +36,10 @@ async function saveMethod(db: D1Database, familyId: string, body: Json): Promise
   const positive = typeof body.positive === "boolean" ? Number(body.positive) : null;
   const jokers = int(body, "jokers", { min: 0, max: MAX_JOKERS }, true);
   const privilege = typeof body.jokerPrivilege === "string" ? body.jokerPrivilege.trim().slice(0, 80) : null;
-  await run(db, "UPDATE families SET positive = COALESCE(?, positive), jokers = COALESCE(?, jokers), joker_privilege = COALESCE(?, joker_privilege) WHERE id = ?",
-    positive, jokers, privilege, familyId);
+  // missions cochées par l'enfant : comptées toutes seules au bilan (true) ou validées par un parent (false)
+  const autoClaims = typeof body.autoClaims === "boolean" ? Number(body.autoClaims) : null;
+  await run(db, `UPDATE families SET positive = COALESCE(?, positive), jokers = COALESCE(?, jokers), joker_privilege = COALESCE(?, joker_privilege),
+    auto_claims = COALESCE(?, auto_claims) WHERE id = ?`, positive, jokers, privilege, autoClaims, familyId);
 }
 
 export const familyRoutes = new Hono<AppEnv>()
@@ -50,7 +53,7 @@ export const familyRoutes = new Hono<AppEnv>()
   /**
    * Réglages. Changer les jours de validation (ex. passer d'un bilan par semaine à une validation chaque soir) solde
    * tout de suite la période en cours : ses points vont dans les cagnottes et la suivante suit le nouveau rythme.
-   * Les autres réglages s'appliquent à la période suivante. Activer les intérêts fait démarrer leur première semaine maintenant.
+   * Changer seulement l'heure déplace la fin de la période en cours, sans bilan. Les autres réglages s'appliquent à la période suivante. Activer les intérêts fait démarrer leur première semaine maintenant.
    */
   .patch("/", async (c) => {
     const s = c.get("session");
@@ -76,9 +79,12 @@ export const familyRoutes = new Hono<AppEnv>()
     await saveMethod(db, s.familyId, body);
     const family = await loadFamily(db, s.familyId);
     if (before.interest_percent === 0 && family.interest_percent > 0) await startInterest(db, s.familyId, c.get("now"));
-    const settled = family.settle_days === before.settle_days
+    const sameRhythm = family.settle_days === before.settle_days;
+    // même rythme mais autre heure (ou autre fuseau) : la période en cours se termine à la nouvelle heure, sans bilan
+    if (sameRhythm && (family.settle_hour !== before.settle_hour || family.timezone !== before.timezone)) await moveOpenPeriods(db, family);
+    const settled = sameRhythm
       ? []
-      : await settleDue(db, c.get("now"), { familyId: s.familyId, mode: "replan", daily: isDaily(maskToDays(before.settle_days)) });
+      : await runBilan(db, c.get("now"), { familyId: s.familyId, mode: "replan", daily: isDaily(maskToDays(before.settle_days)) });
     return c.json({ family: familyView(family), settled: settled.length });
   })
   /** Ajoute un second parent (même famille, ses propres identifiants). */
@@ -125,6 +131,6 @@ export const familyRoutes = new Hono<AppEnv>()
    */
   .post("/settle-now", async (c) => {
     const s = c.get("session");
-    const results = await settleDue(c.env.DB, c.get("now"), { familyId: s.familyId, mode: "manual" });
+    const results = await runBilan(c.env.DB, c.get("now"), { familyId: s.familyId, mode: "manual" });
     return c.json({ settled: results.length, results });
   });

@@ -1,5 +1,5 @@
 /** Périodes de points (une semaine ou une journée selon le rythme de la famille) : ouverture, score courant et validation. */
-import { isDaily, isPerfect, maskToDays, nextSettleAt, periodBase, settleWeek, validatedEarly, weekScore, xpGain } from "@objectif-enfant/core";
+import { isDaily, isPerfect, maskToDays, movedDeadline, nextSettleAt, periodBase, settleWeek, validatedEarly, weekScore, xpGain } from "@objectif-enfant/core";
 import { all, first, newId, run, stmt } from "./db";
 import type { ChildRow, FamilyRow, WeekRow } from "./rows";
 
@@ -41,6 +41,18 @@ export async function setPresence(db: D1Database, family: FamilyRow, opts: { chi
   await run(db, "UPDATE weeks SET base_points = ?, max_points = ? WHERE id = ? AND status = 'open'", opts.present ? startPoints(family) : 0, points, week.id);
 }
 
+/**
+ * L'heure (ou le fuseau) de validation vient de changer sans changer de rythme : chaque période ouverte garde sa journée
+ * et se termine à la nouvelle heure, tout de suite (pas seulement à partir de la période suivante).
+ */
+export async function moveOpenPeriods(db: D1Database, family: FamilyRow): Promise<void> {
+  const calendar = { timeZone: family.timezone, days: maskToDays(family.settle_days), hour: family.settle_hour };
+  const open = await all<WeekRow>(db, "SELECT * FROM weeks WHERE status = 'open' AND family_id = ?", family.id);
+  for (const week of open) {
+    await run(db, "UPDATE weeks SET end_at = ? WHERE id = ? AND status = 'open'", movedDeadline(week.end_at, calendar), week.id);
+  }
+}
+
 export async function weekDeltas(db: D1Database, weekId: string): Promise<number[]> {
   const rows = await all<{ delta: number }>(
     db,
@@ -60,6 +72,9 @@ export async function currentScore(db: D1Database, week: WeekRow): Promise<numbe
  */
 export type SettleMode = "due" | "manual" | "replan";
 
+/** Ce qui se fait juste avant le bilan d'une période (les missions cochées comptées toutes seules, voir platform/bilan.ts). */
+export type BeforeSettle = (week: WeekRow, family: FamilyRow) => Promise<void>;
+
 export interface Settled {
   childId: string;
   earned: number;
@@ -70,10 +85,11 @@ export interface Settled {
 export const settlementLabel = (daily: boolean, earned: number, max: number): string =>
   `Bilan de la ${daily ? "journée" : "semaine"} : ${earned}/${max}`;
 
-async function settleOne(db: D1Database, week: WeekRow, now: number, opts: { mode: SettleMode; daily?: boolean }): Promise<Settled | null> {
+async function settleOne(db: D1Database, week: WeekRow, now: number, opts: { mode: SettleMode; daily?: boolean; before?: BeforeSettle }): Promise<Settled | null> {
+  const family = await loadFamily(db, week.family_id);
+  if (opts.before) await opts.before(week, family);
   const child = await first<ChildRow>(db, "SELECT * FROM children WHERE id = ?", week.child_id);
   if (!child) return null;
-  const family = await loadFamily(db, week.family_id);
   const days = maskToDays(family.settle_days);
   const deltas = await weekDeltas(db, week.id);
   const result = settleWeek({ wallet: child.wallet, base: week.base_points, max: week.max_points }, deltas);
@@ -121,12 +137,13 @@ async function openToValidate(db: D1Database, familyId: string, now: number, mod
  * Valide les périodes : toutes celles arrivées à échéance (cron), ou celles d'une famille, tout de suite
  * (mode manual ou replan). `daily` force le libellé du bilan quand le rythme vient de changer.
  */
-export async function settleDue(db: D1Database, now: number, opts: { familyId?: string; mode?: SettleMode; daily?: boolean } = {}): Promise<Settled[]> {
+export async function settleDue(db: D1Database, now: number, opts: { familyId?: string; mode?: SettleMode; daily?: boolean; before?: BeforeSettle } = {}): Promise<Settled[]> {
   const mode = opts.mode ?? "due";
   const settled: Settled[] = [];
+  const how = { mode, ...(opts.daily === undefined ? {} : { daily: opts.daily }), ...(opts.before ? { before: opts.before } : {}) };
   const settleAll = async (weeks: WeekRow[]): Promise<void> => {
     for (const week of weeks) {
-      const done = await settleOne(db, week, now, opts.daily === undefined ? { mode } : { mode, daily: opts.daily });
+      const done = await settleOne(db, week, now, how);
       if (done) settled.push(done);
     }
   };

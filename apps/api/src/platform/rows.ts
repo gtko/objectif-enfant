@@ -12,7 +12,7 @@ export interface FamilyRow {
   settle_hour: number;
   /** Intérêts hebdomadaires sur la cagnotte, en pourcentage (0 = aucun). */
   interest_percent: number;
-  streak_bonus: number; positive: number; jokers: number; joker_privilege: string;
+  streak_bonus: number; positive: number; jokers: number; joker_privilege: string; auto_claims: number;
 }
 export interface ChildRow {
   id: string;
