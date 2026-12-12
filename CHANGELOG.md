@@ -2,6 +2,28 @@
 
 Toutes les nouveautés d'Objectif Enfant, version par version.
 
+## [0.6.0] - 2026-12-13
+
+Les pièces tombent toutes seules pendant la nuit : plus rien à valider à la main.
+
+### Le bilan de nuit
+- Dans Réglages, l'**heure de la validation automatique** peut se régler après minuit, par exemple **1 h du matin** : la journée de la veille se ferme pendant que tout le monde dort, et toute la soirée compte.
+- Changer l'heure s'applique **tout de suite**, dès la journée en cours. Plus besoin d'attendre le lendemain.
+- L'app parle de « chaque nuit à 1 h » quand le bilan tombe avant 6 h, et de « chaque soir » sinon.
+
+### Les missions comptées toutes seules
+- Nouveau réglage dans la carte **« La méthode »** : **« Missions cochées par l'enfant »**.
+- Avec **« Comptées toutes seules au bilan »**, ce que l'enfant coche sur sa tablette est compté au bilan sans que vous validiez mission par mission, sans dépasser le maximum de la journée.
+- Vous gardez la main : dans la fiche de l'enfant, **« Pas cette fois »** refuse une mission qui n'a pas été faite, avant le bilan.
+- Vous préférez valider ensemble ? Laissez **« Un parent les valide avec lui »**, rien ne change.
+
+### Sur la tablette de l'enfant
+- Une mission cochée affiche **« Coché ! Compté au bilan »** au lieu d'attendre papa ou maman.
+
+### Installer ou mettre à jour l'app
+- **Android (téléphone et tablette)** : télécharger le fichier `.apk` joint à cette version et l'ouvrir sur l'appareil. Il remplace la version précédente sans perdre la connexion.
+- **Web** : https://objectif-enfant.gtux-prog.workers.dev (déjà à jour).
+
 ## [0.5.0] - 2026-12-11
 
 La méthode positive arrive : la journée part de zéro et ne fait que monter. On ne retire plus jamais de points.
