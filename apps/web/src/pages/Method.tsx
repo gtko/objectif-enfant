@@ -1,9 +1,10 @@
 import type { Family } from "../data/types";
+import { autoClaimsHelp } from "../ui/auto";
 import { SectionHead } from "../ui/components";
 import { JOKER_CHOICES, methodHelp } from "../ui/positive";
 import { rhythmWords } from "../ui/format";
 
-type MethodForm = Pick<Family, "positive" | "jokers" | "jokerPrivilege">;
+type MethodForm = Pick<Family, "positive" | "jokers" | "jokerPrivilege" | "autoClaims">;
 
 /** Privilège proposé en exemple, selon le rythme. */
 const privilegeHint = (daily: boolean): string => (daily ? "Ex. l'histoire du soir, 15 minutes d'écran" : "Ex. le film du samedi");
@@ -39,6 +40,13 @@ export function MethodSection({ preview, setForm }: { preview: Family; setForm: 
         </>
       )}
       <p className="muted small">{methodHelp(preview)}</p>
+      <label className="field">Missions cochées par l'enfant <span className="hint">ce qu'il déclare avoir fait sur sa tablette</span>
+        <select className="input" value={preview.autoClaims ? "auto" : "parent"} onChange={(e) => setForm({ autoClaims: e.target.value === "auto" })}>
+          <option value="parent">Un parent les valide avec lui</option>
+          <option value="auto">Comptées toutes seules au bilan</option>
+        </select>
+      </label>
+      <p className="muted small">{autoClaimsHelp(preview.autoClaims)}</p>
     </section>
   );
 }

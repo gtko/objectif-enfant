@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../data/api";
 import type { Child, Claim } from "../data/types";
 import { artValue } from "../ui/art";
+import { claimsWords } from "../ui/auto";
 import { Art, celebrate, chime } from "../ui/components";
 import type { ParentCtx } from "./ParentApp";
 
@@ -14,11 +15,15 @@ export function approvedText(titles: readonly string[], delta: number, name: str
   return delta > 0 ? `${what} · +${delta} pour ${name}` : `${what} · ${name} a déjà tous ses points, bravo !`;
 }
 
-/** Le rituel du soir : ce que l'enfant a coché sur sa tablette, à valider avec lui (ou à refuser). */
+/**
+ * Le rituel du soir : ce que l'enfant a coché sur sa tablette, à valider avec lui (ou à refuser).
+ * Quand la famille compte les missions toutes seules au bilan, la carte sert surtout à refuser ce qui n'a pas été fait.
+ */
 export function ClaimsCard({ ctx, child, onDone }: { ctx: ParentCtx; child: Child; onDone?: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const mine = claimsOf(ctx.data.claims, child.id);
   if (mine.length === 0) return null;
+  const words = claimsWords(child.name, ctx.data.family.autoClaims);
   const refresh = () => Promise.all([ctx.reload(), onDone?.()]);
   const run = async (work: () => Promise<string>, party: boolean) => {
     setBusy(true);
@@ -47,9 +52,9 @@ export function ClaimsCard({ ctx, child, onDone }: { ctx: ParentCtx; child: Chil
     return `Pas cette fois : ${claim.title}`;
   }, false);
   return (
-    <section className="card stack p-claims" aria-label="À valider ensemble">
-      <h2 className="p-section-title"><Art value={artValue("mascot-wave")} size={36} />À valider ensemble</h2>
-      <p className="muted small" style={{ margin: 0 }}>{child.name} a coché ces missions sur sa tablette. Validez-les ensemble : c'est le moment des bravos !</p>
+    <section className="card stack p-claims" aria-label={words.title}>
+      <h2 className="p-section-title"><Art value={artValue("mascot-wave")} size={36} />{words.title}</h2>
+      <p className="muted small" style={{ margin: 0 }}>{words.intro}</p>
       {mine.some((c) => c.late) && <p className="pill gold p-late" role="note">Le bilan est déjà passé : les points validés maintenant vont droit dans la cagnotte.</p>}
       <ul className="p-claim-list">
         {mine.map((c) => (

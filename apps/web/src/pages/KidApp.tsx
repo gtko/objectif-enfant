@@ -5,6 +5,7 @@ import type { Child, Family, KidHome, Mission, PointEvent, Pot, Redemption, Rewa
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, chime, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
 import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, streakText, TIER_WORDS, waitCount } from "../ui/format";
+import { tickedText } from "../ui/auto";
 import { deltaLabel, deltaTone, methodWords, positiveMood } from "../ui/positive";
 import { kidNews, seenNow, type Seen } from "../ui/progress";
 import { JokerCard } from "./KidJokers";
@@ -118,7 +119,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
     try {
       if (m.status === null) await api.claimMission(m.id);
       else await api.cancelClaim(m.claimId ?? "");
-      toast.show(m.status === null ? "C'est noté ! Papa ou maman valide avec toi ce soir." : `Mission décochée : ${m.title}`);
+      toast.show(m.status === null ? tickedText(family.autoClaims) : `Mission décochée : ${m.title}`);
       await load();
     } catch (e) {
       toast.show(e instanceof ApiError ? e.message : "Oups");
@@ -191,7 +192,7 @@ function HomeTab({ home, onPick, onShop, onTick, onGive }: HomeTabProps) {
       <WeekCard child={child} family={family} tip={savingsTip(home)} />
       <JokerCard jokers={week?.jokers} privilege={family.jokerPrivilege} daily={words.daily} />
       {home.streak && <StreakCard streak={home.streak} when={interestWhen(family)} />}
-      <Missions missions={home.missions} paused={!week || week.paused} onClaim={onTick} onCancel={onTick} />
+      <Missions missions={home.missions} paused={!week || week.paused} auto={family.autoClaims} onClaim={onTick} onCancel={onTick} />
       <KidPot pot={home.pot} child={child} period={words.period} onGive={onGive} />
       <div className="k-col">
         <Wishes title="Mes envies" rewards={wishes.slice(0, HOME_WISHES)} child={child} redemptions={home.redemptions} onPick={onPick} />

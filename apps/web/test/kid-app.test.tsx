@@ -392,3 +392,22 @@ describe("<KidApp> en méthode positive", () => {
     expect(screen.getByText("-1").className).toBe("minus");
   });
 });
+
+describe("<KidApp> : missions comptées toutes seules au bilan", () => {
+  const mission = { id: "m1", title: "Mettre la table", emoji: "i:bh-hands", points: 1, claimId: null, status: null };
+  it("cocher une mission annonce le bilan, pas la validation d'un parent", async () => {
+    const auto: Family = { ...dailyFamily, autoClaims: true };
+    await mount(home({ family: auto, missions: [mission] }));
+    const claimMission = vi.spyOn(api, "claimMission").mockResolvedValue({ claim: { id: "k1" } });
+    expect(screen.getByText("Coche ce que tu as fait : tes points seront comptés au bilan.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Mettre la table/ }));
+    expect(await screen.findByText("C'est noté ! Tes points seront comptés au bilan.")).toBeTruthy();
+    expect(claimMission).toHaveBeenCalledWith("m1");
+  });
+  it("sans le réglage, la tablette parle toujours de papa ou maman", async () => {
+    await mount(home({ family: { ...dailyFamily, autoClaims: false }, missions: [mission] }));
+    vi.spyOn(api, "claimMission").mockResolvedValue({ claim: { id: "k1" } });
+    fireEvent.click(screen.getByRole("button", { name: /Mettre la table/ }));
+    expect(await screen.findByText("C'est noté ! Papa ou maman valide avec toi ce soir.")).toBeTruthy();
+  });
+});

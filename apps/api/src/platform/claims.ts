@@ -1,7 +1,7 @@
 /** Missions cochées par l'enfant : lecture pour la tablette et pour la validation du soir par un parent. */
 import { applyDelta, isPerfect, xpGain } from "@objectif-enfant/core";
 import { all, first, newId, stmt } from "./db";
-import type { BehaviorRow, WeekRow } from "./rows";
+import type { BehaviorRow, FamilyRow, WeekRow } from "./rows";
 import { currentScore } from "./weeks";
 
 /** Après le bilan, un parent a encore une journée pour valider ce que l'enfant avait coché : le rituel du soir peut passer après l'heure. */
@@ -96,4 +96,19 @@ async function approveLate(db: D1Database, a: Approval): Promise<number | null> 
 /** Valide une mission en attente. Rend les points gagnés, ou null si elle vient d'être traitée par ailleurs. */
 export function approveClaim(db: D1Database, a: Approval): Promise<number | null> {
   return a.week.status === "open" ? approveOpen(db, a) : approveLate(db, a);
+}
+
+/**
+ * Famille qui ne valide plus les missions à la main (families.auto_claims = 1) : juste avant le bilan, ce que l'enfant a coché
+ * et qu'aucun parent n'a refusé est compté, dans l'ordre où il l'a coché et sans dépasser le plafond. Rend le nombre de missions comptées.
+ */
+export async function approveTicked(db: D1Database, a: { week: WeekRow; family: Pick<FamilyRow, "auto_claims">; now: number }): Promise<number> {
+  if (a.family.auto_claims !== 1) return 0;
+  const pending = await all<ClaimRow>(db, "SELECT * FROM claims WHERE week_id = ? AND status = 'pending' ORDER BY created_at", a.week.id);
+  let counted = 0;
+  for (const claim of pending) {
+    const delta = await approveClaim(db, { claim, week: { ...a.week, settled_at: null }, parentId: null, now: a.now });
+    if (delta !== null) counted++;
+  }
+  return counted;
 }

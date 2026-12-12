@@ -3,7 +3,7 @@ import { app } from "./app";
 import { payInterest } from "./platform/interest";
 import { payTeamBonus } from "./platform/pot";
 import { payStreaks } from "./platform/streaks";
-import { settleDue } from "./platform/weeks";
+import { runBilan } from "./platform/bilan";
 
 export default {
   fetch: app.fetch,
@@ -13,6 +13,6 @@ export default {
    */
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const now = Date.now();
-    ctx.waitUntil(settleDue(env.DB, now).then(() => payInterest(env.DB, now)).then(() => payStreaks(env.DB, now)).then(() => payTeamBonus(env.DB, now)).then(() => undefined));
+    ctx.waitUntil(runBilan(env.DB, now).then(() => payInterest(env.DB, now)).then(() => payStreaks(env.DB, now)).then(() => payTeamBonus(env.DB, now)).then(() => undefined));
   },
 } satisfies ExportedHandler<Env>;

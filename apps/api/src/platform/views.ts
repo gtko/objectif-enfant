@@ -18,7 +18,7 @@ export function familyView(f: FamilyRow) {
     settleHour: f.settle_hour,
     interestPercent: f.interest_percent,
     streakBonus: f.streak_bonus,
-    positive: f.positive === 1, jokers: f.jokers, jokerPrivilege: f.joker_privilege,
+    positive: f.positive === 1, jokers: f.jokers, jokerPrivilege: f.joker_privilege, autoClaims: f.auto_claims === 1,
     // Anciens noms, lus par l'app Android 0.1.0 (une seule validation par semaine).
     weeklyPoints: f.weekly_points,
     settleDow: settleDays[0] ?? 5,

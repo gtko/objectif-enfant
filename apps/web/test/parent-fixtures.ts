@@ -4,7 +4,7 @@ import type { Behavior, Child, Family, PointEvent, Reward } from "../src/data/ty
 import type { ParentCtx, ParentData } from "../src/pages/ParentApp";
 
 export const family: Family = {
-  id: "f1", name: "Famille Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0, streakBonus: 0, positive: false, jokers: 3, jokerPrivilege: "",
+  id: "f1", name: "Famille Martin", timezone: "Europe/Paris", periodPoints: 50, centsPerPoint: 5, currency: "EUR", settleDays: [5], settleHour: 18, interestPercent: 0, streakBonus: 0, positive: false, jokers: 3, jokerPrivilege: "", autoClaims: false,
 };
 
 /** La même famille passée à 10 points par jour, validés chaque soir à 20 h. */
