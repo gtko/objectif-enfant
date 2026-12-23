@@ -15,7 +15,7 @@ const read = vi.hoisted(() => vi.fn());
 const store = vi.hoisted(() => ({ fail: false }));
 const asked: string[] = [], PIECES = ["tent", "campfire", "ble", "canne", "flotteur", "gardon", "perche", "slime", "slime-face", "hat-crown", "sword", "champignon"];
 const noise = vi.hoisted(() => vi.fn());
-vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), music: vi.fn(), sfx: noise }));
+vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), speaking: () => false, sfx: noise }));
 vi.mock("../src/ui/street/reading/aloud", () => ({ readAloud: read }));
 const piece = (name: string, kind: string): Mesh => { const made = new Mesh(new BoxGeometry(), new MeshBasicMaterial({ name: kind })); made.name = name; return made; };
 const body = (): Group => {

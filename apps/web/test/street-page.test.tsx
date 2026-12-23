@@ -11,13 +11,15 @@ import { FRESH, type Save } from "../src/ui/street/quest";
 import { keepSave } from "../src/ui/street/save";
 
 const stage = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
-const voice = vi.hoisted(() => ({ say: vi.fn(), hush: vi.fn(), sfx: vi.fn(), music: vi.fn(), lipsOf: () => null, lengthOf: () => 1 }));
+const scape = vi.hoisted(() => ({ quiet: vi.fn() }));
+vi.mock("../src/ui/street/sound/scape", () => scape);
+const voice = vi.hoisted(() => ({ say: vi.fn(), hush: vi.fn(), sfx: vi.fn(), speaking: () => false, lipsOf: () => null, lengthOf: () => 1 }));
 vi.mock("../src/ui/street/voice", () => voice);
 vi.mock("../src/ui/street/stage", () => ({ startStreet: stage.start }));
 
 const errand: Save = { ...FRESH, look: FIRST_LOOK, tale: 99, track: "mission" };
 describe("<Street>", () => {
-  beforeEach(() => { localStorage.clear(); stage.stop.mockClear(); stage.start.mockReset().mockResolvedValue({ stop: stage.stop }); resetStreet(); });
+  beforeEach(() => { scape.quiet.mockClear(); localStorage.clear(); stage.stop.mockClear(); stage.start.mockReset().mockResolvedValue({ stop: stage.stop }); resetStreet(); });
   afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
   it("montre le chargement, puis la mission jusqu'au bout", async () => {
     window.history.replaceState(null, "", "/rue?qualite=low&webgpu");
@@ -110,16 +112,15 @@ describe("<Street>", () => {
     render(<Street />);
     act(() => tell({ status: "ready", playing: true }));
     fireEvent.click(screen.getByRole("button", { name: "Son" }));
-    expect(voice.music).toHaveBeenLastCalledWith(null);
-    act(() => tell({ place: "wild" }));
+    expect(scape.quiet).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Son coupé" }));
-    expect(voice.music).toHaveBeenLastCalledWith("chasse");
+    expect(scape.quiet).toHaveBeenCalledTimes(1);
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     fireEvent(document, new Event("visibilitychange"));
-    expect(voice.music).toHaveBeenLastCalledWith(null);
+    expect(scape.quiet).toHaveBeenCalledTimes(2);
     hidden.mockReturnValue(false);
     fireEvent(document, new Event("visibilitychange"));
-    expect(voice.music).toHaveBeenLastCalledWith("chasse");
+    expect(scape.quiet).toHaveBeenCalledTimes(2);
     hidden.mockRestore();
   });
   it("explique quand la 3D ne démarre pas", async () => {

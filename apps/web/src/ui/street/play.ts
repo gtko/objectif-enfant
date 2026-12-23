@@ -17,7 +17,8 @@ import type { Daylight } from "./sky";
 import { awayFrom as away, PLACES, reached } from "./tale/places";
 import type { SceneId } from "./tale/scenes";
 import { advance, bridgeStands, cityStands, frescoShines, isGloomy, isNight, litFlames, lostChild, sailsTurn, sceneNow, stepNow } from "./tale/story";
-import { music, sfx } from "./voice";
+import { type Ears, openEars } from "./sound/ears";
+import { sfx } from "./voice";
 import { missingFor, toolFor } from "./tools/tools";
 import { rides } from "./wild/mount";
 
@@ -37,13 +38,10 @@ function mood({ ambient, sun }: Daylight, { inside, talking, wild }: { inside: b
   sun.updateMatrixWorld();
 }
 
-/** Ville ou campagne : la musique change ; arriver dans une ville rend les cœurs et la note sur la carte. */
+/** Ville ou campagne ; arriver dans une ville rend les cœurs et la note sur la carte. */
 function borders(cast: Cast, state: State): void {
   const { place, save } = streetNow(), next: Place = cast.town.wide?.inside(state.runner.at) ?? true ? "town" : "wild", town = TOWNS[townAt(state.runner.at)];
-  if (next !== place) {
-    tell({ place: next, ...(next === "town" ? { hearts: courage(state, save), foe: null } : {}) });
-    music(next === "wild" ? "chasse" : "village");
-  }
+  if (next !== place) tell({ place: next, ...(next === "town" ? { hearts: courage(state, save), foe: null } : {}) });
   if (!town || town.id === state.town) return;
   state.town = town.id;
   const known = save.seen.includes(town.id);
@@ -111,12 +109,12 @@ function guide(cast: Cast, state: State, dt: number): void {
 /** Le héros est-il sur sa monture ? */
 const mounted = (state: State): boolean => { const hud = streetNow(); return rides(hud.save, { wild: hud.place === "wild", fighting: state.swing > 0 || hud.foe !== null, busy: Boolean(hud.fishing) || hud.line !== null }); };
 /** Déplacement du héros et de la caméra d'après les commandes. */
-function walk(cast: Cast, state: State, dt: number): void {
+function walk(cast: Cast, state: State, ears: Ears, dt: number): void {
   const { town } = cast, busy = isBusy(streetNow());
   state.runner = stepRunner(town, state.runner, { x: busy ? 0 : pad.x, y: busy ? 0 : pad.y, jump: pad.jump && !busy, yaw: state.eye.yaw, ride: mounted(state) }, dt);
   state.eye = stepEye(town, state.eye, state.runner, { turn: pad.turn, tilt: pad.tilt, dt });
   state.stride += state.runner.grounded ? state.runner.speed * dt : 0;
-  if (state.stride > 1.35) { state.stride = 0; sfx("pas", 0.16); }
+  if (state.stride > 1.35) { state.stride = 0; ears.step(state.runner.at); }
 }
 /** L'annonce du milieu de l'écran s'efface d'elle-même. */
 function fade(state: State, dt: number): void {
@@ -210,13 +208,15 @@ function outdoors(cast: Cast, state: State, dt: number): void {
 }
 
 export function createPlay(cast: Cast): Play {
-  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, breath: 0, back: null, wait: 0, guard: 0, dash: 0, falls: 0, look: 0, cast: 0, town: "valdore" };
+  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, breath: 0, back: null, wait: 0, guard: 0, dash: 0, falls: 0, look: 0, cast: 0, town: "valdore" }, ears = openEars(cast);
   const rest = (): void => { Object.assign(pad, { turn: 0, tilt: 0, jump: false, hit: false }); };
   const step = (dt: number): void => {
     fade(state, dt);
-    if (cinema(cast, state, dt)) { rest(); return; }
+    const filmed = cinema(cast, state, dt);
+    ears.listen(state.runner.at, dt);
+    if (filmed) { rest(); return; }
     travel(cast, state);
-    walk(cast, state, dt);
+    walk(cast, state, ears, dt);
     borders(cast, state);
     if (cast.whole) outdoors(cast, state, dt);
     liven(cast.town, cast.folks, state.runner.at, { who: streetNow().line?.who ?? null, dt, lost: lostChild(streetNow().save) });

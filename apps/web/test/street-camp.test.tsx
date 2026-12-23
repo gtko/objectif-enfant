@@ -10,7 +10,7 @@ import { resourceOf } from "../src/ui/street/recolte/catalogue";
 import { campIn, CHEST, FIND_MS, findsAt, help, JOBS, leaveCamp, NEW_CAMP, openChest, PEP, PEP_MS, pepAt, TAPS } from "../src/ui/street/tale/camp";
 import { Welcome } from "../src/ui/street/Welcome";
 
-vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), music: vi.fn(), sfx: vi.fn() }));
+vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), speaking: () => false, sfx: vi.fn() }));
 const T = 1_800_000_000_000, HOUR = 3_600_000, away = (more: Partial<Save> = {}): Save => leaveCamp({ ...FRESH, tale: 9, ...more }, T);
 
 describe("règles du camp", () => {

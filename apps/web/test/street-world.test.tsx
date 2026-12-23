@@ -38,7 +38,7 @@ import { openFox, skirt, trot, wishOf } from "../src/ui/street/wild/fox";
 import { openHarvest } from "../src/ui/street/wild/harvest";
 import { openPack } from "../src/ui/street/wild/pack";
 
-vi.mock("../src/ui/street/voice", () => ({ lengthOf: () => 1, say: vi.fn(), hush: vi.fn(), music: vi.fn(), sfx: vi.fn(), lipsOf: (who: string) => (who === "baker" ? { open: 1, shape: 2 } : null) }));
+vi.mock("../src/ui/street/voice", () => ({ lengthOf: () => 1, say: vi.fn(), hush: vi.fn(), speaking: () => false, sfx: vi.fn(), lipsOf: (who: string) => (who === "baker" ? { open: 1, shape: 2 } : null) }));
 
 const box = (name: string, kind = "MI_Wood"): Mesh => { const made = new Mesh(new BoxGeometry(), new MeshBasicMaterial({ name: kind })); made.name = name; return made; };
 const named = (...names: string[]): Group => new Group().add(...names.map((n) => box(n))) as Group;

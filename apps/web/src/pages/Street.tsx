@@ -26,7 +26,8 @@ import { levelOf } from "../ui/street/tale/ranks";
 import { nextTrack } from "../ui/street/tale/story";
 import { ToolHint } from "../ui/street/tools/ToolHint";
 import { missingFor } from "../ui/street/tools/tools";
-import { hush, music } from "../ui/street/voice";
+import { quiet } from "../ui/street/sound/scape";
+import { hush } from "../ui/street/voice";
 import { Welcome } from "../ui/street/Welcome";
 import "./world.css";
 import "./street.css";
@@ -41,14 +42,14 @@ function wishes(): { tier?: Tier | undefined; webgl: boolean } {
 }
 const Hearts = ({ now, full }: { now: number; full: number }) => <span className="st-hearts" role="img" aria-label={`${now} cœurs sur ${full}`}>{Array.from({ length: Math.max(now, full) }, (_, i) => <i key={i} className={i < now ? "on" : ""} />)}</span>;
 
-function Sound({ place }: Pick<StreetHud, "place">) {
+function Sound() {
   const [off, setOff] = useState(muted);
   const flip = (): void => {
     setMuted(!off);
     setOff(!off);
-    if (off) { music(place === "wild" ? "chasse" : "village"); return; }
+    if (off) return;
     hush();
-    music(null);
+    quiet();
   };
   return <button type="button" aria-pressed={!off} onClick={flip}>{off ? "Son coupé" : "Son"}</button>;
 }
@@ -61,7 +62,7 @@ function Purse({ hud: { save, place, hearts } }: { hud: StreetHud }) {
       <button type="button" onClick={() => tell({ panel: "bag" })}>Sac</button>
       <button type="button" onClick={() => tell({ panel: "map" })}>Carte</button>
       <button type="button" onClick={() => tell({ panel: "book" })}>Livre</button>
-      <Sound place={place} />
+      <Sound />
     </div>
   );
 }
@@ -127,14 +128,14 @@ export function Street() {
   useEffect(() => {
     let stop: (() => void) | null = null, gone = false;
     tell({ save: readSave() });
-    const hide = (): void => { if (document.hidden) { hush(); music(null); } else if (streetNow().playing) music(streetNow().place === "wild" ? "chasse" : "village"); };
+    const hide = (): void => { if (document.hidden) { hush(); quiet(); } };
     document.addEventListener("visibilitychange", hide);
     import("../ui/street/stage").then(async ({ startStreet }) => {
       if (gone || !canvas.current) return;
       const stage = await startStreet(canvas.current, wishes());
       if (gone) stage.stop(); else stop = stage.stop;
     }).catch(() => tell({ status: "failed" }));
-    return () => { gone = true; document.removeEventListener("visibilitychange", hide); hush(); music(null); stop?.(); resetStreet(); };
+    return () => { gone = true; document.removeEventListener("visibilitychange", hide); hush(); quiet(); stop?.(); resetStreet(); };
   }, []);
   useEffect(() => {
     if (!hud.playing) return;

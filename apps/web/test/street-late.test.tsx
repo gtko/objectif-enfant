@@ -34,7 +34,7 @@ import { chapterName, isLearnt, learnt, SKILL_IDS, SKILLS, skillIn, skillOf } fr
 import { SkillList } from "../src/ui/street/skills/SkillList";
 import { STEPS } from "../src/ui/street/tale/ranks";
 
-vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), music: vi.fn(), sfx: vi.fn() }));
+vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), speaking: () => false, sfx: vi.fn() }));
 const LAST = STEPS.at(-1) ?? 0, DONE: Save = { ...FRESH, tale: QUESTS.length, xp: LAST };
 const den = { x: 0, z: 0, r: 16, boxes: [], floor: () => 0 };
 beforeEach(() => { localStorage.clear(); resetStreet(); });
