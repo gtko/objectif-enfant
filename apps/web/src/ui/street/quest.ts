@@ -4,6 +4,7 @@ import type { Beaten } from "./late/book";
 import { NO_PICKS, type Picks } from "./late/stars";
 import { CHATTER, HUNTS, type Level, type Mission, MISSIONS, type Npc, PROPS, type Riddle } from "./missions";
 import type { Album, Bag } from "./recolte/bag";
+import type { SkillId } from "./skills/skills";
 import type { Slot } from "./shop";
 import type { Camp } from "./tale/camp";
 import { type Chore, ERRANDS, NEW_HUNT } from "./tale/chapters";
@@ -29,12 +30,14 @@ export interface Save {
   tower: number; picks: Picks; dust: number; dry: number;
   /** Bêtes battues, espèce par espèce. */
   beaten: Beaten;
+  /** Technique choisie pour le bouton. */
+  skill: SkillId | null;
   /** Villes découvertes. */
   seen: readonly string[];
 }
 export const FRESH: Save = {
   level: "cp", coins: 0, owned: [], worn: {}, potions: 0, mission: 0, step: "ask", missed: false, chore: 0, hunt: 0, prey: "ask", kills: 0, track: "tale",
-  tale: 0, stage: 0, tally: 0, slip: false, xp: 0, bag: {}, album: {}, loots: {}, camp: { job: "recolte", since: 0, taps: 0, pep: 60, at: 0 }, seen: ["valdore"], tower: 0, picks: NO_PICKS, dust: 0, dry: 0, beaten: {},
+  tale: 0, stage: 0, tally: 0, slip: false, xp: 0, bag: {}, album: {}, loots: {}, camp: { job: "recolte", since: 0, taps: 0, pep: 60, at: 0 }, seen: ["valdore"], tower: 0, picks: NO_PICKS, dust: 0, dry: 0, beaten: {}, skill: null,
 };
 /** Écus d'une livraison : énigme trouvée du premier coup, ou après un essai. */
 export const PAY = { first: 10, later: 6 } as const;

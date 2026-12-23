@@ -4,9 +4,10 @@ import { type SpeciesId, speciesOf } from "../bestiaire/species";
 import { replay, tell } from "../link";
 import type { Save } from "../quest";
 import { BIOME_NAMES } from "../recolte/catalogue";
+import { SkillList } from "../skills/SkillList";
 import { beastsOf, storyOf } from "./book";
 
-const TABS = ["Histoire", "Monstres", "Animaux"] as const;
+const TABS = ["Histoire", "Monstres", "Animaux", "Techniques"] as const;
 function Story({ save }: { save: Save }) {
   const chapters = storyOf(save);
   if (!chapters.length) return <p>Ton histoire va bientôt commencer.</p>;
@@ -38,10 +39,10 @@ function Beasts({ save: { beaten }, animals }: { save: Save; animals: boolean })
 export function BookPanel({ save }: { save: Save }) {
   const [tab, setTab] = useState(0);
   return (
-    <div className={`st-shop st-book${tab ? " rf-bag" : ""}`} role="dialog" aria-label="Le livre du héros">
+    <div className={`st-shop st-book${tab === 1 || tab === 2 ? " rf-bag" : ""}`} role="dialog" aria-label="Le livre du héros">
       <header><h2>Le livre du héros</h2><button type="button" className="btn" onClick={() => tell({ panel: null })}>Fermer</button></header>
       <div className="rf-tabs" role="tablist">{TABS.map((name, i) => <button key={name} type="button" role="tab" aria-selected={i === tab} onClick={() => setTab(i)}>{name}</button>)}</div>
-      {tab === 0 ? <Story save={save} /> : <Beasts key={tab} save={save} animals={tab === 2} />}
+      {tab === 0 ? <Story save={save} /> : tab === 3 ? <SkillList save={save} /> : <Beasts key={tab} save={save} animals={tab === 2} />}
     </div>
   );
 }

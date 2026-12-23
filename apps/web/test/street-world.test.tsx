@@ -9,6 +9,10 @@ import { castGear, wearHat } from "../src/ui/street/gear";
 import { boxOf, type Town } from "../src/ui/street/ground";
 import { ARCH } from "../src/ui/street/guide";
 import { orders, endFishing, pick, radar, replay, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
+import { powerOf } from "../src/ui/street/shop";
+import { castBurst } from "../src/ui/street/skills/burst";
+import { type SkillId, SKILLS } from "../src/ui/street/skills/skills";
+import { DASH } from "../src/ui/street/skills/technique";
 import { castClouds } from "../src/ui/street/late/clouds";
 import { BREATH } from "../src/ui/street/late/summit";
 import { castMouth } from "../src/ui/street/mouth";
@@ -116,7 +120,7 @@ describe("partie complète", () => {
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
       town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
-      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
+      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), burst: castBurst(), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
       director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails, bridge, city, fresco }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
     };
@@ -373,6 +377,37 @@ describe("partie complète", () => {
     rescue(cast, state);
     expect(streetNow().hearts).toBe(courage({ falls: 0 }, errand) + HELP.hearts);
     expect(streetNow().shout).toContain("Mélusine");
+  });
+  it("une technique frappe, protège, soigne ou fait bondir, puis se repose", () => {
+    play.put({ at: { x: -34, z: 110 }, heading: 0 });
+    tell({ save: { ...errand, skill: "tourbillon" }, hearts: 2 });
+    run(4);
+    const blow = vi.spyOn(cast.pack, "hit"), cast_ = (skill: SkillId): void => { tell({ save: { ...streetNow().save, skill } }); orders.skill = true; run(1); };
+    cast_("tourbillon");
+    expect(blow).toHaveBeenCalledWith(expect.anything(), powerOf(errand) * 2, SKILLS.tourbillon.blow?.reach);
+    expect(streetNow().wait).toBe(8);
+    run(1);
+    expect(cast.burst.root.visible).toBe(true);
+    cast_("tourbillon");
+    expect(blow).toHaveBeenCalledTimes(1);
+    play.put({ at: { x: 30, z: 60 } });
+    run(170);
+    tell({ hearts: 2 });
+    cast_("soin");
+    expect(streetNow().hearts).toBe(4);
+    run(610);
+    const from = { ...radar.hero };
+    cast_("elan");
+    run(Math.ceil(DASH / 0.05) + 1);
+    expect(Math.hypot(radar.hero.x - from.x, radar.hero.z - from.z)).toBeGreaterThan(3);
+    run(130);
+    tell({ hearts: 4 });
+    cast_("bouclier");
+    vi.spyOn(cast.pack, "step").mockImplementation((hero) => ({ hurt: true, at: hero.at }));
+    run(40);
+    expect(streetNow().hearts).toBe(4);
+    run(42);
+    expect(streetNow().hearts).toBeLessThan(4);
   });
   it("le moulin se bloque, le roi des gelées en sort et s'enfuit ; pardonné, il rend l'étincelle", () => {
     store({ ...FRESH, tale: 8, stage: 5 });

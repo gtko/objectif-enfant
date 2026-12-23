@@ -1,7 +1,7 @@
 /** Les bêtes autour du héros : les troupeaux apparaissent quand on approche, se battent, puis reviennent plus tard. */
 import type { Group, Scene } from "three/webgpu";
 import { type BeastActor, castBestiary } from "../bestiaire/cast";
-import { type Arena, type Beast, bites, bump, spawnHerd, stepBeast, strike } from "../bestiaire/rules";
+import { type Arena, type Beast, bites, bump, type Reach, spawnHerd, stepBeast, strike } from "../bestiaire/rules";
 import { speciesOf } from "../bestiaire/species";
 import type { Spot } from "../ground";
 import type { Runner } from "../hero";
@@ -25,7 +25,7 @@ export interface Pack {
   /** Avance d'un pas. `hurt` : le héros vient de perdre un cœur. */
   step(hero: Runner, dt: number): { hurt: boolean; at: Spot };
   /** Donne un coup ; rend les bêtes vaincues. */
-  hit(hero: Runner, power: number): Beast[];
+  hit(hero: Runner, power: number, reach?: Reach): Beast[];
   /** Ce troupeau a été vaincu et n'est pas encore revenu. */
   resting(key: string): boolean;
   /** Les bêtes se cachent pendant une cinématique. */
@@ -88,11 +88,11 @@ export function openPack(scene: Scene, { herds, models, matter, den, noise }: Pa
       if (hurt) { safe = SAFE; noise("coup", 0.8); }
       return { hurt, at };
     },
-    hit: (hero, power) => {
-      const lost: Beast[] = [];
+    hit: ({ at, heading }, power, reach) => {
+      const lost: Beast[] = [], from = reach ? { at, heading, reach } : { at, heading };
       let touched = false;
       for (const band of bands.values()) band.beasts = band.beasts.map((b) => {
-        const next = strike(b, band.arena, hero, power);
+        const next = strike(b, band.arena, from, power);
         touched ||= next !== b;
         if (next !== b && next.mode === "gone") lost.push(next);
         return next;

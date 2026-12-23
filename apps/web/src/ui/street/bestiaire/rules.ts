@@ -148,10 +148,13 @@ export function stepBeast(b: Beast, arena: Arena, hero: Spot, dt: number): Beast
   return speciesOf(b.id).animal ? stepAnimal(older, arena, hero, dt) : stepMonster(older, arena, hero, dt);
 }
 
+/** Où porte un coup : distance, et angle de chaque côté. */
+export interface Reach { far: number; arc: number }
+const BLADE: Reach = { far: 1.65, arc: 1.35 };
 /** Le coup touche ce qui est devant, à portée. Une bête étourdie prend double dégât. */
-export function strike(b: Beast, arena: Arena, from: { at: Spot; heading: number }, power: number): Beast {
-  const { size, boss } = traitsOf(b), away = between(from.at, b.at), off = Math.abs(veer(from.heading, towards(from.at, b.at)));
-  if (b.mode === "gone" || away > 1.65 + size || (off > 1.35 && away > 0.4 + size)) return b;
+export function strike(b: Beast, arena: Arena, from: { at: Spot; heading: number; reach?: Reach }, power: number): Beast {
+  const { size, boss } = traitsOf(b), { far, arc } = from.reach ?? BLADE, away = between(from.at, b.at), off = Math.abs(veer(from.heading, towards(from.at, b.at)));
+  if (b.mode === "gone" || away > far + size || (off > arc && away > 0.4 + size)) return b;
   const hp = b.hp - power * (b.mode === "daze" ? 2 : 1);
   if (hp <= 0) return { ...enter(b, "gone"), hp: 0, y: 0, sore: 0, shot: null };
   if (speciesOf(b.id).animal) return { ...enter(b, "flee"), hp, sore: 0 };
