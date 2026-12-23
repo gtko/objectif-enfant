@@ -49,15 +49,18 @@ export function castGear(scene: Scene, hero: Actor, { props, beasts, matter }: S
   pet.visible = false;
   scene.add(pet);
   const hat = socket(bone("Head"), (name) => { const made = wearHat(undefined, beasts, matter, { name, hooded: true }); return made; });
-  const weapon = socket(bone("hand_r"), (name) => set(castProp(props, name === "brillelame" ? "sword" : name, matter), [0, 0.08, 0.03], [Math.PI / 2, 0, name === "axe" ? -Math.PI / 2 : 0], name === "brillelame" ? 1.35 : 1.05));
-  const shield = socket(bone("lowerarm_l"), (name) => set(castProp(props, name, matter), [0.03, 0.16, 0], [0, Math.PI / 2, 0], 1));
+  const weapon = socket(bone("hand_r"), (name) => {
+    const { look = "sword", dye } = goodOf(name) ?? {};
+    return set(castProp(props, look, matter, dye), [0, 0.08, 0.03], [Math.PI / 2, 0, look === "axe" ? -Math.PI / 2 : 0], look === "sword" && goodOf(name) ? 1.35 : 1.05);
+  });
+  const shield = socket(bone("lowerarm_l"), (name) => set(castProp(props, "shield", matter, goodOf(name)?.dye), [0.03, 0.16, 0], [0, Math.PI / 2, 0], 1));
   const pack = socket(back, (name) => set(castProp(props, name, matter), [0, 0, 0], [0.12, Math.PI, 0], 0.85));
   let clock = 0, cloth = DEFAULT_CLOTH;
   return {
     sync: (save, armed) => {
       hat(save.worn.hat ?? null);
       weapon(armed ? (save.worn.weapon ?? "sword") : null);
-      shield(armed && save.worn.shield ? "shield" : null);
+      shield(armed ? (save.worn.shield ?? null) : null);
       pack(save.step === "carry" && !armed ? propOf(save) : null);
       const dye = goodOf(save.worn.cloth)?.dye ?? DEFAULT_CLOTH;
       if (dye !== cloth) hero.dye(dye);

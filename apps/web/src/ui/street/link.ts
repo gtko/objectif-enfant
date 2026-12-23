@@ -1,5 +1,6 @@
 /** Lien entre l'écran de la rue et le monde 3D. Aucune dépendance à three.js : l'écran s'affiche tout de suite. */
 import { useSyncExternalStore } from "react";
+import { craft, newlyReady } from "./forge/forge";
 import type { Tier } from "./gauge";
 import type { Spot } from "./ground";
 import type { Place, Target } from "./guide";
@@ -11,7 +12,7 @@ import type { Biome } from "./recolte/catalogue";
 import type { Catch } from "./recolte/fishing";
 import type { TownId } from "./region/atlas";
 import { keepSave } from "./save";
-import { heartsOf, sellAll, trade } from "./shop";
+import { goodOf, heartsOf, sellAll, trade } from "./shop";
 import { isFull, land } from "./tale/gains";
 import { help, type Job, leaveCamp, openChest, type Prize } from "./tale/camp";
 import { levelOf } from "./tale/ranks";
@@ -31,7 +32,7 @@ export interface StreetHud {
   near: Near; place: Place;
   save: Save; line: Line | null; shop: boolean;
   /** Écran ouvert par-dessus le jeu. */
-  panel: "bag" | "map" | "chest" | "stars" | "book" | null;
+  panel: "bag" | "map" | "chest" | "stars" | "book" | "forge" | null;
   hearts: number;
   /** Vie de la bête combattue, de 0 à 1, et son nom ; `null` hors combat. */
   foe: number | null; foeName: string;
@@ -74,6 +75,8 @@ export function store(save: Save): void {
   const level = levelOf(save.xp), quest = questNow(before);
   if (hud.playing && save.tale > before.tale && quest) tell({ shout: `Quête réussie : ${quest.name}` });
   if (hud.playing && starsOf(save.xp) > starsOf(before.xp)) tell({ shout: "Une étoile de plus ! Touche ton niveau pour choisir" });
+  const plan = hud.playing ? goodOf(newlyReady(before, save)?.id) : undefined;
+  if (plan) tell({ shout: `La forge peut fabriquer : ${plan.name} !` });
   if (level > levelOf(before.xp) && hud.playing) { sfx("ecus"); tell({ shout: `Niveau ${level} !`, hearts: heartsOf(save) }); }
 }
 function follow({ save, line, event }: Turn): void {
@@ -84,6 +87,12 @@ function follow({ save, line, event }: Turn): void {
 export const speakTo = (who: Npc): void => follow(meet(hud.save, who));
 export const pick = (what: Act): void => follow(act(hud.save, what));
 export const buy = (id: string): void => store(trade(hud.save, id));
+/** Fabrique un objet à la forge d'Aldric. */
+export function make(id: string): void {
+  const before = hud.save;
+  store(craft(before, id));
+  if (hud.save !== before) sfx("ecus");
+}
 export const sellLoot = (): void => store(sellAll(hud.save));
 /** Revoir une cinématique du livre : l'histoire n'avance pas. */
 export function replay(id: SceneId): void { orders.replay = id; tell({ panel: null }); }

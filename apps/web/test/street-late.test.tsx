@@ -3,8 +3,11 @@ import { Matrix4, Vector3 } from "three/webgpu";
 import { existsSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lifeOf, spawnHerd } from "../src/ui/street/bestiaire/rules";
-import { BOSSES, speciesOf } from "../src/ui/street/bestiaire/species";
+import { BIOMES, BOSSES, IDS, speciesOf } from "../src/ui/street/bestiaire/species";
 import { goalText, targetOf } from "../src/ui/street/guide";
+import { canMake, craft, needsOf, newlyReady } from "../src/ui/street/forge/forge";
+import { ForgePanel } from "../src/ui/street/forge/ForgePanel";
+import { RECIPES, reserved, toMake } from "../src/ui/street/forge/recipes";
 import { beastsOf, beatenIn, noteBeast, storyOf } from "../src/ui/street/late/book";
 import { BookPanel } from "../src/ui/street/late/BookPanel";
 import { ChestPanel } from "../src/ui/street/late/ChestPanel";
@@ -13,12 +16,13 @@ import { castClouds, PUFFS } from "../src/ui/street/late/clouds";
 import { StarPanel } from "../src/ui/street/late/StarPanel";
 import { canPick, freeStars, HEARTS_MAX, NO_PICKS, picksIn, pickStar, STAR, starShare, starsOf } from "../src/ui/street/late/stars";
 import { climbed, climbs, floorNow, floorOf, GRAND, guardsOf, PRIZE, prizeOf, towerOpen } from "../src/ui/street/late/tower";
-import { chooseStar, openSurprise, orders, resetStreet, store, streetNow, tell, wishFor } from "../src/ui/street/link";
+import { chooseStar, make, openSurprise, orders, resetStreet, store, streetNow, tell, wishFor } from "../src/ui/street/link";
+import { resourceOf } from "../src/ui/street/recolte/catalogue";
 import { FRESH, type Save } from "../src/ui/street/quest";
 import { Rank } from "../src/ui/street/Rank";
 import { readSave } from "../src/ui/street/save";
 import { Shop } from "../src/ui/street/ShopPanel";
-import { heartsOf, powerOf } from "../src/ui/street/shop";
+import { goodOf, heartsOf, LOOT_PRICE, powerOf, sellAll, worthOf } from "../src/ui/street/shop";
 import { CHAPTERS, QUESTS } from "../src/ui/street/tale/chapters";
 import { defeat } from "../src/ui/street/tale/gains";
 import { PLACES } from "../src/ui/street/tale/places";
@@ -204,6 +208,62 @@ describe("le livre du héros", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Histoire" }));
     expect(screen.getByText("Ton histoire va bientôt commencer.")).toBeTruthy();
     tell({ panel: "book" });
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(streetNow().panel).toBeNull();
+  });
+});
+
+describe("la forge d'Aldric", () => {
+  /** Tout ce que demande un plan, et pas plus. */
+  const readyFor = (id: string): Save => {
+    const plan = RECIPES.find((one) => one.id === id);
+    if (!plan) throw new Error(id);
+    return { ...FRESH, coins: plan.coins, loots: { ...plan.loots }, bag: { ...plan.things } };
+  };
+  it("deux plans par région, avec des matériaux qui se trouvent dans la région", () => {
+    for (const biome of BIOMES) expect(RECIPES.filter((plan) => plan.biome === biome)).toHaveLength(2);
+    for (const { id, biome, loots, things } of RECIPES) {
+      const drops = IDS.map(speciesOf).filter((one) => one.biomes.includes(biome)).flatMap((one) => one.drops.map(([loot]) => loot as string));
+      for (const loot of Object.keys(loots)) expect(drops, `${id} : ${loot}`).toContain(loot);
+      for (const thing of Object.keys(things)) expect(resourceOf(thing)?.biomes, `${id} : ${thing}`).toContain(biome);
+    }
+  });
+  it("échange les matériaux contre l'objet, aussitôt porté et plus fort", () => {
+    for (const { id } of RECIPES) {
+      const save = readyFor(id), made = craft(save, id), good = goodOf(id);
+      expect(made, id).toMatchObject({ coins: 0, loots: {}, bag: {}, owned: [id] });
+      expect(powerOf(made) - powerOf(FRESH)).toBe((good?.power ?? 1) - 1);
+      expect(heartsOf(made) - heartsOf(FRESH)).toBe(good?.hearts ?? 0);
+      expect(craft(made, id)).toBe(made);
+    }
+    const poor = { ...readyFor("epee-pres"), coins: 0 };
+    expect([craft(poor, "epee-pres"), craft(FRESH, "epee-pres"), craft(FRESH, "axe")]).toEqual([poor, FRESH, FRESH]);
+    expect(needsOf(FRESH, RECIPES[0] as (typeof RECIPES)[number])[0]).toMatchObject({ name: "Goutte de gelée", have: 0, want: 3 });
+    expect(craft({ ...readyFor("epee-pres"), loots: { gelee: 5, aile: 2, os: 1 } }, "epee-pres").loots).toEqual({ gelee: 2, os: 1 });
+  });
+  it("Mélusine n'achète pas ce qui sert encore à la forge", () => {
+    const save: Save = { ...FRESH, loots: { gelee: 5, plume: 2 } };
+    expect([reserved(save, "gelee"), reserved(save, "plume"), worthOf(save)]).toEqual([3, 0, 4 * LOOT_PRICE]);
+    expect(sellAll(save)).toMatchObject({ coins: 4 * LOOT_PRICE, loots: { gelee: 3 } });
+    const all: Save = { ...save, owned: RECIPES.map(({ id }) => id) };
+    expect([toMake(all).length, sellAll(all).loots]).toEqual([0, {}]);
+  });
+  it("prévient quand un objet devient possible, et l'écran le fabrique", () => {
+    const save = readyFor("epee-pres"), plan = RECIPES[0] as (typeof RECIPES)[number];
+    expect([canMake(save, plan), newlyReady(FRESH, save)?.id, newlyReady(save, save)]).toEqual([true, "epee-pres", undefined]);
+    tell({ playing: true, save: { ...FRESH }, panel: "forge" });
+    store(save);
+    expect(streetNow().shout).toBe("La forge peut fabriquer : Épée des prés !");
+    const { rerender } = render(<ForgePanel save={save} />);
+    expect(screen.getAllByRole("button", { name: /^Il manque des choses/ })).toHaveLength(RECIPES.length - 1);
+    fireEvent.click(screen.getByRole("button", { name: "Fabriquer : Épée des prés" }));
+    expect(streetNow().save.worn.weapon).toBe("epee-pres");
+    rerender(<ForgePanel save={streetNow().save} />);
+    fireEvent.click(screen.getByRole("button", { name: "Enlever : Épée des prés" }));
+    expect(streetNow().save.worn.weapon).toBeUndefined();
+    rerender(<ForgePanel save={{ ...save, coins: 4 }} />);
+    expect((screen.getByRole("button", { name: "Encore 6 écus : Épée des prés" }) as HTMLButtonElement).disabled).toBe(true);
+    make("epee-pres");
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
     expect(streetNow().panel).toBeNull();
   });

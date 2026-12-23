@@ -151,3 +151,11 @@
 .st-book ol li { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-bottom: 14px; padding: 0; text-align: left; border: 0; background: none; }
 .st-book h3 { flex: 1 0 100%; margin: 0; font: 700 22px/1.2 var(--font-title, serif); color: #8a3d16; }
 .st-shop.st-book ol .btn { width: auto; min-height: 48px; margin: 0; }
+.st-forge > p { margin: 12px 0 0; font-size: 18px; line-height: 1.4; }
+.st-shop.st-forge ul { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.st-shop.st-forge li { grid-template-rows: auto auto auto 1fr auto; }
+.st-forge dl { width: 100%; margin: 6px 0 0; font-size: 16px; }
+.st-forge dl div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px; border-radius: 8px; text-align: left; }
+.st-forge dl div.ok { background: #e2f0c4; }
+.st-forge dd { margin: 0; font-weight: 800; }
+.st-shop.st-forge li .btn { align-self: end; }
