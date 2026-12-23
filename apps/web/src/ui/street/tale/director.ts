@@ -40,6 +40,8 @@ function sparkle(): Mesh {
   const core = new Mesh(new SphereGeometry(0.035, 12, 8), new MeshBasicMaterial({ color: new Color(6, 4.6, 1.6) })), halo = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
   halo.colorNode = vec3(3, 1.7, 0.35);
   halo.opacityNode = float(1).sub(uv().sub(0.5).length().mul(2)).clamp(0, 1).pow(2.4);
+  // Rien sous ce seuil : sinon le calcul des ombres de contact dessine le carré du halo.
+  halo.alphaTest = 0.05;
   const glow = new Sprite(halo);
   glow.scale.setScalar(0.62);
   return core.add(glow);
