@@ -1,0 +1,36 @@
+/** Les habitants à l'écran : corps, chapeau, bouche qui bouge, promenade. */
+import type { Group } from "three/webgpu";
+import { type Actor, castActor } from "./actor";
+import type { Assets } from "./assets";
+import { type Folk, facing, folkOf, stroll, type Walk } from "./crowd";
+import { wearHat } from "./gear";
+import { floorAt, type Spot, type Town } from "./ground";
+import type { Matter } from "./matter";
+import type { Npc } from "./missions";
+import { castMouth, type Mouth } from "./mouth";
+import { lipsOf } from "./voice";
+
+export interface Neighbour { folk: Folk; walk: Walk; actor: Actor; mouth: Mouth | null }
+
+export function settle(parent: Group, town: Town, assets: Assets, matter: Matter): Neighbour[] {
+  return folkOf(town).map((folk) => {
+    const actor = castActor(assets.people[folk.body], assets.moves, matter, folk), head = actor.root.getObjectByName("Head");
+    actor.play(folk.move);
+    actor.place(folk.at.x, floorAt(town, folk.at), folk.at.z, folk.heading);
+    if (folk.hat) wearHat(head, assets.beasts, matter, { name: folk.hat, hooded: false });
+    parent.add(actor.root);
+    return { folk, actor, walk: { at: folk.at, heading: folk.heading, next: 0 }, mouth: head ? castMouth(head, folk.body) : null };
+  });
+}
+/** Celui qui parle s'arrête, se tourne vers le héros et bouge les lèvres. */
+export function liven(town: Town, folks: readonly Neighbour[], hero: Spot, talking: { who: Npc | null; dt: number }): void {
+  const { who, dt } = talking;
+  for (const n of folks) {
+    const speaks = n.folk.id === who, { walk, moving } = speaks ? { walk: { ...n.walk, heading: facing(n.walk.at, hero) }, moving: false } : stroll(n.folk, n.walk, hero, dt), pace = n.folk.pace ?? 1, runs = pace > 2;
+    n.walk = walk;
+    n.actor.play(moving ? (runs ? "Jog_Fwd_Loop" : "Walk_Loop") : speaks ? "Idle_Talking_Loop" : n.folk.move, moving ? (runs ? 1 : pace) : 1);
+    n.actor.place(walk.at.x, floorAt(town, walk.at), walk.at.z, walk.heading);
+    n.actor.update(dt);
+    n.mouth?.move(lipsOf(n.folk.id), dt);
+  }
+}

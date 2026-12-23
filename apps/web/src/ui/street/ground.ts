@@ -1,7 +1,7 @@
 /** Où l'on peut marcher dans la rue : obstacles en boîtes tournées, place ronde, intérieur de la boulangerie. Aucun rendu ici. */
 export interface Box { x: number; z: number; hw: number; hd: number; turn: number }
 export interface Spot { x: number; z: number }
-export interface Town { boxes: readonly Box[]; bakery: { x: number; z: number; turn: number } }
+export interface Town { boxes: readonly Box[]; bakery: { x: number; z: number; turn: number }; /** Clairière : un simple rond, sans maison. */ round?: { x: number; z: number; r: number } }
 
 const RAD = Math.PI / 180;
 /** Rayon du héros, vu du dessus. */
@@ -21,6 +21,7 @@ export function toWorld(frame: { x: number; z: number; turn: number }, p: Spot):
 }
 
 export function indoors(town: Town, p: Spot): boolean {
+  if (town.round) return false;
   const l = toLocal(town.bakery, p);
   return Math.abs(l.x) < 3.62 && l.z > -3.62 && l.z < 3.75;
 }
@@ -30,6 +31,7 @@ function doorway(town: Town, p: Spot): boolean {
   return Math.abs(l.x - 1) < 0.36 && l.z > 3.3 && l.z < 4.9;
 }
 export function walkable(town: Town, p: Spot): boolean {
+  if (town.round) return Math.hypot(p.x - town.round.x, p.z - town.round.z) < town.round.r;
   if (Math.abs(p.x) < 5.35 && p.z > -15 && p.z < 23.2) return true;
   return Math.hypot(p.x - PLAZA.x, p.z - PLAZA.z) < PLAZA.r || indoors(town, p) || doorway(town, p);
 }
@@ -56,6 +58,7 @@ export function stepTo(town: Town, from: Spot, dx: number, dz: number): Spot {
 
 /** Hauteur du sol : pavé, trottoir, plancher. */
 export function floorAt(town: Town, p: Spot): number {
+  if (town.round) return 0;
   if (indoors(town, p)) return 0.04;
   const kerb = Math.abs(p.x) > 5.03 && p.z > -14 && p.z < 23;
   return kerb ? 0.12 : 0;
@@ -63,6 +66,7 @@ export function floorAt(town: Town, p: Spot): number {
 
 /** Où la caméra a le droit d'être : dans la même pièce que le héros, ou dans la rue. */
 function airy(town: Town, inside: boolean, p: Spot): boolean {
+  if (town.round) return Math.hypot(p.x - town.round.x, p.z - town.round.z) < town.round.r + 3;
   if (inside) { const l = toLocal(town.bakery, p); return Math.abs(l.x) < 3.7 && l.z > -3.7 && l.z < 3.7; }
   return (Math.abs(p.x) < 5.1 && p.z > -15 && p.z < 23.6) || Math.hypot(p.x - PLAZA.x, p.z - PLAZA.z) < 10.9;
 }

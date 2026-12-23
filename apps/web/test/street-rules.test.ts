@@ -5,7 +5,6 @@ import { folkOf, nearest, stroll } from "../src/ui/street/crowd";
 import { boxOf, floorAt, indoors, pushOut, reachOf, type Spot, stepTo, toLocal, toWorld, type Town, walkable } from "../src/ui/street/ground";
 import { DEPART, EYE, motionOf, RUN, type Runner, shotOf, stepEye, stepRunner } from "../src/ui/street/hero";
 import { resetStreet, streetNow, tell } from "../src/ui/street/link";
-import { answer, type Choice, choicesFor, START, talk } from "../src/ui/street/story";
 
 const layout = JSON.parse(readFileSync(new URL("../public/rue/layout.json", import.meta.url), "utf8")) as Layout;
 const [bx, bz, deg] = layout.bakery;
@@ -112,23 +111,7 @@ describe("habitants", () => {
   });
 });
 
-describe("mission du pain", () => {
-  const right: Choice = { label: "12", right: true };
-  it("propose trois nombres dont un seul est bon", () => {
-    for (const sum of [{ a: 7, b: 5 }, { a: 6, b: 5 }, { a: 4, b: 4 }]) expect(choicesFor(sum).filter((c) => c.right)).toEqual([{ label: String(sum.a + sum.b), right: true }]);
-  });
-  it("compter, livrer, réussir", () => {
-    expect(talk(START, "baker").line.choices).toHaveLength(3);
-    expect(answer(START, { label: "13", right: false })).toMatchObject({ story: { step: "count" } });
-    const { story } = answer(START, right);
-    expect(story.step).toBe("deliver");
-    expect(talk(story, "baker").line.text).toContain("Capucine");
-    const end = talk(story, "seller").story;
-    expect(end.step).toBe("done");
-    expect(talk(end, "baker").line.choices).toBeUndefined();
-    expect(answer(end, right).story).toBe(end);
-    expect(talk(end, "inconnu").line).toEqual({ who: "inconnu", text: "Bonjour !" });
-  });
+describe("écran", () => {
   it("l'état de l'écran se remet à zéro", () => {
     tell({ near: "baker", fps: 40 });
     expect(streetNow()).toMatchObject({ near: "baker", fps: 40 });

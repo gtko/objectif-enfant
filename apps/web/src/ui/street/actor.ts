@@ -1,5 +1,5 @@
 /** Un personnage : corps habillé, proportions, et mouvements enchaînés en douceur. */
-import { type AnimationAction, type AnimationClip, AnimationMixer, Group, type Material, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from "three/webgpu";
+import { type AnimationAction, type AnimationClip, AnimationMixer, Group, LoopOnce, type Material, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from "three/webgpu";
 import { float, smoothstep, uv } from "three/tsl";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { Matter } from "./matter";
@@ -8,6 +8,10 @@ export interface Shape { size: number; head: number; cloth?: number | undefined;
 export interface Actor {
   root: Group;
   play(name: string, speed?: number): void;
+  /** Joue un geste une seule fois, par-dessus le reste. */
+  once(name: string, speed?: number): void;
+  /** Change la couleur de la tenue. */
+  dye(cloth: number): void;
   update(dt: number): void;
   place(x: number, y: number, z: number, heading: number): void;
 }
@@ -24,11 +28,12 @@ function contact(): Mesh {
 const dyeOf = (name: string, { cloth, hair }: Shape): number | undefined => (/Ranger|Peasant/.test(name) ? cloth : /Hair/.test(name) ? hair : undefined);
 
 export function castActor(model: Group, moves: readonly AnimationClip[], matter: Matter, shape: Shape): Actor {
-  const root = new Group(), body = clone(model) as Group, mixer = new AnimationMixer(body), ready = new Map<string, AnimationAction>();
+  const root = new Group(), body = clone(model) as Group, mixer = new AnimationMixer(body), ready = new Map<string, AnimationAction>(), cloths: { mesh: Mesh; name: string }[] = [];
   body.traverse((o) => {
     if (o.name === "Head") o.scale.setScalar(shape.head);
     if (!("isMesh" in o)) return;
     const mesh = o as Mesh, name = (mesh.material as Material).name, dye = dyeOf(name, shape);
+    if (/Ranger|Peasant/.test(name)) cloths.push({ mesh, name });
     mesh.material = matter(name, dye === undefined ? {} : { dye });
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -37,7 +42,7 @@ export function castActor(model: Group, moves: readonly AnimationClip[], matter:
   const spot = contact();
   spot.scale.setScalar(shape.size);
   root.add(body, spot);
-  let current: AnimationAction | null = null;
+  let current: AnimationAction | null = null, busy = 0;
   const actionOf = (name: string): AnimationAction | null => {
     const clip = moves.find((c) => c.name === name), known = ready.get(name);
     if (known || !clip) return known ?? null;
@@ -45,18 +50,29 @@ export function castActor(model: Group, moves: readonly AnimationClip[], matter:
     ready.set(name, made);
     return made;
   };
+  const blend = (next: AnimationAction, speed: number, long: number): void => {
+    next.timeScale = speed;
+    if (next === current) return;
+    next.reset().play();
+    if (current) next.crossFadeFrom(current, long, false);
+    current = next;
+  };
   return {
     root,
     play: (name, speed = 1) => {
+      const next = busy > 0 ? null : actionOf(name);
+      if (next) blend(next, speed, 0.18);
+    },
+    once: (name, speed = 1) => {
       const next = actionOf(name);
       if (!next) return;
-      next.timeScale = speed;
-      if (next === current) return;
-      next.reset().play();
-      if (current) next.crossFadeFrom(current, 0.18, false);
-      current = next;
+      if (next === current) current = null;
+      next.setLoop(LoopOnce, 1).clampWhenFinished = true;
+      blend(next, speed, 0.07);
+      busy = (next.getClip().duration / speed) * 0.8;
     },
-    update: (dt) => { mixer.update(dt); },
+    dye: (cloth) => { for (const { mesh, name } of cloths) mesh.material = matter(name, { dye: cloth }); },
+    update: (dt) => { busy -= dt; mixer.update(dt); },
     place: (x, y, z, heading) => { root.position.set(x, y, z); root.rotation.y = heading; spot.position.y = 0.02; },
   };
 }
