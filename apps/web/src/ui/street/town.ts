@@ -1,7 +1,8 @@
 /** Assemble le décor : maisons et objets éclairés d'avance, plantes répétées, ombres portées des toits. */
-import { BoxGeometry, BufferGeometry, type DirectionalLight, Float32BufferAttribute, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicNodeMaterial, type MeshStandardNodeMaterial, PlaneGeometry } from "three/webgpu";
+import { Box3, BoxGeometry, BufferGeometry, type DirectionalLight, Float32BufferAttribute, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicNodeMaterial, type MeshStandardNodeMaterial, PlaneGeometry, Vector3 } from "three/webgpu";
 import { lights } from "three/tsl";
 import { type Assets, type Layout, meshesOf } from "./assets";
+import { fireParts } from "./fire";
 import { toWorld } from "./ground";
 import type { Matter } from "./matter";
 import { WALLS } from "./region/atlas";
@@ -11,14 +12,23 @@ const LIGHT: Readonly<Record<string, "near" | "far">> = { bakery: "near", pave: 
 const nameOf = (m: Mesh): string => (Array.isArray(m.material) ? m.material[0] : m.material)?.name ?? "";
 const zoneOf = (m: Mesh): string => (LIGHT[m.name] ? m.name : (m.parent?.name ?? ""));
 
+/** Le feu du four, à la place exacte des flammes posées dans Blender. */
+function blaze(mesh: Mesh, matter: Matter): Group {
+  const fire = new Group(), hold = new Box3().setFromObject(mesh), middle = hold.getCenter(new Vector3());
+  fire.add(...fireParts().map((part) => new Mesh(part.geometry, matter(nameOf(part)))));
+  fire.position.set(middle.x, hold.min.y - 0.03, middle.z);
+  fire.scale.setScalar(0.62);
+  return fire;
+}
 function buildStreet(assets: Assets, matter: Matter, sun: DirectionalLight): Group {
   const group = new Group(), onlySun = lights([sun]);
   for (const mesh of [...meshesOf(assets.street), ...meshesOf(assets.region).filter((m) => [m.name, m.parent?.name].includes("town-back"))]) {
-    const light = LIGHT[zoneOf(mesh)], kind = nameOf(mesh), shiny = kind === "MI_WindowGlass" || kind === "MI_Water" || kind === "MI_Fire";
+    const light = LIGHT[zoneOf(mesh)], kind = nameOf(mesh), shiny = kind === "MI_WindowGlass" || kind === "MI_Water";
     const material = matter(kind, light && !shiny ? { light } : {}) as MeshStandardNodeMaterial;
     // Le ciel et les rebonds sont déjà dans l'image de lumière : seul le soleil s'y ajoute.
     if (light && !shiny) material.lightsNode = onlySun;
     if (kind === "MI_Grass") continue;
+    if (kind === "MI_Fire") { group.add(blaze(mesh, matter)); continue; }
     const placed = new Mesh(mesh.geometry, material);
     placed.applyMatrix4(mesh.matrixWorld);
     placed.castShadow = !shiny;
@@ -68,6 +78,17 @@ function hearth({ bakery: [x, z, degrees] }: Layout): Mesh {
   return back;
 }
 
+/** La planche du porte-manteau : dans le décor, elle est enfoncée dans le mur et n'y laisse qu'une trace noire. */
+function plank({ bakery: [x, z, degrees] }: Layout, matter: Matter): Mesh {
+  const turn = (degrees * Math.PI) / 180, at = toWorld({ x, z, turn }, { x: 0.1, z: -3.795 }), shape = new BoxGeometry(1.26, 0.2, 0.03), uv = shape.getAttribute("uv");
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i), uv.getY(i) * 0.12);
+  const board = new Mesh(shape, matter("MI_WoodTrim"));
+  board.position.set(at.x, 1.75, at.z);
+  board.rotation.y = turn;
+  board.receiveShadow = true;
+  return board;
+}
+
 /** Hors des murs, c'est la région qui plante ses propres arbres. */
 const inTown = ({ elements: e }: Matrix4): boolean => Math.abs(e[12] ?? 0) < WALLS.x - 2 && (e[14] ?? 0) > WALLS.north + 2 && (e[14] ?? 0) < WALLS.south;
 
@@ -95,5 +116,5 @@ function buildPlants(assets: Assets, matter: Matter): Group {
 }
 
 export function buildTown(assets: Assets, matter: Matter, sun: DirectionalLight): Group {
-  return new Group().add(buildStreet(assets, matter, sun), shadowBlocks(assets.layout), hearth(assets.layout), buildPlants(assets, matter));
+  return new Group().add(buildStreet(assets, matter, sun), shadowBlocks(assets.layout), hearth(assets.layout), plank(assets.layout, matter), buildPlants(assets, matter));
 }

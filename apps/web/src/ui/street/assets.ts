@@ -2,6 +2,7 @@
 import { type AnimationClip, FileLoader, type Group, LoadingManager, type Mesh, NoColorSpace, RepeatWrapping, SRGBColorSpace, type Texture, TextureLoader } from "three/webgpu";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { fitMoves } from "./fit";
 
 export interface Layout {
   /** Plantes : nom du modèle et matrice de placement (16 nombres). */
@@ -16,7 +17,7 @@ export interface Layout {
 export const PEOPLE = ["hero", "baker", "seller", "walker", "smith"] as const;
 export type Who = (typeof PEOPLE)[number];
 export interface Assets {
-  street: Group; plants: Group; /** Colis, armes, herbes. */ props: Group; /** Maisons, objets et plantes de la région. */ region: Group; /** Petit compagnon et chapeaux. */ beasts: Group; /** Bêtes de l'île et chefs. */ bestiary: Group; /** Ressources, poissons, canne à pêche. */ harvest: Group; layout: Layout; people: Record<Who, Group>; moves: AnimationClip[];
+  street: Group; plants: Group; /** Colis, armes, herbes. */ props: Group; /** Maisons, objets et plantes de la région. */ region: Group; /** Petit compagnon et chapeaux. */ beasts: Group; /** Bêtes de l'île et chefs. */ bestiary: Group; /** Ressources, poissons, canne à pêche. */ harvest: Group; layout: Layout; people: Record<Who, Group>; /** Les mouvements, ajustés au corps de chacun. */ moves: Record<Who, AnimationClip[]>;
   /** Texture peinte, ou carte de relief si le nom finit par « -n ». */
   texture(name: string): Texture;
   /** Attend les images demandées, pour ne jamais montrer un décor noir. */
@@ -44,7 +45,8 @@ export async function loadAssets(onPart: Tick): Promise<Assets> {
     cache.set(name, made);
     return made;
   };
-  return { street: street.scene, plants: plants.scene, props: props.scene, beasts: beasts.scene, bestiary: bestiary.scene, harvest: harvest.scene, region: region.scene, moves: moves.animations, layout: plan, texture, settled: () => Promise.all(waiting), people: Object.fromEntries(PEOPLE.map((who, i) => [who, people[i]?.scene])) as Record<Who, Group> };
+  const each = <T>(make: (body: Group) => T): Record<Who, T> => Object.fromEntries(PEOPLE.map((who, i) => [who, make(people[i]?.scene as Group)])) as Record<Who, T>;
+  return { street: street.scene, plants: plants.scene, props: props.scene, beasts: beasts.scene, bestiary: bestiary.scene, harvest: harvest.scene, region: region.scene, moves: each((body) => fitMoves(moves.animations, moves.scene, body)), layout: plan, texture, settled: () => Promise.all(waiting), people: each((body) => body) };
 }
 
 export const meshesOf = (root: Group): Mesh[] => {

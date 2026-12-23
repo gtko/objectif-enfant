@@ -1,5 +1,5 @@
 /** Un personnage : corps habillé, proportions, et mouvements enchaînés en douceur. */
-import { type AnimationAction, type AnimationClip, AnimationMixer, Group, LoopOnce, type Material, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from "three/webgpu";
+import { type AnimationAction, AnimationClip, AnimationMixer, Group, LoopOnce, type Material, Mesh, MeshBasicNodeMaterial, PlaneGeometry } from "three/webgpu";
 import { float, smoothstep, uv } from "three/tsl";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { Matter } from "./matter";
@@ -27,8 +27,49 @@ function contact(): Mesh {
 }
 const dyeOf = (name: string, { cloth, hair }: Shape): number | undefined => (/Ranger|Peasant/.test(name) ? cloth : /Hair/.test(name) ? hair : undefined);
 
+/** Os du bas du corps. */
+const LOW = /^(root|pelvis|thigh|calf|foot|ball|toe)/i, RESTING = /Idle|Talking|Interact|Kneeling|Dance|Sitting/;
+interface Half { blend(name: string, speed: number, long: number): void; /** Joue un geste une fois ; rend sa durée, 0 s'il n'existe pas. */ once(name: string, speed: number): number }
+/** Une moitié du corps, avec son mouvement en cours. */
+function track(mixer: AnimationMixer, moves: readonly AnimationClip[], half: "legs" | "chest"): Half {
+  const ready = new Map<string, AnimationAction>();
+  let current: AnimationAction | null = null;
+  const actionOf = (name: string): AnimationAction | null => {
+    const clip = moves.find((c) => c.name === name), known = ready.get(name);
+    if (known || !clip) return known ?? null;
+    const made = mixer.clipAction(halfOf(clip, half));
+    ready.set(name, made);
+    return made;
+  };
+  const start = (next: AnimationAction, speed: number, long: number): void => {
+    next.timeScale = speed;
+    if (next === current) return;
+    next.reset().play();
+    if (current) next.crossFadeFrom(current, long, false);
+    current = next;
+  };
+  return {
+    blend: (name, speed, long) => { const next = actionOf(name); if (next) start(next, speed, long); },
+    once: (name, speed) => {
+      const next = actionOf(name);
+      if (!next) return 0;
+      if (next === current) current = null;
+      next.setLoop(LoopOnce, 1).clampWhenFinished = true;
+      start(next, speed, 0.07);
+      return next.getClip().duration / speed;
+    },
+  };
+}
+const halves = new WeakMap<AnimationClip, Record<"legs" | "chest", AnimationClip>>();
+/** Un mouvement coupé à la taille ; chaque moitié ne sert qu'une fois à tous les personnages. */
+export function halfOf(clip: AnimationClip, half: "legs" | "chest"): AnimationClip {
+  const known = halves.get(clip) ?? { legs: new AnimationClip(`${clip.name}|legs`, clip.duration, clip.tracks.filter((t) => LOW.test(t.name))), chest: new AnimationClip(`${clip.name}|chest`, clip.duration, clip.tracks.filter((t) => !LOW.test(t.name))) };
+  halves.set(clip, known);
+  return known[half];
+}
+
 export function castActor(model: Group, moves: readonly AnimationClip[], matter: Matter, shape: Shape): Actor {
-  const root = new Group(), body = clone(model) as Group, mixer = new AnimationMixer(body), ready = new Map<string, AnimationAction>(), cloths: { mesh: Mesh; name: string }[] = [];
+  const root = new Group(), body = clone(model) as Group, mixer = new AnimationMixer(body), cloths: { mesh: Mesh; name: string }[] = [];
   body.traverse((o) => {
     if (o.name === "Head") o.scale.setScalar(shape.head);
     if (!("isMesh" in o)) return;
@@ -42,34 +83,21 @@ export function castActor(model: Group, moves: readonly AnimationClip[], matter:
   const spot = contact();
   spot.scale.setScalar(shape.size);
   root.add(body, spot);
-  let current: AnimationAction | null = null, busy = 0;
-  const actionOf = (name: string): AnimationAction | null => {
-    const clip = moves.find((c) => c.name === name), known = ready.get(name);
-    if (known || !clip) return known ?? null;
-    const made = mixer.clipAction(clip);
-    ready.set(name, made);
-    return made;
-  };
-  const blend = (next: AnimationAction, speed: number, long: number): void => {
-    next.timeScale = speed;
-    if (next === current) return;
-    next.reset().play();
-    if (current) next.crossFadeFrom(current, long, false);
-    current = next;
-  };
+  // Les jambes et le buste jouent chacun leur mouvement : on peut cueillir ou frapper en marchant.
+  const legs = track(mixer, moves, "legs"), chest = track(mixer, moves, "chest");
+  let busy = 0, standing = true;
   return {
     root,
     play: (name, speed = 1) => {
-      const next = busy > 0 ? null : actionOf(name);
-      if (next) blend(next, speed, 0.18);
+      standing = RESTING.test(name);
+      if (busy <= 0) chest.blend(name, speed, 0.18);
+      if (busy <= 0 || !standing) legs.blend(name, speed, 0.18);
     },
     once: (name, speed = 1) => {
-      const next = actionOf(name);
-      if (!next) return;
-      if (next === current) current = null;
-      next.setLoop(LoopOnce, 1).clampWhenFinished = true;
-      blend(next, speed, 0.07);
-      busy = (next.getClip().duration / speed) * 0.8;
+      const long = chest.once(name, speed);
+      if (!long) return;
+      if (standing) legs.once(name, speed);
+      busy = long * 0.8;
     },
     dye: (cloth) => { for (const { mesh, name } of cloths) mesh.material = matter(name, { dye: cloth }); },
     update: (dt) => { busy -= dt; mixer.update(dt); },
