@@ -6,6 +6,7 @@ import { goalText } from "../ui/street/guide";
 import { Cinema } from "../ui/street/Cinema";
 import { Guide } from "../ui/street/GuideHud";
 import { drink, endFishing, isBusy, keepCamp, orders, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet } from "../ui/street/link";
+import { ForgePanel } from "../ui/street/forge/ForgePanel";
 import { BookPanel } from "../ui/street/late/BookPanel";
 import { ChestPanel } from "../ui/street/late/ChestPanel";
 import { StarPanel } from "../ui/street/late/StarPanel";
@@ -82,6 +83,7 @@ function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud
       {shop && <Shop save={save} />}
       {panel === "bag" && <BagPanel bag={save.bag} album={save.album} onClose={() => tell({ panel: null })} />}
       {panel === "chest" && <ChestPanel save={save} />}
+      {panel === "forge" && <ForgePanel save={save} />}
       {panel === "book" && <BookPanel save={save} />}
       {panel === "stars" && <StarPanel save={save} />}
       {panel === "map" && <MapPanel save={save} />}

@@ -106,7 +106,7 @@ function drape(m: MeshStandardNodeMaterial, l: Look, { dye, tint, shade }: Matte
 }
 function dress(l: Look, options: MatterOptions, { texture, sky }: Palette): Material {
   const { light, shade } = options, { tint = 0xffffff, rough = 0.8, metal = 0, cut = 0, sway } = l;
-  const m = new MeshStandardNodeMaterial({ color: tint, roughness: rough, metalness: metal, vertexColors: Boolean(light) || Boolean(l.painted) || Boolean(shade), side: cut || (shade && l.painted) ? DoubleSide : FrontSide, alphaTest: cut });
+  const m = new MeshStandardNodeMaterial({ color: tint, roughness: rough, metalness: metal, vertexColors: Boolean(light) || (Boolean(l.painted) && options.dye === undefined) || Boolean(shade), side: cut || (shade && l.painted) ? DoubleSide : FrontSide, alphaTest: cut });
   drape(m, l, options, texture);
   if (metal) m.envMap = sky;
   if (light) m.lightMapNode = decode(texture(`light-${light}`));
