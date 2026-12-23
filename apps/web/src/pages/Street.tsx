@@ -77,7 +77,7 @@ function Actions({ hud: { near, place, save, hearts, beside, shore, wait } }: { 
     </div>
   );
 }
-const TRACKS: Readonly<Record<Track, string>> = { tale: "Histoire", mission: "Livraisons", hunt: "Chasse", tower: "Tour" };
+const TRACKS: Readonly<Record<Track, string>> = { tale: "Histoire", mission: "Livraisons", hunt: "Chasse", tower: "Tour", giant: "Géant" };
 /** Écrans ouverts par-dessus le jeu. */
 function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud }) {
   return (

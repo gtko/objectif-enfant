@@ -12,6 +12,8 @@ import { beastsOf, beatenIn, noteBeast, storyOf } from "../src/ui/street/late/bo
 import { BookPanel } from "../src/ui/street/late/BookPanel";
 import { ChestPanel } from "../src/ui/street/late/ChestPanel";
 import { canOpen, CHEST_PRICE, missing, openStarChest, RARE, SURE, SURPRISES, WISH, wish } from "../src/ui/street/late/chest";
+import { giantOf, slain, stalks, weekOf } from "../src/ui/street/late/giant";
+import { gild, ODDS, TREASURE } from "../src/ui/street/late/golden";
 import { castClouds, PUFFS } from "../src/ui/street/late/clouds";
 import { StarPanel } from "../src/ui/street/late/StarPanel";
 import { canPick, freeStars, HEARTS_MAX, NO_PICKS, picksIn, pickStar, STAR, starShare, starsOf } from "../src/ui/street/late/stars";
@@ -25,6 +27,7 @@ import { Shop } from "../src/ui/street/ShopPanel";
 import { goodOf, heartsOf, LOOT_PRICE, powerOf, sellAll, worthOf } from "../src/ui/street/shop";
 import { CHAPTERS, QUESTS } from "../src/ui/street/tale/chapters";
 import { defeat } from "../src/ui/street/tale/gains";
+import { nextTrack } from "../src/ui/street/tale/story";
 import { PLACES } from "../src/ui/street/tale/places";
 import { castBurst, SPARKS } from "../src/ui/street/skills/burst";
 import { chapterName, isLearnt, learnt, SKILL_IDS, SKILLS, skillIn, skillOf } from "../src/ui/street/skills/skills";
@@ -199,7 +202,7 @@ describe("le livre du héros", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revoir : La fête du pain" }));
     expect([orders.replay, streetNow().panel]).toEqual(["ouverture", null]);
     fireEvent.click(screen.getByRole("tab", { name: "Monstres" }));
-    expect(screen.getByText("1 sur 20. Touche une image.")).toBeTruthy();
+    expect(screen.getByText(/^1 sur 20\. Touche une image\./)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Gelée" }));
     expect(screen.getByText(/Gelée : 2 victoires. Où : .*Niveau 1/)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Animaux" }));
@@ -312,5 +315,32 @@ describe("les techniques du héros", () => {
     expect(streetNow().save.skill).toBe("tourbillon");
     rerender(<SkillList save={{ ...DONE, skill: "elan" }} />);
     expect((screen.getByRole("button", { name: "Choisir : Élan" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("bêtes dorées et géant de la semaine", () => {
+  it("une bête dorée par troupeau, rarement, avec un petit trésor", () => {
+    const herd = spawnHerd(den, "slime", 3);
+    expect(gild(herd, 1, 0).some((b) => b.gold)).toBe(false);
+    expect(gild(herd, ODDS * 3 - 0.001, 0.5).map((b) => b.gold ?? false)).toEqual([false, true, false]);
+    const [plain] = herd;
+    if (!plain) throw new Error("pas de gelée");
+    const usual = defeat(FRESH, plain, 1), rich = defeat(FRESH, { ...plain, gold: true }, 1);
+    expect([rich.coins - usual.coins, usual.golds, rich.golds]).toEqual([TREASURE, {}, { slime: 1 }]);
+    render(<BookPanel save={{ ...rich }} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Monstres" }));
+    expect(screen.getByText("★")).toBeTruthy();
+  });
+  it("un nouveau géant chaque lundi, parmi les chefs déjà battus", () => {
+    const sunday = Date.UTC(2026, 11, 27, 23), monday = Date.UTC(2026, 11, 28, 1), week = weekOf(monday);
+    expect(week - weekOf(sunday)).toBe(1);
+    expect(giantOf(FRESH, week)).toBeNull();
+    expect(new Set(Array.from({ length: BOSSES.length }, (_, i) => giantOf(DONE, week + i)?.boss.id)).size).toBe(BOSSES.length);
+    const done = slain(DONE, week);
+    expect([giantOf(done, week), giantOf(done, week + 1) !== null]).toEqual([null, true]);
+  });
+  it("la boussole le propose tant qu'il attend", () => {
+    expect([nextTrack({ ...DONE, track: "hunt" }), nextTrack({ ...DONE, track: "giant" }), nextTrack({ ...slain(DONE), track: "hunt" })]).toEqual(["giant", "tower", "tower"]);
+    expect([stalks(DONE), stalks({ ...DONE, track: "giant" })?.place]).toEqual([null, giantOf(DONE)?.place]);
   });
 });

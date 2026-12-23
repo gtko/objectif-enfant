@@ -33,7 +33,7 @@ function dress(root: Object3D, matter: Matter, dye?: Dye): void {
   root.traverse((o) => {
     if (!("isMesh" in o)) return;
     const mesh = o as Mesh, kind = (mesh.material as Material).name, plain = matter(kind);
-    mesh.material = dye !== undefined && kind === "MI_Beast" ? tint(plain, dye) : plain;
+    mesh.material = dye !== undefined && (kind === "MI_Beast" || (dye === GILT && kind !== "MI_Glow")) ? tint(plain, dye) : plain;
     mesh.castShadow = kind !== "MI_Jelly" && kind !== "MI_Glow";
     mesh.receiveShadow = true;
   });
@@ -70,10 +70,13 @@ function throwBall(ball: Mesh, shot: Shot | null, b: Beast, scale: number): void
   ball.scale.setScalar((1 + Math.sin(shot.t * 20) * 0.12) * (scale > 1.4 ? 1.6 : 1) / scale);
 }
 
+/** Se donne à la place d'un chef pour obtenir la version dorée. */
+export const GOLDEN = "doree";
+const GILT: Dye = [4.6, 2.5, 0.2];
 /** Fabrique une bête : `models` est la scène de bestiaire.glb, `boss` l'identifiant d'un chef. */
 export function castBestiary(kind: SpeciesId, models: Group, matter: Matter, boss?: string): BeastActor {
   const chief = bossOf(boss), model = chief?.model ?? kind, size = chief?.scale ?? 1, root = new Group(), whole = new Group(), body = copyOf(models, model), parts = partsOf(body, model);
-  dress(body, matter, chief?.tint);
+  dress(body, matter, boss === GOLDEN ? GILT : chief?.tint);
   if (chief) crown(chief, models, matter, parts);
   const ball = ballOf(kind);
   root.add(whole.add(body), ball);
