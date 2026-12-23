@@ -7,6 +7,7 @@ import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyStat
 import { claimsPillText } from "../ui/auto";
 import { countdown, plural, pointsValue, priceOf, rhythmWords } from "../ui/format";
 import { deltaLabel, deltaTone, methodWords, tapText } from "../ui/positive";
+import { BonusPoints, cappedText } from "./BonusPoints";
 import { claimsOf } from "./Claims";
 import type { ParentCtx } from "./ParentApp";
 import { JokerPill, KidPanel } from "./KidPanel";
@@ -123,9 +124,9 @@ function useLastEvent(child: Child): PointEvent | null | undefined {
 }
 
 const QUICK = {
-  penalty: { kind: "penalty", points: 1, label: "Point retiré", emoji: "😬" },
-  joker: { kind: "penalty", points: 1, label: "Règle oubliée", emoji: "😬" },
-  bonus: { kind: "bonus", points: 1, label: "Bravo", emoji: "🌟" },
+  penalty: { kind: "penalty", label: "Point retiré", emoji: "😬" },
+  joker: { kind: "penalty", label: "Règle oubliée", emoji: "😬" },
+  bonus: { kind: "bonus", label: "Bravo", emoji: "🌟" },
 } as const;
 
 function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen: () => void }) {
@@ -181,13 +182,13 @@ function QuickActions({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   const week = child.week;
   // méthode positive : le bouton rouge note une règle oubliée (un joker), il reste donc possible à zéro point
   const jokers = week?.jokers;
-  async function quick(kind: keyof typeof QUICK) {
+  async function quick(kind: keyof typeof QUICK, points = 1) {
     setBusy(true);
     buzz(kind === "bonus" ? 25 : 60);
     try {
-      const res = await api.tap(child.id, { ...QUICK[kind] });
+      const res = await api.tap(child.id, { ...QUICK[kind], points });
       await ctx.reload();
-      ctx.toast(tapText(QUICK[kind].label, res.event, { name: child.name, jokers }), {
+      ctx.toast(tapText(QUICK[kind].label, res.event, { name: child.name, jokers }) + cappedText(points, res.event), {
         label: "Annuler",
         run: () => void api.undo(res.event.id).then(ctx.reload).catch(ctx.fail),
       });
@@ -199,10 +200,11 @@ function QuickActions({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   }
   return (
     <div className="p-quick" onClick={(e) => e.stopPropagation()}>
+      <span className="p-bonus-title"><Art value={artValue("bh-star")} size={24} />Bravo !</span>
+      <BonusPoints label={`Bravo à ${child.name}`} disabled={busy || (week ? week.score >= week.max : false)} onPick={(n) => void quick("bonus", n)} />
       {jokers
         ? <button className="btn coral" disabled={busy} aria-label="Règle oubliée" onClick={() => void quick("joker")}>{jokers.total > 0 ? "− 1 joker" : "Règle oubliée"}</button>
         : <button className="btn coral" disabled={busy || week?.score === 0} onClick={() => void quick("penalty")}>− 1 point</button>}
-      <button className="btn mint" disabled={busy || (week ? week.score >= week.max : false)} onClick={() => void quick("bonus")}>+ Bravo</button>
     </div>
   );
 }

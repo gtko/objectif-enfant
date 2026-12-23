@@ -51,8 +51,22 @@
 .p-jokers.out { background: var(--violet-soft); color: var(--violet-dark); }
 .p-last .t { flex: 1; min-width: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p-last b { font-weight: 800; }
-.p-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.p-quick .btn { min-height: 52px; padding: 10px 8px; }
+.p-quick { display: flex; flex-direction: column; gap: 10px; }
+/* Bonne action : un montant = un appui */
+.p-bonus { display: flex; gap: 8px; }
+.p-bonus-btn {
+  flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 2px; border: 0; border-radius: 14px; cursor: pointer;
+  font-family: var(--font-title); font-size: 18px; font-weight: 700; background: var(--mint); color: var(--mint-ink);
+  box-shadow: 0 3px 0 var(--mint-dark); transition: transform .08s, box-shadow .08s;
+}
+.p-bonus-btn:active { transform: translateY(3px); box-shadow: none; }
+.p-bonus-btn:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+.p-bonus-btn:disabled { opacity: .5; cursor: not-allowed; }
+.p-bonus-title { display: flex; align-items: center; gap: 6px; font-weight: 800; color: var(--mint-text); margin-bottom: -4px; }
+.p-bonus-tile { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.p-bonus-tile .tap { flex: 1; }
+.p-quick .p-bonus-btn { min-height: 52px; font-size: 20px; }
+.p-quick .btn { min-height: 44px; padding: 8px; }
 
 .p-add { width: 100%; gap: 12px; }
 .p-add .art { opacity: .85; }

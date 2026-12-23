@@ -55,6 +55,21 @@ describe("<KidPanel>", () => {
     await waitFor(() => expect(m.undo).toHaveBeenCalledWith("n1"));
   });
 
+  it("donne à une bonne action le nombre de points choisi, ou ses points habituels", async () => {
+    const { ctx } = panel();
+    m.tap.mockResolvedValue({ event: event({ kind: "bonus", delta: 3 }) });
+    const amounts = within(screen.getByRole("group", { name: "Points pour Aide à table" }));
+    // +1 est déjà le montant de la grosse tuile
+    expect(amounts.getAllByRole("button").map((b) => b.textContent)).toEqual(["+2", "+3", "+5"]);
+    fireEvent.click(amounts.getByRole("button", { name: "Aide à table : +3 points" }));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Aide à table · +3 pour Léo", expect.anything()));
+    expect(m.tap).toHaveBeenCalledWith("c1", { behaviorId: "b3", points: 3 });
+    const tile = document.querySelector("button.tap.bonus") as HTMLButtonElement;
+    await waitFor(() => expect(tile.disabled).toBe(false));
+    fireEvent.click(tile);
+    await waitFor(() => expect(m.tap).toHaveBeenLastCalledWith("c1", { behaviorId: "b3" }));
+  });
+
   it("utilise le libellé de l'illustration si la règle n'a pas de titre, et signale un échec", async () => {
     const ctx = makeCtx({ behaviors: [{ id: "x", kind: "bonus", title: "", emoji: "i:bh-hands", points: 2, active: true, sort: 1 }] });
     render(<KidPanel ctx={ctx} child={child()} onBack={() => undefined} />);
