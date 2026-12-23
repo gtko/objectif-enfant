@@ -11,6 +11,7 @@ L'aventure commence : chaque enfant a son héros en 3D, et toute l'app passe en 
 - **Chaque point gagné donne une pièce et un point d'expérience.** Le héros devient plus fort, apprend une technique par niveau et change d'équipement aux niveaux 3, 5, 7 et 10. L'expérience déjà gagnée compte.
 - Il **combat des monstres** : un appui donne un coup, cinq coups rechargent la technique spéciale. Un nouveau monstre s'ouvre tous les 5 points gagnés.
 - On s'en occupe : il **mange** et il **dort**. Chaque combat le fatigue, et une sieste complète dure 30 minutes.
+- Héros, monstres et camp sont en **3D lisse façon dessin animé** : grands yeux expressifs, armures qui brillent, vraies ombres, et une ambiance de couleurs par monde.
 - Le héros ne meurt jamais et ne perd jamais de niveau. Ses combats ne rapportent **aucun point** : seules les bonnes actions le font grandir.
 
 ### Une interface de jeu d'aventure
@@ -21,9 +22,8 @@ L'aventure commence : chaque enfant a son héros en 3D, et toute l'app passe en 
 ### Pour les parents
 - Une bonne action peut valoir **plus d'un point** : choisissez le nombre de points en un appui, 1 par défaut.
 
-### Installer ou mettre à jour l'app
-- **Android (téléphone et tablette)** : télécharger le fichier `.apk` joint à cette version et l'ouvrir sur l'appareil. Il remplace la version précédente sans perdre la connexion.
-- **Web** : https://objectif-enfant.gtux-prog.workers.dev
+### Mettre à jour l'app
+- **Web** (pas de version Android pour cette mise à jour) : https://objectif-enfant.gtux-prog.workers.dev
 
 ## [0.6.0] - 2026-12-13
 
