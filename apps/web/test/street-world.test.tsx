@@ -51,7 +51,7 @@ const body = (): Group => {
 };
 const beasts = named("slime", "slime-face", "hat-crown", "hat-mage", "boar-body", "boar-head", "boar-fl", "boar-fr", "boar-bl", "boar-br"), props = named("sword", "axe", "shield", "it-loaf", "it-coin", "g-Fern_1");
 const moves = ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Attack", "Hit_Chest", "Idle_Talking_Loop", "Interact"].map((n) => new AnimationClip(n, 1, []));
-const assets: Assets = { street: new Group(), bestiary: new Group(), harvest: new Group(), plants: named("P_Pine_5"), region: new Group(), props, beasts, moves: { hero: moves, baker: moves, seller: moves, walker: moves, smith: moves }, layout: { plants: [], solids: [], bakery: [-9.6, 8.4, 88], houses: [], towers: [] }, people: { hero: body(), baker: body(), seller: body(), walker: body(), smith: body() }, texture: () => new Texture(), settled: async () => [] };
+const assets: Assets = { street: new Group(), back: new Group(), rest: async () => undefined, bestiary: new Group(), harvest: new Group(), plants: named("P_Pine_5"), region: new Group(), props, beasts, moves: { hero: moves, baker: moves, seller: moves, walker: moves, smith: moves }, layout: { plants: [], solids: [], bakery: [-9.6, 8.4, 88], houses: [], towers: [] }, people: { hero: body(), baker: body(), seller: body(), walker: body(), smith: body() }, texture: () => new Texture(), settled: async () => [] };
 const faces = (o: { root: Group }): number[] => { let found: number[] = []; o.root.traverse((c) => { const m = c as Mesh; if (m.morphTargetInfluences?.length === 3) found = m.morphTargetInfluences; }); return found; };
 const town: Town = { boxes: [boxOf([0, -24, 2, 2, 0])], bakery: { x: -9.6, z: 8.4, turn: 1.53 } };
 
@@ -121,7 +121,7 @@ describe("partie complète", () => {
     const camera = { position: { set: vi.fn() }, lookAt: vi.fn() } as unknown as Cast["camera"], flames = { root: new Group(), light: vi.fn(), step: vi.fn() }, sails = vi.fn(), bridge = vi.fn(), city = vi.fn(), fresco = vi.fn(), folks = settle(streets, town, assets, matter);
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
-      town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
+      whole: true, town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
       pack: openPack(scene, { herds, models, matter, noise: vi.fn(), luck: () => 1, den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), burst: castBurst(), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
       director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails, bridge, city, fresco }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },

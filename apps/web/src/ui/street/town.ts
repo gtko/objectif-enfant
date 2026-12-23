@@ -22,7 +22,7 @@ function blaze(mesh: Mesh, matter: Matter): Group {
 }
 function buildStreet(assets: Assets, matter: Matter, sun: DirectionalLight): Group {
   const group = new Group(), onlySun = lights([sun]);
-  for (const mesh of [...meshesOf(assets.street), ...meshesOf(assets.region).filter((m) => [m.name, m.parent?.name].includes("town-back"))]) {
+  for (const mesh of [...meshesOf(assets.street), ...meshesOf(assets.back).filter((m) => [m.name, m.parent?.name].includes("town-back"))]) {
     const light = LIGHT[zoneOf(mesh)], kind = nameOf(mesh), shiny = kind === "MI_WindowGlass" || kind === "MI_Water";
     const material = matter(kind, light && !shiny ? { light } : {}) as MeshStandardNodeMaterial;
     // Le ciel et les rebonds sont déjà dans l'image de lumière : seul le soleil s'y ajoute.

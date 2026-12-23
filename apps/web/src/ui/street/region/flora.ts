@@ -17,10 +17,11 @@ const FAR_MOST = 2600;
 
 interface Bed { size: Size; meshes: { many: InstancedMesh; own: Matrix4 }[]; used: number }
 type PartsOf = (model: string) => Mesh[];
-function bedsOf(parts: PartsOf, matter: Matter): Map<string, Bed> {
-  const beds = new Map<string, Bed>();
+/** Ajoute les modèles déjà arrivés qui n'ont pas encore leur place ; rend les nouveaux. */
+function sowBeds(beds: Map<string, Bed>, parts: PartsOf, matter: Matter): InstancedMesh[] {
+  const fresh: InstancedMesh[] = [];
   for (const { model, size } of Object.values(CROPS).flat()) {
-    if (beds.has(model)) continue;
+    if (beds.has(model) || !parts(model).length) continue;
     const meshes = parts(model).map((part) => {
       const many = new InstancedMesh(part.geometry, matter((part.material as Material).name, { shade: true }), MOST[size]);
       many.frustumCulled = false;
@@ -30,8 +31,9 @@ function bedsOf(parts: PartsOf, matter: Matter): Map<string, Bed> {
       return { many, own: part.matrixWorld.clone() };
     });
     beds.set(model, { size, meshes, used: 0 });
+    fresh.push(...meshes.map((m) => m.many));
   }
-  return beds;
+  return fresh;
 }
 /** Un arbre lointain : un carré qui fait toujours face à la caméra. */
 function backdrop(atlas: Texture): { mesh: Mesh; spots: InstancedBufferAttribute; ranks: InstancedBufferAttribute; shape: InstancedBufferGeometry } {
@@ -54,12 +56,13 @@ function backdrop(atlas: Texture): { mesh: Mesh; spots: InstancedBufferAttribute
   return { mesh, spots, ranks, shape };
 }
 
-export interface Flora { root: Group; follow(at: Spot, reach: Reach): void }
+export interface Flora { root: Group; /** De nouveaux modèles sont arrivés : les planter aussi. */ grow(): InstancedMesh[]; follow(at: Spot, reach: Reach): void }
 export function buildFlora(garden: Garden, parts: PartsOf, dress: { matter: Matter; atlas: Texture }): Flora {
-  const root = new Group(), beds = bedsOf(parts, dress.matter), back = backdrop(dress.atlas), peg = new Object3D(), one = new Matrix4();
-  for (const bed of beds.values()) root.add(...bed.meshes.map((m) => m.many));
-  root.add(back.mesh);
+  const root = new Group(), beds = new Map<string, Bed>(), back = backdrop(dress.atlas), peg = new Object3D(), one = new Matrix4();
   let last: { at: Spot; reach: Reach } | null = null;
+  const grow = (): InstancedMesh[] => { const fresh = sowBeds(beds, parts, dress.matter); if (fresh.length) root.add(...fresh); last = null; return fresh; };
+  grow();
+  root.add(back.mesh);
   const plant = (p: Plant, k: number): void => {
     const bed = beds.get(p.model);
     if (!bed || bed.used >= MOST[bed.size]) return;
@@ -83,7 +86,7 @@ export function buildFlora(garden: Garden, parts: PartsOf, dress: { matter: Matt
     back.spots.needsUpdate = back.ranks.needsUpdate = true;
   };
   return {
-    root,
+    root, grow,
     follow: (at, reach) => {
       if (last && last.reach === reach && Math.hypot(at.x - last.at.x, at.z - last.at.z) < 5) return;
       last = { at, reach };

@@ -1,15 +1,10 @@
 /** Ressources, poissons et ligne de pêche en 3D. Chaque objet a son origine au sol, ou à la surface de l'eau pour la ligne. */
 import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicNodeMaterial, Mesh, MeshBasicNodeMaterial, RingGeometry, Vector3 } from "three/webgpu";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { Matter } from "../matter";
 import { castProp } from "../props";
 import { fishOf } from "./catalogue";
 import type { Catch } from "./fishing";
 import type { Growth } from "./gather";
-
-/** Le fichier des 42 objets ; à charger en entrant dans la région. */
-export const loadHarvest = async (): Promise<Group> => (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/rue/recolte.glb")).scene;
 
 export interface Cast<T> { root: Group; show(state: T, dt: number): void }
 /** Une plante ou un rocher : tremble à chaque coup, disparaît une fois récolté, repousse pendant les trois dernières secondes. */

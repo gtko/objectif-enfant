@@ -7,7 +7,7 @@ import { darken, DULL, sink } from "./gloom";
 import { floorAt, indoors, type Spot, toWorld } from "./ground";
 import { dropSpot, type Place, type Target, targetOf, wayTo, type World } from "./guide";
 import { DEPART, type Eye, EYE, motionOf, type Runner, shotOf, stepEye, stepRunner } from "./hero";
-import { isBusy, type Near, orders, radar, store, streetNow, tell } from "./link";
+import { type StreetHud, isBusy, type Near, orders, radar, store, streetNow, tell } from "./link";
 import { towerOpen } from "./late/tower";
 import { missionOf, pickUp, propOf } from "./quest";
 import { TOWNS } from "./region/atlas";
@@ -144,9 +144,11 @@ function closeScene(cast: Cast, state: State): void {
   else store(advance(streetNow().save));
   state.back = null;
 }
+/** La cinématique que l'histoire attend, ou celle que l'on veut revoir ; jamais pendant une conversation ou une pêche. */
+const sceneWanted = (hud: StreetHud): SceneId | null => (hud.playing && !hud.line && !hud.fishing ? (orders.replay ?? sceneNow(hud.save)) : null);
 /** Fait avancer la cinématique attendue, puis rend la main. Vrai tant qu'elle joue. */
 function cinema(cast: Cast, state: State, dt: number): boolean {
-  const hud = streetNow(), { director, region, hero } = cast, wanted = hud.playing && !hud.line && !hud.fishing ? (orders.replay ?? sceneNow(hud.save)) : null;
+  const hud = streetNow(), { director, region, hero } = cast, wanted = cast.whole ? sceneWanted(hud) : null;
   if (hud.film === null && wanted) openScene(cast, state, wanted);
   if (streetNow().film === null) return false;
   const now = orders.skip ? (director.stop(), null) : director.step(dt), { runner } = state;
@@ -201,6 +203,12 @@ function dress(cast: Cast, state: State, dt: number): void {
   mood(cast.light, { inside: indoors(cast.town, runner.at), talking: line !== null, wild }, dt);
 }
 
+function outdoors(cast: Cast, state: State, dt: number): void {
+  battle(cast, state, dt);
+  gathering(cast, state, dt);
+  shoreline(cast, state, dt);
+}
+
 export function createPlay(cast: Cast): Play {
   const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, breath: 0, back: null, wait: 0, guard: 0, dash: 0, falls: 0, look: 0, cast: 0, town: "valdore" };
   const rest = (): void => { Object.assign(pad, { turn: 0, tilt: 0, jump: false, hit: false }); };
@@ -210,9 +218,7 @@ export function createPlay(cast: Cast): Play {
     travel(cast, state);
     walk(cast, state, dt);
     borders(cast, state);
-    battle(cast, state, dt);
-    gathering(cast, state, dt);
-    shoreline(cast, state, dt);
+    if (cast.whole) outdoors(cast, state, dt);
     liven(cast.town, cast.folks, state.runner.at, { who: streetNow().line?.who ?? null, dt, lost: lostChild(streetNow().save) });
     companion(cast, state, dt);
     parcels(cast, state, dt);

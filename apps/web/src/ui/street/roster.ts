@@ -20,6 +20,7 @@ import type { Pack } from "./wild/pack";
 import type { Atlas } from "./wild/wilds";
 
 export interface Cast {
+  /** Tout le royaume est là. Avant, on ne joue qu'en ville : ni cinématique, ni bête, ni récolte. */ whole: boolean;
   town: Town; region: Pick<Region, "follow" | "flames" | "sails" | "bridge" | "city" | "fresco">;
   folks: readonly Neighbour[]; hero: Actor; gear: Gear; beacon: Beacon; parcel: Parcel; camera: PerspectiveCamera; light: Daylight;
   pack: Pack; harvest: Harvest; angler: Angler; fox: Fox; mount: Mount; /** Lanterne portée la nuit. */ lamp: Lamp; clouds: Clouds; burst: Burst; director: Director; wilds: Atlas;

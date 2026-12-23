@@ -102,14 +102,20 @@ describe("la végétation à l'écran", () => {
     flora.follow({ x: 61, z: 330 }, REACH.high);
     expect(count()).toBeGreaterThan(first);
   });
-  it("la région se monte avec les modèles des trois fichiers", () => {
+  it("la région se monte avec les modèles des quatre fichiers ; les villes s'y ajoutent en route", () => {
     const names = [...new Set(Object.values(CROPS).flat().map((c) => c.model))], stock = (list: string[]): Group => new Group().add(...list.map((n) => parts(n)[0] as Mesh)) as Group;
-    const assets = { region: stock(names.slice(0, 4)), plants: stock(names.slice(4)), props: stock(["lamp"]), texture: () => new Texture() } as unknown as Assets, find = shelf(assets);
+    const late = stock(names.slice(0, 4)), assets = { region: new Group(), back: stock(["tower"]), plants: stock(names.slice(4)), props: stock(["lamp"]), texture: () => new Texture() } as unknown as Assets, find = shelf(assets);
+    expect(find(names[0]!)).toHaveLength(0);
+    const region = buildRegion(assets, matter), before = region.root.children.length;
+    region.bridge(true);
+    region.follow({ x: 0, z: 60 }, "low", 0.1);
+    assets.region.add(late);
+    expect(region.settle().length).toBeGreaterThan(1);
+    for (const change of ["sails", "bridge", "city", "fresco"] as const) region[change](true);
     expect([names[0]!, names[6]!, "lamp", "inconnu"].map((n) => find(n).length)).toEqual([1, 1, 1, 0]);
     expect(find("lamp")).toBe(find("lamp"));
-    const region = buildRegion(assets, matter);
     region.follow({ x: 0, z: 60 }, "low", 0.1);
-    expect(region.root.children).toHaveLength(4);
+    expect(region.root.children).toHaveLength(before + 1);
     expect(region.ground.height({ x: 0, z: 60 })).toBe(land.height({ x: 0, z: 60 }));
   });
   it("vitres opaques, toits teintés et feuillages se fabriquent", () => {

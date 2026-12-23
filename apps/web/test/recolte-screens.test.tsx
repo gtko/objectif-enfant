@@ -3,7 +3,7 @@ import { Group, Mesh, MeshBasicMaterial } from "three/webgpu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { slotOf } from "../src/ui/street/recolte/AbacusBoard";
 import { BagPanel } from "../src/ui/street/recolte/BagPanel";
-import { AFAR, bobOf, castAngler, castFish, castResource, farOf, lengthOf, loadHarvest } from "../src/ui/street/recolte/cast";
+import { AFAR, bobOf, castAngler, castFish, castResource, farOf, lengthOf } from "../src/ui/street/recolte/cast";
 import type { Catch } from "../src/ui/street/recolte/fishing";
 import { Fishing } from "../src/ui/street/recolte/FishingPanel";
 import { RIPE } from "../src/ui/street/recolte/gather";
@@ -140,6 +140,5 @@ describe("objets en 3D", () => {
     const fish = castFish("gardon", models, matter);
     fish.show(1, 0.1);
     expect(fish.root.children[0]?.rotation.y).toBeGreaterThan(0);
-    expect((await loadHarvest()).name).toBe("/rue/recolte.glb");
   });
 });

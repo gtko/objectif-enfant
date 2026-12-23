@@ -1,6 +1,6 @@
 /** Matières de la rue, d'après le nom donné dans Blender. La lumière indirecte vient d'une image calculée par lancer de rayons. */
 import { Color, DataTexture, DoubleSide, EquirectangularReflectionMapping, FrontSide, LinearFilter, type Material, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, type Texture } from "three/webgpu";
-import { cameraViewMatrix, color, float, luminance, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture as sample, time, uv, vec2, vec3, vec4, vertexColor } from "three/tsl";
+import { cameraViewMatrix, color, float, luminance, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture as sample, time, uniform, uv, vec2, vec3, vec4, vertexColor } from "three/tsl";
 import type { Assets } from "./assets";
 import { ember, flame, spark } from "./fire";
 
@@ -89,9 +89,9 @@ function drape(m: MeshStandardNodeMaterial, l: Look, { dye, tint, shade }: Matte
   if (!FLAT.has(l.map)) m.normalMap = texture(`${l.map}-n`);
   if (dye !== undefined) m.colorNode = l.map.startsWith("Hair") ? dyed(image, dye, 0.94) : dyed(image, dye);
   if (tint !== undefined) m.colorNode = dyed(image, tint, 1);
-  if (l.glow) m.emissiveNode = sample(image, uv()).rgb.mul(color(m.color)).mul(l.glow);
+  if (l.glow) m.emissiveNode = sample(image, uv()).rgb.mul(uniform(m.color)).mul(uniform(l.glow));
   // L'herbe de la campagne prend la lumière du sol qui la porte : sinon elle paraît noire.
-  if (shade && l.cut) { m.normalNode = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz; m.colorNode = lush(image).mul(vec4(color(m.color), 1)).mul(vec4(1.75, 1.75, 1.6, 1)); }
+  if (shade && l.cut) { m.normalNode = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz; m.colorNode = lush(image).mul(vec4(uniform(m.color), 1)).mul(vec4(1.75, 1.75, 1.6, 1)); }
 }
 /** Le pied des herbes est presque noir dans l'image : on le ramène au vert du pré. */
 function lush(image: Texture) {
@@ -130,14 +130,15 @@ function decode(image: Texture) {
   // Un peu moins de couleur dans la lumière : les bougies restent chaudes sans tout peindre en orange.
   return mix(vec3(luminance(lit)), lit, 0.78);
 }
+/** La teinte est un réglage, pas un texte du programme : toutes les tenues partagent le même programme graphique. */
 function dyed(image: Texture, dye: number, share = 0.72) {
   const raw = sample(image, uv()).rgb;
-  return mix(raw, color(dye).mul(luminance(raw).mul(3.2)), share);
+  return mix(raw, uniform(new Color(dye)).mul(luminance(raw).mul(3.2)), uniform(share));
 }
 /** Vent léger, plus fort en hauteur. */
 function breeze(force: number, planted: boolean) {
   const high = planted ? positionGeometry.y.add(1) : positionLocal.y.min(4).mul(0.5);
   const gust = sin(time.mul(1.5).add(positionWorld.x.mul(0.4)).add(positionWorld.z.mul(0.3))).add(sin(time.mul(3.6).add(positionLocal.x.mul(2))).mul(0.4));
-  const push = vec2(1, 0.5).mul(gust).mul(force).mul(high);
+  const push = vec2(1, 0.5).mul(gust).mul(uniform(force)).mul(high);
   return vec3(push.x, 0, push.y);
 }
