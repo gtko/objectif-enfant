@@ -6,8 +6,12 @@ interface Site extends Spot { /** Rayon gardé sans arbre. */ r: number; /** Rep
 export const PLACES: Readonly<Record<Place, Site>> = {
   flamme: { x: -9, z: 46, r: 9 }, taniere: { x: 104, z: 66, r: 16, den: true },
   port: { x: -330, z: 130, r: 9 }, moulin: { x: -190.7, z: 71.7, r: 9 }, pre: { x: -160, z: 30, r: 16, den: true },
+  chenevert: { x: 170, z: 250, r: 9 }, souche: { x: 116, z: 296, r: 6 }, rocher: { x: 70, z: 275, r: 8 }, clairiere: { x: 76, z: 225, r: 16, den: true },
+  lanterne: { x: 60, z: 430, r: 9 }, cabane: { x: -52.1, z: 341.4, r: 8 }, toile: { x: -30, z: 450, r: 16, den: true },
 };
-export const PLACE_NAMES: Readonly<Record<Place, string>> = { flamme: "la Flamme de Valdoré", taniere: "la tanière du grand sanglier", port: "la place de Port-Mouette", moulin: "le moulin de Perrine", pre: "le grand pré" };
+export const PLACE_NAMES: Readonly<Record<Place, string>> = { flamme: "la Flamme de Valdoré", taniere: "la tanière du grand sanglier", port: "la place de Port-Mouette", moulin: "le moulin de Perrine", pre: "le grand pré",
+  chenevert: "la place de Chênevert", souche: "la vieille souche", rocher: "le rocher moussu", clairiere: "la clairière du vieux chêne", lanterne: "la place de Lanterne-les-Bois", cabane: "la vieille cabane", toile: "la grande toile",
+};
 /** On est arrivé quand on est aussi près. */
 export const ARRIVED = 7.5;
 export const awayFrom = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.z - b.z);

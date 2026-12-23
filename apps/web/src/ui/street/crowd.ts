@@ -26,13 +26,18 @@ export interface Folk {
 const RAD = Math.PI / 180;
 const ring = (r: number, turns: number, { x, z }: Spot = { x: 0, z: -24 }): Spot[] => Array.from({ length: turns }, (_, i) => ({ x: x + Math.sin((i / turns) * 2 * Math.PI) * r, z: z + Math.cos((i / turns) * 2 * Math.PI) * r }));
 
-/** Ceux qui vivent loin de Valdoré : Port-Mouette et son moulin. */
+/** Ceux qui vivent loin de Valdoré : sur le port et au moulin, puis dans la forêt. */
 function farFolk(): Folk[] {
-  const port = townOf("mouette").at, { moulin } = PLACES;
+  const port = townOf("mouette").at, { moulin, chenevert, lanterne } = PLACES;
   return [
     { id: "captain", body: "smith", at: { x: port.x - 3.6, z: port.z + 5.6 }, heading: 150 * RAD, move: "Idle_Loop", size: 1.06, head: 1.12, cloth: 0x2f62b0, hair: 0xf0ece6 },
     { id: "miller", body: "seller", at: { x: moulin.x + 1.6, z: moulin.z - 1.4 }, heading: 20 * RAD, move: "Idle_Loop", size: 0.96, head: 1.16, cloth: 0xfff0cc, hair: 0xb8501e },
     { id: "nino", body: "smith", at: { x: port.x + 4.6, z: port.z }, heading: 0, move: "Idle_Loop", size: 0.66, head: 1.38, cloth: 0xe85a4a, hair: 0x2a1c16, pace: 2, path: ring(4.8, 16, port) },
+    { id: "woodman", body: "smith", at: { x: chenevert.x - 4.4, z: chenevert.z + 4.6 }, heading: 140 * RAD, move: "Idle_Loop", size: 1.12, head: 1.1, cloth: 0xb0402c, hair: 0x8a4a20 },
+    { id: "ranger", body: "walker", at: { x: chenevert.x + 5, z: chenevert.z + 3.6 }, heading: -120 * RAD, move: "Idle_Loop", size: 0.97, head: 1.15, cloth: 0x5fae5a, hair: 0xe8d08a },
+    { id: "mamie", body: "seller", at: { x: lanterne.x - 4.6, z: lanterne.z + 4.4 }, heading: 140 * RAD, move: "Idle_Loop", size: 0.86, head: 1.2, cloth: 0xc89adf, hair: 0xf2eeee },
+    { id: "lampist", body: "baker", at: { x: lanterne.x + 5, z: lanterne.z + 3.4 }, heading: -120 * RAD, move: "Interact", size: 1, head: 1.14, cloth: 0xf2b43a, hair: 0x4a3020 },
+    { id: "pipo", body: "smith", at: { x: lanterne.x + 5.2, z: lanterne.z }, heading: 0, move: "Idle_Loop", size: 0.62, head: 1.42, cloth: 0x6fd0c0, hair: 0xc8783a, pace: 2, path: ring(5.2, 16, lanterne) },
   ];
 }
 /** Tous les habitants. Les corps sont partagés : tenue, cheveux, taille et couleurs changent. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { boxOf, floorAt, type Spot, stepTo, type Town, walkable } from "../src/ui/street/ground";
+import { folkOf } from "../src/ui/street/crowd";
+import { boxOf, floorAt, isClear, type Spot, stepTo, type Town, walkable } from "../src/ui/street/ground";
 import { RUN, STRIDE, stepRunner, DEPART } from "../src/ui/street/hero";
 import { BIOMES, LAKES, SEA, TOWNS, WALLS } from "../src/ui/street/region/atlas";
 import { footing, inWalls, RAMPART } from "../src/ui/street/region/footing";
@@ -7,6 +8,7 @@ import { biomeAt, raiseLand, realms, steepAt, townAt } from "../src/ui/street/re
 import { dice, hash, lerp, noise, step01 } from "../src/ui/street/region/noise";
 import { Garden, PLOT, plotOf } from "../src/ui/street/region/sow";
 import { DECKS, everyPiece, gatesOf, planOf, SIGHTS, solidOf, standsOf } from "../src/ui/street/region/villages";
+import { PLACES } from "../src/ui/street/tale/places";
 
 const land = raiseLand(), garden = new Garden(land), ground = footing(land, garden);
 const town: Town = { boxes: [boxOf([0, -24, 2, 2, 0])], bakery: { x: -9.6, z: 8.4, turn: 1.53 }, wide: ground };
@@ -75,6 +77,22 @@ describe("villes et lieux", () => {
   });
 });
 
+describe("lieux de l'histoire", () => {
+  it("chacun est au sec, sans pente, et l'on peut s'y tenir", () => {
+    for (const [name, p] of Object.entries(PLACES)) {
+      expect(walkable(town, p), name).toBe(true);
+      expect(land.height(p), name).toBeGreaterThan(land.water(p));
+      expect(steepAt(land, p), name).toBeLessThan(0.35);
+    }
+  });
+  it("les habitants des autres villes ont la place de vivre et de courir", () => {
+    for (const f of folkOf(town).filter((o) => townAt(o.at) > 0)) for (const p of [f.at, ...(f.path ?? [])]) {
+      expect(walkable(town, p), f.id).toBe(true);
+      expect(ground.near(p).some((b) => Math.hypot(b.x - p.x, b.z - p.z) < Math.min(b.hw, b.hd)), f.id).toBe(false);
+    }
+  });
+});
+
 describe("marcher dans la campagne", () => {
   it("les remparts arrêtent, la porte laisse passer", () => {
     const go = (from: Spot, dx: number, dz: number): Spot => { let p = from; for (let i = 0; i < 160; i++) p = stepTo(town, p, dx, dz); return p; };
@@ -114,5 +132,7 @@ describe("ce qui pousse", () => {
     if (!tree) throw new Error("pas d'arbre");
     expect(garden.solids(tree).some((b) => b.x === tree.x && b.hw > 0)).toBe(true);
     expect(ground.near(tree).some((b) => b.x === tree.x)).toBe(true);
+    expect([isClear(town, tree), isClear(town, PLACES.chenevert), isClear(town, { x: 0, z: -24 })]).toEqual([false, false, false]);
+    expect(isClear(town, { x: PLACES.chenevert.x + 5, z: PLACES.chenevert.z + 5 })).toBe(true);
   });
 });

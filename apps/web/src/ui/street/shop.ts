@@ -19,6 +19,8 @@ export const GOODS: readonly Good[] = [
   { id: "slime", slot: "pet", name: "Petite gelée", note: "Elle te suit partout", price: 120 },
   { id: "brillelame", slot: "weapon", name: "Brillelame", note: "Forgée par Aldric, elle frappe deux fois plus fort", price: 0, gift: true },
   { id: "marin", slot: "cloth", name: "Tenue de marin", note: "Offerte par le port de Port-Mouette", price: 0, dye: 0x2f86d8, gift: true },
+  { id: "renardeau", slot: "pet", name: "Roussette", note: "La renarde de Sylvette te suit partout", price: 0, gift: true },
+  { id: "lucioles", slot: "cloth", name: "Tenue des lucioles", note: "Dorée comme une lanterne", price: 0, dye: 0xf0a81e, gift: true },
 ];
 export const POTIONS_MAX = 5;
 export const goodOf = (id: string | undefined): Good | undefined => GOODS.find((g) => g.id === id);

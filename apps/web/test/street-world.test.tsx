@@ -16,12 +16,15 @@ import { DEPART, EYE } from "../src/ui/street/hero";
 import { castProp } from "../src/ui/street/props";
 import { TOWNS } from "../src/ui/street/region/atlas";
 import { FRESH, type Save } from "../src/ui/street/quest";
-import { gloom } from "../src/ui/street/gloom";
+import { dusk, gloom } from "../src/ui/street/gloom";
 import type { Cast, State } from "../src/ui/street/roster";
+import { QUESTS } from "../src/ui/street/tale/chapters";
 import { createDirector, secsOf, viewAt } from "../src/ui/street/tale/director";
 import { PLACES } from "../src/ui/street/tale/places";
 import { SCENES } from "../src/ui/street/tale/scenes";
 import { openAngler } from "../src/ui/street/wild/angler";
+import { castLamp } from "../src/ui/street/tale/lamp";
+import { openFox, skirt, trot, wishOf } from "../src/ui/street/wild/fox";
 import { openHarvest } from "../src/ui/street/wild/harvest";
 import { openPack } from "../src/ui/street/wild/pack";
 
@@ -110,7 +113,7 @@ describe("partie complète", () => {
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
       town: open, region: { follow: vi.fn(), flames, sails }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
-      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter),
+      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
       director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
     };
@@ -299,6 +302,53 @@ describe("partie complète", () => {
     run(Math.ceil(seconds("phare") * 20) + 6);
     expect(cast.region.flames.light).toHaveBeenLastCalledWith(["valdore", "mouette"]);
     expect(streetNow().save).toMatchObject({ tale: 11, worn: { cloth: "marin" } });
+  });
+  it("la nuit des lanternes : il fait noir dans la forêt, Pipo a disparu, puis tout s'illumine", () => {
+    const quest = (id: string): number => QUESTS.findIndex((q) => q.id === id), pipo = () => cast.folks.find((f) => f.folk.id === "pipo")?.actor.root.visible;
+    store({ ...FRESH, tale: quest("recherche"), stage: 0 });
+    play.put({ at: PLACES.lanterne });
+    run(200);
+    expect(dusk.value).toBeGreaterThan(0.6);
+    expect([pipo(), cast.lamp.root.visible]).toEqual([false, true]);
+    for (const [id, stage] of [["recherche", 2], ["reine", 2], ["reine", 4], ["reine", 6]] as const) {
+      const now = quest(id), step = QUESTS[now]?.steps[stage];
+      if (step?.do !== "scene") throw new Error("pas une cinématique");
+      store({ ...FRESH, tale: now, stage });
+      run(Math.ceil(SCENES[step.id].shots.reduce((sum, _, n) => sum + secsOf(step.id, n), 0) * 20) + 6);
+      expect(streetNow().film, step.id).toBeNull();
+    }
+    expect(streetNow().save).toMatchObject({ tale: quest("reine") + 1, worn: { cloth: "lucioles" } });
+    expect(cast.region.flames.light).toHaveBeenLastCalledWith(["valdore", "mouette", "lanterne"]);
+    play.put({ at: PLACES.lanterne });
+    run(200);
+    expect([pipo(), dusk.value < 0.05, cast.lamp.root.visible]).toEqual([true, true, false]);
+  });
+  it("Roussette court devant pendant la piste, attend, puis suit le héros une fois offerte", () => {
+    const fox = vi.spyOn(cast.fox, "step"), piste = QUESTS.findIndex((q) => q.id === "piste");
+    store({ ...FRESH, tale: piste, stage: 1 });
+    play.put({ at: { x: 170, z: 250 } });
+    run(20);
+    expect(fox).toHaveBeenLastCalledWith(expect.anything(), PLACES.souche, { shown: true, dt: 0.05 });
+    store({ ...FRESH, tale: 99, worn: { pet: "renardeau" } });
+    run(2);
+    expect(fox).toHaveBeenLastCalledWith(expect.anything(), null, { shown: true, dt: 0.05 });
+    store({ ...FRESH, tale: 99 });
+    run(1);
+    expect(fox).toHaveBeenLastCalledWith(expect.anything(), null, { shown: false, dt: 0.05 });
+    const hero = { x: 0, z: 0 }, goal = { x: 0, z: 40 };
+    expect(wishOf(hero, { x: 0, z: 3 }, goal)).toEqual({ x: 0, z: 6 });
+    expect(wishOf(hero, { x: 0, z: 14 }, goal)).toEqual({ x: 0, z: 14 });
+    expect(wishOf(hero, { x: 0, z: 2 }, null)).toEqual({ x: 0, z: 2 });
+    expect(trot(hero, { x: 0, z: 60 }, goal, 0.1)).toEqual({ at: { x: 1.6, z: 1.2 }, speed: 0 });
+    // Une maison barre la route : elle en fait le tour, sans jamais y entrer.
+    const free = (p: { x: number; z: number }): boolean => Math.abs(p.x) > 4 || p.z < 5 || p.z > 11;
+    let trail = { at: { x: 0.5, z: 0 }, side: 1 };
+    for (let i = 0; i < 200 && trail.at.z < 13; i++) { const long = Math.hypot(trail.at.x, 16 - trail.at.z) / 0.4; trail = skirt(trail.at, { x: trail.at.x - trail.at.x / long, z: trail.at.z + (16 - trail.at.z) / long }, trail.side, free); expect(free(trail.at)).toBe(true); }
+    expect(trail.at.z).toBeGreaterThanOrEqual(13);
+    expect(skirt(hero, goal, 1, () => false)).toEqual({ at: hero, side: 1 });
+    let at = { x: 0, z: 0.5 };
+    for (let i = 0; i < 80; i++) at = trot(hero, at, goal, 0.05).at;
+    expect(at.z).toBeGreaterThan(5.5);
   });
   it("loin d'un habitant, il n'est ni dessiné ni animé", () => {
     const shown = (id: string): boolean | undefined => cast.folks.find((f) => f.folk.id === id)?.actor.root.visible;

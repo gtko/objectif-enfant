@@ -6,7 +6,7 @@ import { castBeacon, castParcel } from "./beacon";
 import { type Engine, startEngine } from "./engine";
 import { Gauge, nextTier, TIERS, type Tier } from "./gauge";
 import { castGear } from "./gear";
-import { boxOf, floorAt, type Town } from "./ground";
+import { boxOf, floorAt, isClear, type Town } from "./ground";
 import { type Eye, type Runner } from "./hero";
 import { castActor } from "./actor";
 import { radar, streetNow, tell } from "./link";
@@ -17,9 +17,11 @@ import { buildRegion, type Region } from "./region/region";
 import type { Cast } from "./roster";
 import { daylight } from "./sky";
 import { createDirector } from "./tale/director";
+import { castLamp } from "./tale/lamp";
 import { buildTown } from "./town";
 import { sfx } from "./voice";
 import { openAngler } from "./wild/angler";
+import { openFox } from "./wild/fox";
 import { openHarvest } from "./wild/harvest";
 import { openPack } from "./wild/pack";
 import { openAtlas } from "./wild/wilds";
@@ -64,21 +66,21 @@ function drive(canvas: HTMLCanvasElement, { engine, camera, step, fixed }: Drive
 }
 
 /** Tout ce qui vit hors des murs : troupeaux, plantes, pêche. */
-function wildlife(scene: Scene, town: Town, region: Region, { assets, matter }: { assets: Assets; matter: Matter }): Pick<Cast, "pack" | "harvest" | "angler" | "wilds"> {
+function wildlife(scene: Scene, town: Town, region: Region, { assets, matter }: { assets: Assets; matter: Matter }): Pick<Cast, "pack" | "harvest" | "angler" | "wilds" | "fox"> {
   const busy = { of: (_key: string): boolean => false }, wilds = openAtlas(region.land, (key) => busy.of(key)), { bestiary, harvest: models } = assets;
   const pack = openPack(scene, { herds: wilds.herds, models: bestiary, matter, noise: sfx, den: (at, r) => ({ ...at, r, boxes: region.ground.near(at), floor: (p) => floorAt(town, p) }) }), harvest = openHarvest(scene, { patches: wilds.patches, models, matter });
   busy.of = (key) => pack.resting(key) || harvest.resting(key);
-  return { pack, harvest, wilds, angler: openAngler(scene, models, matter) };
+  return { pack, harvest, wilds, angler: openAngler(scene, models, matter), fox: openFox(scene, bestiary, matter, { floor: (p) => floorAt(town, p), free: (p) => isClear(town, p) }) };
 }
 
 export async function startStreet(canvas: HTMLCanvasElement, options: StageOptions = {}): Promise<Stage> {
   const tier = options.tier ?? "high", scene = new Scene(), camera = new PerspectiveCamera(52, 16 / 9, 0.12, 1300);
   const assets = await loadAssets((part) => tell({ part })), matter = matterOf(assets.texture), region = buildRegion(assets, matter), town = { ...townOf(assets), wide: region.ground }, light = daylight(scene, TIERS[tier].shadow);
   const streets = buildTown(assets, matter, light.sun), stock = { props: assets.props, beasts: assets.beasts, matter };
-  const hero = castActor(assets.people.hero, assets.moves, matter, { size: 0.76, head: 1.4, cloth: 0x4a5ea8, hair: 0x3a2618 }), beacon = castBeacon(), folks = settle(streets, town, assets, matter);
-  scene.add(streets, region.root, hero.root, beacon.root);
+  const hero = castActor(assets.people.hero, assets.moves, matter, { size: 0.76, head: 1.4, cloth: 0x4a5ea8, hair: 0x3a2618 }), beacon = castBeacon(), lamp = castLamp(), folks = settle(streets, town, assets, matter);
+  scene.add(streets, region.root, hero.root, beacon.root, lamp.root);
   const cast: Cast = {
-    town, region, folks, hero, beacon, camera, light,
+    town, region, folks, hero, beacon, lamp, camera, light,
     parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock), ...wildlife(scene, town, region, { assets, matter }),
     director: createDirector({ town, folks, hero, camera, scene, models: assets.bestiary, matter, flames: region.flames, sails: region.sails }),
   };
