@@ -83,7 +83,7 @@ export interface SettleCalendar {
 
 /**
  * Vrai si la période ouverte a déjà été validée en avance : elle ne vise plus la prochaine échéance mais une suivante.
- * Une validation manuelle n'est alors plus possible avant que l'échéance sautée soit passée (pas de double gain).
+ * Voir `dayClosed` (day.ts), qui compte aussi la nuit avec la veille.
  */
 export function validatedEarly(periodEndAt: number, nowMs: number, calendar: SettleCalendar): boolean {
   return periodEndAt > nextSettleAt(nowMs, calendar.timeZone, calendar.days, calendar.hour);

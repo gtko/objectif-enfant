@@ -6,7 +6,7 @@ Des règles claires, des points à garder chaque jour ou chaque semaine, et des 
 - **Enfants** (tablette Android) : leurs points du jour ou de la semaine, leur cagnotte en points et en euros, leur objectif d'épargne, la boutique et l'historique.
 - **Deux rythmes au choix** (Réglages) :
   - *chaque semaine* (par défaut) : 50 points, bilan le vendredi à 18 h ;
-  - *chaque jour* : 10 points par jour, versés dans la cagnotte chaque soir à 20 h. Un parent peut valider la journée plus tôt avec l'enfant (bouton « Valider la journée »), une seule fois par jour : la validation automatique du soir est alors sautée.
+  - *chaque jour* : 10 points par jour, versés dans la cagnotte chaque soir à 20 h. Un parent peut valider la journée plus tôt avec l'enfant (bouton « Valider la journée »), une seule fois par jour : la validation automatique du soir est alors sautée. Une journée va jusqu'au matin (6 h) : valider après minuit compte pour la veille. « Rouvrir la journée » annule la dernière validation pour corriger un oubli, puis valider de nouveau.
 - Jours, heure (heure locale de la famille) et nombre de points sont réglables. Changer de rythme fait le bilan tout de suite.
 
 ## Règles du jeu

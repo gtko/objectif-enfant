@@ -9,6 +9,7 @@ import { int, intList, notFound, readJson, reqStr, str, type Json } from "./plat
 import { startInterest } from "./platform/interest";
 import { familyView } from "./platform/views";
 import { runBilan } from "./platform/bilan";
+import { reopenDay } from "./platform/reopen";
 import { loadFamily, moveOpenPeriods } from "./platform/weeks";
 import type { FamilyRow } from "./platform/rows";
 
@@ -127,10 +128,20 @@ export const familyRoutes = new Hono<AppEnv>()
   })
   /**
    * Validation avant l'heure pour toute la famille (« Valider la journée », « Faire le bilan maintenant »).
-   * Une période déjà validée en avance n'est pas validée une seconde fois : settled vaut alors 0.
+   * Une validation dans la nuit compte pour la veille. Une journée déjà validée ne l'est pas une seconde fois : settled vaut alors 0.
    */
   .post("/settle-now", async (c) => {
     const s = c.get("session");
     const results = await runBilan(c.env.DB, c.get("now"), { familyId: s.familyId, mode: "manual" });
     return c.json({ settled: results.length, results });
+  })
+  /**
+   * « Rouvrir la journée » : annule la dernière validation de la journée vécue pour toute la famille. Les points versés sont repris,
+   * la journée continue et se valide de nouveau. spent : enfants qui ont déjà dépensé ces points, leur journée reste validée.
+   */
+  .post("/reopen-day", async (c) => {
+    const db = c.env.DB;
+    const family = await loadFamily(db, c.get("session").familyId);
+    if (!isDaily(maskToDays(family.settle_days))) throw new HTTPException(409, { message: "Seule une journée se rouvre, pas une semaine" });
+    return c.json(await reopenDay(db, family, c.get("now")));
   });

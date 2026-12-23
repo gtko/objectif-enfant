@@ -8,6 +8,8 @@
 (*   cagnotte ; le cron peut se déclencher plusieurs fois (ou deux workers  *)
 (*   en même temps) : la semaine n'est créditée qu'une seule fois ;         *)
 (* - après la clôture, les points de la semaine sont gelés ;                *)
+(* - un parent peut rouvrir la dernière clôture : la cagnotte rend les       *)
+(*   points versés, sauf si l'enfant les a déjà dépensés ;                   *)
 (* - l'enfant achète une récompense seulement s'il a assez dans la cagnotte.*)
 (* TLC explore tous les entrelacements et prouve les invariants du .cfg.    *)
 (***************************************************************************)
@@ -53,6 +55,14 @@ Settle == IF Open
                /\ UNCHANGED <<week, points, spent>>
           ELSE UNCHANGED vars
 
+\* « Rouvrir la journée » : la dernière clôture est annulée, la période reprend avec ses points.
+Reopen == /\ ~Open
+          /\ wallet >= points
+          /\ settled' = week - 1
+          /\ wallet' = wallet - points
+          /\ credited' = credited - points
+          /\ UNCHANGED <<week, points, spent>>
+
 NewWeek == /\ ~Open
            /\ week < Weeks
            /\ week' = week + 1
@@ -64,7 +74,7 @@ Buy(p) == /\ wallet >= p
           /\ spent' = spent + p
           /\ UNCHANGED <<week, points, settled, credited>>
 
-Next == Penalty \/ Bonus \/ Settle \/ NewWeek \/ \E p \in Prices : Buy(p)
+Next == Penalty \/ Bonus \/ Settle \/ Reopen \/ NewWeek \/ \E p \in Prices : Buy(p)
 
 Spec == Init /\ [][Next]_vars
 

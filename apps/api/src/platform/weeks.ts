@@ -1,5 +1,5 @@
 /** Périodes de points (une semaine ou une journée selon le rythme de la famille) : ouverture, score courant et validation. */
-import { isDaily, isPerfect, maskToDays, movedDeadline, nextSettleAt, periodBase, settleWeek, validatedEarly, weekScore, xpGain } from "@objectif-enfant/core";
+import { dayClosed, isDaily, isPerfect, maskToDays, movedDeadline, nextSettleAt, periodBase, settleWeek, weekScore, xpGain, type SettleCalendar } from "@objectif-enfant/core";
 import { all, first, newId, run, stmt } from "./db";
 import type { ChildRow, FamilyRow, WeekRow } from "./rows";
 
@@ -46,7 +46,7 @@ export async function setPresence(db: D1Database, family: FamilyRow, opts: { chi
  * et se termine à la nouvelle heure, tout de suite (pas seulement à partir de la période suivante).
  */
 export async function moveOpenPeriods(db: D1Database, family: FamilyRow): Promise<void> {
-  const calendar = { timeZone: family.timezone, days: maskToDays(family.settle_days), hour: family.settle_hour };
+  const calendar = calendarOf(family);
   const open = await all<WeekRow>(db, "SELECT * FROM weeks WHERE status = 'open' AND family_id = ?", family.id);
   for (const week of open) {
     await run(db, "UPDATE weeks SET end_at = ? WHERE id = ? AND status = 'open'", movedDeadline(week.end_at, calendar), week.id);
@@ -124,13 +124,26 @@ async function settleOne(db: D1Database, week: WeekRow, now: number, opts: { mod
   return written[0]?.meta.changes === 1 && week.max_points > 0 ? { childId: child.id, earned: result.earned, max: week.max_points } : null;
 }
 
-/** Périodes ouvertes d'une famille qu'un parent peut encore valider maintenant (pas déjà validées en avance). */
+/** Calendrier des validations de la famille. */
+export const calendarOf = (family: FamilyRow): SettleCalendar => ({ timeZone: family.timezone, days: maskToDays(family.settle_days), hour: family.settle_hour });
+
+export type OpenWeek = WeekRow & { last_end: number | null };
+
+/** Périodes ouvertes d'une famille, avec l'échéance de la dernière période validée de l'enfant. */
+export const openWeeks = (db: D1Database, familyId: string): Promise<OpenWeek[]> =>
+  all<OpenWeek>(
+    db,
+    `SELECT w.*, (SELECT p.end_at FROM weeks p WHERE p.child_id = w.child_id AND p.status = 'settled' ORDER BY p.settled_at DESC, p.end_at DESC LIMIT 1) AS last_end
+      FROM weeks w WHERE w.status = 'open' AND w.family_id = ?`,
+    familyId,
+  );
+
+/** Périodes ouvertes d'une famille qu'un parent peut encore valider maintenant (la journée vécue n'est pas déjà validée). */
 async function openToValidate(db: D1Database, familyId: string, now: number, mode: SettleMode): Promise<WeekRow[]> {
-  const open = await all<WeekRow>(db, "SELECT * FROM weeks WHERE status = 'open' AND family_id = ?", familyId);
+  const open = await openWeeks(db, familyId);
   if (mode === "replan") return open;
   const family = await loadFamily(db, familyId);
-  const calendar = { timeZone: family.timezone, days: maskToDays(family.settle_days), hour: family.settle_hour };
-  return open.filter((week) => !validatedEarly(week.end_at, now, calendar));
+  return open.filter((week) => !dayClosed({ open: week.end_at, last: week.last_end }, now, calendarOf(family)));
 }
 
 /**

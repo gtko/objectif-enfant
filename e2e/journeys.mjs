@@ -106,6 +106,14 @@ try {
     await tablet.getByLabel('10 sur 10').waitFor();
     await tablet.getByLabel('Ma cagnotte : 59 points').waitFor();
   });
+  await check('le parent rouvre la journée et la valide de nouveau', async () => {
+    await parent.getByRole('button', { name: 'Rouvrir la journée' }).click();
+    await parent.getByText('Journée rouverte').waitFor();
+    await parent.getByRole('button', { name: 'Valider la journée' }).click();
+    await parent.getByText('Journée validée : Léo +10').waitFor();
+    await tablet.reload();
+    await tablet.getByLabel('Ma cagnotte : 59 points').waitFor();
+  });
   await check('l’enfant choisit son héros, le nourrit et gagne son premier combat', async () => {
     await tablet.getByRole('navigation', { name: 'Navigation enfant' }).getByRole('button', { name: 'Héros' }).click();
     await tablet.getByRole('radio', { name: /Ninja/ }).click();
