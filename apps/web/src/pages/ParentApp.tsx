@@ -3,6 +3,7 @@ import { api, ApiError, type ParentAccount } from "../data/api";
 import type { Behavior, Child, Claim, Family, Me, Pot, Redemption, Reward } from "../data/types";
 import { artValue } from "../ui/art";
 import { Art, EmptyState, Toast, useToast } from "../ui/components";
+import { usePlace } from "../ui/scene/store";
 import { KidsTab } from "./KidsTab";
 import { RulesTab } from "./RulesTab";
 import { RewardsTab } from "./RewardsTab";
@@ -45,6 +46,7 @@ export function ParentApp({ me, onLogout }: { me: Me; onLogout: () => void }) {
   const [data, setData] = useState<ParentData | null>(null);
   const [failed, setFailed] = useState(false);
   const toast = useToast();
+  usePlace("parent");
 
   const reload = useCallback(async () => {
     const [f, c, b, r, p, m, pot] = await Promise.all([api.family(), api.children(), api.behaviors(), api.rewards(), api.redemptions("pending"), api.claims(), api.pot()]);

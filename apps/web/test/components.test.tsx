@@ -154,7 +154,7 @@ describe("composants existants restylés", () => {
     const { container } = render(<><Ring value={42} max={50} /><Bar value={30} max={60} /><Bar value={1} max={0} /></>);
     expect(container.querySelector(".big")?.textContent).toBe("42");
     expect(screen.getByText("sur 50")).toBeTruthy();
-    expect(container.querySelectorAll("circle")[1]?.getAttribute("stroke")).toBe("#6C4DF6");
+    expect(container.querySelectorAll("circle")[1]?.getAttribute("stroke")).toBe("#2F5D9B");
     const bars = container.querySelectorAll<HTMLElement>(".bar > span");
     expect(bars[0]?.style.width).toBe("50%");
     expect(bars[1]?.style.width).toBe("0%");
@@ -199,7 +199,7 @@ describe("composants existants restylés", () => {
 describe("célébration", () => {
   it("lance des confettis aux couleurs de Pépite et fait vibrer si possible", () => {
     celebrate();
-    expect(vi.mocked(confetti)).toHaveBeenCalledWith(expect.objectContaining({ colors: expect.arrayContaining(["#FFC233", "#FF6B57"]) }));
+    expect(vi.mocked(confetti)).toHaveBeenCalledWith(expect.objectContaining({ colors: expect.arrayContaining(["#FFD36B", "#E5A92E"]) }));
     const vibrate = vi.fn();
     Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
     buzz(12);

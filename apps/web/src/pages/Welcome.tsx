@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError, tokenStore } from "../data/api";
 import { artValue } from "../ui/art";
 import { Art, Mascot } from "../ui/components";
+import { usePlace } from "../ui/scene/store";
 import { PasswordField } from "../ui/PasswordField";
 import "./kid.css";
 
@@ -25,6 +26,7 @@ export function authCall(mode: Exclude<Mode, "choose">, form: Form): Promise<{ t
 }
 
 export function Welcome({ onLogged }: { onLogged: () => void }) {
+  usePlace("welcome");
   const [mode, setMode] = useState<Mode>("choose");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

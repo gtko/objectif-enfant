@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import confetti from "canvas-confetti";
 import { assetUrl } from "../data/api";
+import { cheer } from "./scene/store";
 import { AVATAR_KEYS, BEHAVIOR_KEYS, LEGACY, REWARD_KEYS, artLabel, artValue, pastel, resolveArt } from "./art";
 import type { Child } from "../data/types";
 
@@ -15,7 +16,7 @@ export function Avatar({ child, size = 64 }: { child: Pick<Child, "emoji" | "col
   );
 }
 
-export function Ring({ value, max, size = 120, color = "#6C4DF6", label }: { value: number; max: number; size?: number; color?: string; label?: string }) {
+export function Ring({ value, max, size = 120, color = "#2F5D9B", label }: { value: number; max: number; size?: number; color?: string; label?: string }) {
   const stroke = size * 0.11;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -23,7 +24,7 @@ export function Ring({ value, max, size = 120, color = "#6C4DF6", label }: { val
   return (
     <div className="ring" style={{ width: size, height: size }}>
       <svg width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="#EFEAF9" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="#CDB889" strokeWidth={stroke} fill="none" />
         <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: "stroke-dashoffset .6s cubic-bezier(.2,1.4,.4,1)" }} />
       </svg>
@@ -95,8 +96,10 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (c: 
   );
 }
 
+/** Une pluie de pièces d'or devant l'écran, et un feu d'artifice au-dessus du château dans le décor. */
 export function celebrate(): void {
-  void confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 }, colors: ["#FFC233", "#FF6B57", "#22C79A", "#6C4DF6", "#FFE08A"] });
+  cheer();
+  void confetti({ particleCount: 130, spread: 85, startVelocity: 48, origin: { y: 0.65 }, shapes: ["circle", "circle", "star"], scalar: 1.25, colors: ["#FFD36B", "#E5A92E", "#B8790F", "#FFF0B8", "#8FE6F7"] });
 }
 
 /** Tintement de pièces (deux notes aiguës) pour les validations ; silencieux si l'appareil n'a pas de son. */

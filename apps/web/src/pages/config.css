@@ -1,27 +1,27 @@
 /* Onglets de configuration parent (règles, boutique, achats, réglages). Préfixe .c- */
 .c-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .c-head-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.c-banner { padding: 18px 22px; }
+.c-banner { padding: 8px 12px; }
 .c-section .empty-state { padding: 12px 8px 4px; }
 .c-section .empty-state .art { width: 104px; height: 104px; }
 
 /* Listes illustrées (règles, achats) */
 .c-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .c-item {
-  display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; border-radius: 18px;
-  background: #FFFBF4; border: 1px solid var(--line);
+  display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; border-radius: 8px;
+  background: rgba(255, 250, 234, .55); border: 1px solid var(--line);
 }
 .c-item.off { opacity: .55; }
 .c-item-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 800; }
-.c-preview { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 20px; background: var(--violet-soft); flex-wrap: wrap; }
+.c-preview { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 8px; background: var(--violet-soft); flex-wrap: wrap; }
 
 /* Boutique : tuiles illustrées, 2 colonnes sur téléphone */
 .c-rewards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .c-reward {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
-  border: 0; cursor: pointer; color: var(--ink); padding: 16px 12px; transition: transform .15s, box-shadow .15s;
+  cursor: pointer; color: var(--ink); padding: 8px 4px; transition: transform .15s, box-shadow .15s;
 }
-.c-reward:hover { box-shadow: 0 2px 0 var(--line), 0 22px 44px -22px rgba(30, 20, 70, 0.32); }
+.c-reward:hover { box-shadow: 0 2px 0 var(--line), 0 22px 44px -22px rgba(8, 10, 14, .7); }
 .c-reward:active { transform: scale(.98); }
 .c-reward.off { opacity: .6; }
 .c-reward-title { font-family: var(--font-title); font-size: 18px; font-weight: 600; line-height: 1.15; }
@@ -29,7 +29,7 @@
 .c-euros { font-weight: 800; color: var(--muted); font-size: 14px; }
 .c-old { font-weight: 800; color: var(--muted); font-size: 14px; }
 .c-flag { position: absolute; top: 10px; right: 10px; }
-.c-photo { object-fit: cover; border-radius: 18px; }
+.c-photo { object-fit: cover; border-radius: 8px; }
 .c-suggest { padding: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* Achats */
@@ -58,19 +58,19 @@
 /* Jours de validation (rythme quotidien) */
 .c-days { display: flex; flex-wrap: wrap; gap: 6px; }
 .c-day {
-  border: 2px solid var(--line); background: #fff; color: var(--muted); border-radius: 12px; padding: 8px 10px;
+  border: 2px solid var(--line); background: #FBF4E1; color: var(--muted); border-radius: 7px; padding: 8px 10px;
   font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; min-width: 52px;
 }
 .c-day[aria-pressed="true"] { background: var(--violet); border-color: var(--violet); color: #fff; }
 .c-day:disabled { cursor: not-allowed; opacity: .75; }
 .c-limit { align-self: center; }
-.c-advice { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.35; }
+.c-advice { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 8px; font-size: 14px; line-height: 1.35; }
 .c-advice .art { flex: none; }
 
 /* Projet de famille (cagnotte commune) */
-.c-pot { border: 3px solid var(--mint); padding: 18px 22px; }
+.c-pot { box-shadow: 0 0 0 3px var(--mint), var(--shadow); }
 .c-pot .bar > span { background: var(--mint); }
 .c-pot-shares { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .c-pot-shares .pill { white-space: normal; }
 .c-pot-cancel { align-self: flex-start; }
-.c-advice { display: block; border-radius: 16px; padding: 10px 14px; line-height: 1.35; white-space: normal; }
+.c-advice { display: block; border-radius: 8px; padding: 10px 14px; line-height: 1.35; white-space: normal; }
