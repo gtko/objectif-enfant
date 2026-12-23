@@ -109,7 +109,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<KidTab>("home");
   const [progressOpen, setProgressOpen] = useState(false);
   // Chaque onglet s'ouvre en haut de page, là où le décor est visible.
-  useEffect(() => window.scrollTo(0, 0), [tab]);
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
   usePlace(PLACES[tab], beaconPower(home?.child.week ?? null));
 
   if (!home) {
