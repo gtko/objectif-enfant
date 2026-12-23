@@ -1,0 +1,28 @@
+/** Tout ce qui joue dans la rue, et l'état d'une partie en cours. Des types seulement. */
+import type { PerspectiveCamera } from "three/webgpu";
+import type { Actor } from "./actor";
+import type { Beacon, Parcel } from "./beacon";
+import type { Neighbour } from "./folks";
+import type { Gear } from "./gear";
+import type { Spot, Town } from "./ground";
+import type { Eye, Runner } from "./hero";
+import type { Region } from "./region/region";
+import type { Daylight } from "./sky";
+import type { Director } from "./tale/director";
+import type { Angler } from "./wild/angler";
+import type { Harvest } from "./wild/harvest";
+import type { Pack } from "./wild/pack";
+import type { Atlas } from "./wild/wilds";
+
+export interface Cast {
+  town: Town; region: Pick<Region, "follow" | "flames">;
+  folks: readonly Neighbour[]; hero: Actor; gear: Gear; beacon: Beacon; parcel: Parcel; camera: PerspectiveCamera; light: Daylight;
+  pack: Pack; harvest: Harvest; angler: Angler; director: Director; wilds: Atlas;
+}
+export interface View { x: number; y: number; z: number; lx: number; ly: number; lz: number }
+export interface State {
+  runner: Runner; eye: Eye; item: Spot | null; /** Mission dont l'objet est posé. */ laid: number; stride: number; swing: number;
+  /** Annonce affichée, et temps qu'il lui reste. */
+  said: string | null; shout: number;
+  view: View | null; /** Chef vaincu : la suite arrive dans un instant. */ won: number; /** Temps avant de chercher l'eau à nouveau. */ look: number; /** Direction de l'eau. */ cast: number; /** Dernière ville traversée. */ town: string;
+}

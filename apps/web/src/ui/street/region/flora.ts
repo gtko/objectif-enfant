@@ -47,7 +47,7 @@ function backdrop(atlas: Texture): { mesh: Mesh; spots: InstancedBufferAttribute
   m.positionNode = spot.xyz.add(side.mul(positionLocal.x.mul(spot.w))).add(vec3(0, positionLocal.y.mul(spot.w), 0));
   // L'atlas n'est pas retourné au chargement : la ligne du haut est en v = 0.
   const cell = vec2(uv().x.add(rank.mod(4)).div(4), float(1).sub(uv().y).add(rank.div(4).floor()).div(2)), picture = sample(atlas, cell);
-  m.colorNode = picture.rgb.mul(1.25);
+  m.colorNode = picture.rgb.mul(1.6);
   m.opacityNode = picture.a;
   const mesh = new Mesh(shape, m);
   mesh.frustumCulled = false;

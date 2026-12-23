@@ -4,10 +4,17 @@ import type { Tier } from "./gauge";
 import type { Spot } from "./ground";
 import type { Place, Target } from "./guide";
 import type { Npc } from "./missions";
-import { type Act, choose, FRESH as FRESH_SAVE, type Line, type Save, talk, type Turn } from "./quest";
+import { type Act, FRESH as FRESH_SAVE, type Line, type Save, type Turn } from "./quest";
+import type { Biome } from "./recolte/catalogue";
+import type { Catch } from "./recolte/fishing";
+import type { TownId } from "./region/atlas";
 import { keepSave } from "./save";
-import { heartsOf, trade } from "./shop";
+import { heartsOf, sellAll, trade } from "./shop";
+import { isFull, land } from "./tale/gains";
+import { levelOf } from "./tale/ranks";
+import { act, meet, questNow } from "./tale/story";
 import { hush, say, sfx } from "./voice";
+import type { Reach } from "./wild/harvest";
 
 /** L'habitant assez proche pour lui parler. */
 export type Near = Npc | null;
@@ -19,14 +26,23 @@ export interface StreetHud {
   part: number;
   near: Near; place: Place;
   save: Save; line: Line | null; shop: boolean;
+  /** Écran ouvert par-dessus le jeu. */
+  panel: "bag" | "map" | null;
   hearts: number;
-  /** Vie du sanglier, de 0 à 1 ; `null` hors combat. */
-  foe: number | null;
+  /** Vie de la bête combattue, de 0 à 1, et son nom ; `null` hors combat. */
+  foe: number | null; foeName: string;
+  /** Ressource à portée de main ; eau où pêcher ; pêche en cours. */
+  beside: Reach | null; shore: Biome | null; fishing: Biome | null;
+  /** Une cinématique : sous-titre du moment, vide entre deux phrases. */
+  film: string | null;
   /** Annonce brève au milieu de l'écran. */
   shout: string | null;
   api: string; tier: Tier; fps: number; worst: number;
 }
-const FRESH: StreetHud = { status: "loading", playing: false, part: 0, near: null, place: "town", save: FRESH_SAVE, line: null, shop: false, hearts: 4, foe: null, shout: null, api: "", tier: "high", fps: 0, worst: 0 };
+const FRESH: StreetHud = {
+  status: "loading", playing: false, part: 0, near: null, place: "town", save: FRESH_SAVE, line: null, shop: false, panel: null, hearts: 4, foe: null, foeName: "",
+  beside: null, shore: null, fishing: null, film: null, shout: null, api: "", tier: "high", fps: 0, worst: 0,
+};
 let hud = FRESH;
 const watchers = new Set<() => void>();
 export const streetNow = (): StreetHud => hud;
@@ -36,25 +52,41 @@ export function tell(next: Partial<StreetHud>): void {
   hud = { ...hud, ...next };
   watchers.forEach((run) => run());
 }
-export function resetStreet(): void { tell(FRESH); }
+/** Demandes de l'écran, que le monde 3D lit à l'image suivante. */
+export const orders: { /** Coup de récolte, au bon moment ou non. */ cut: boolean | null; travel: TownId | null; skip: boolean; /** Ligne de pêche à montrer. */ line: Catch | null } = { cut: null, travel: null, skip: false, line: null };
+export function resetStreet(): void { Object.assign(orders, { cut: null, travel: null, skip: false, line: null }); tell(FRESH); }
 const watch = (run: () => void): (() => void) => { watchers.add(run); return () => { watchers.delete(run); }; };
 export const useStreet = (): StreetHud => useSyncExternalStore(watch, streetNow);
+/** Le héros est occupé : il ne marche pas. */
+export const isBusy = ({ line, shop, panel, fishing, film }: StreetHud): boolean => line !== null || shop || panel !== null || fishing !== null || film !== null;
 
 /** Garde la partie sur l'appareil et prévient l'écran. */
 export function store(save: Save): void {
-  if (save === hud.save) return;
-  if (save.coins > hud.save.coins) sfx("ecus");
+  const before = hud.save;
+  if (save === before) return;
+  if (save.coins > before.coins) sfx("ecus");
   keepSave(save);
   tell({ save });
+  const level = levelOf(save.xp), quest = questNow(before);
+  if (hud.playing && save.tale > before.tale && quest) tell({ shout: `Quête réussie : ${quest.name}` });
+  if (level > levelOf(before.xp) && hud.playing) { sfx("ecus"); tell({ shout: `Niveau ${level} !`, hearts: heartsOf(save) }); }
 }
 function follow({ save, line, event }: Turn): void {
   store(save);
   tell({ line, shop: event === "shop" });
   if (line) say(line.voice, line.who); else hush();
 }
-export const speakTo = (who: Npc): void => follow(talk(hud.save, who));
-export const pick = (act: Act): void => follow(choose(hud.save, act));
+export const speakTo = (who: Npc): void => follow(meet(hud.save, who));
+export const pick = (what: Act): void => follow(act(hud.save, what));
 export const buy = (id: string): void => store(trade(hud.save, id));
+export const sellLoot = (): void => store(sellAll(hud.save));
+/** Fin d'une partie de pêche ; le poisson va dans le sac. */
+export function endFishing(haul: { fish: string; cm: number } | null): void {
+  const full = haul && isFull(hud.save);
+  tell({ fishing: null, ...(full ? { shout: "Ton sac est plein ! Mélusine achète les poissons" } : {}) });
+  orders.line = null;
+  if (haul) store(land(hud.save, haul));
+}
 /** Boit une potion : deux cœurs de plus. */
 export function drink(): void {
   const { save, hearts } = hud, full = heartsOf(save);

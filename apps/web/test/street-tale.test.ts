@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import { spawnBoss, spawnHerd } from "../src/ui/street/bestiaire/rules";
+import { bossOf, speciesOf } from "../src/ui/street/bestiaire/species";
+import { type Act, FRESH, type Save } from "../src/ui/street/quest";
+import { canGather } from "../src/ui/street/recolte/gather";
+import { addTo, ROOM } from "../src/ui/street/recolte/bag";
+import { resourceOf } from "../src/ui/street/recolte/catalogue";
+import { LEVELS } from "../src/ui/street/missions";
+import { goodOf } from "../src/ui/street/shop";
+import { CHAPTERS, ERRANDS, QUESTS } from "../src/ui/street/tale/chapters";
+import { defeat, isFull, land, reap } from "../src/ui/street/tale/gains";
+import { inClearing, PLACES, reached } from "../src/ui/street/tale/places";
+import { extraHearts, extraPower, levelOf, shareOf, STEPS, TOP, XP } from "../src/ui/street/tale/ranks";
+import { SCENES } from "../src/ui/street/tale/scenes";
+import { script } from "../src/ui/street/tale/script";
+import { achieve, act, advance, isChore, isGloomy, litFlames, meet, nextTrack, questNow, sceneNow, stepNow } from "../src/ui/street/tale/story";
+
+const den = { x: 0, z: 0, r: 12, boxes: [], floor: () => 0 };
+/** Écoute l'habitant jusqu'au bout, en répondant juste. */
+function listen(save: Save): Save {
+  const step = stepNow(save);
+  if (step?.do !== "talk") throw new Error("personne à qui parler");
+  let turn = meet(save, step.who);
+  for (let i = 0; i < 9 && turn.line; i++) {
+    const next: Act = turn.line.choices.some((c) => c.act.do === "solve") ? { do: "solve", rank: step.riddle?.[save.level][2] ?? 0 } : (turn.line.choices[0]?.act ?? { do: "close" });
+    if (next.do === "close") break;
+    turn = act(turn.save, next);
+  }
+  return turn.save;
+}
+/** Fait l'étape en cours comme un enfant le ferait. */
+function live(save: Save): Save {
+  const step = stepNow(save);
+  if (!step) return save;
+  if (step.do === "talk") return listen(save);
+  if (step.do === "gather") return reap(save, step.id, 1);
+  if (step.do === "fish") return land(save, { fish: "gardon", cm: 12 });
+  if (step.do === "beat") return defeat(save, { ...(spawnHerd(den, step.id, 1)[0] as ReturnType<typeof spawnHerd>[number]), hp: 0, mode: "gone" }, 3);
+  return advance(save);
+}
+
+describe("le premier chapitre", () => {
+  it("se joue du début à la fin dans les trois classes, sans jamais bloquer", () => {
+    for (const level of LEVELS) {
+      let save: Save = { ...FRESH, level };
+      const met = new Set<string>();
+      for (let i = 0; i < 200 && questNow(save); i++) {
+        const step = stepNow(save), scene = sceneNow(save);
+        if (scene) met.add(scene);
+        if (step?.do === "gather") expect(canGather(resourceOf(step.id) as NonNullable<ReturnType<typeof resourceOf>>, levelOf(save.xp)), step.id).toBe(true);
+        const next = live(save);
+        expect(next, `${save.tale}-${save.stage}`).not.toEqual(save);
+        save = next;
+      }
+      expect(save).toMatchObject({ tale: QUESTS.length, stage: 0, worn: { weapon: "brillelame" } });
+      expect([...met].sort()).toEqual(Object.keys(SCENES).sort());
+      expect(save.coins).toBeGreaterThanOrEqual(QUESTS.reduce((sum, q) => sum + q.coins, 0));
+      expect([advance(save), stepNow(save), sceneNow(save)]).toEqual([save, undefined, null]);
+      // La suite ne demande jamais une plante encore trop difficile pour lui.
+      for (const { chore } of ERRANDS) if (chore.do === "gather") expect(resourceOf(chore.id)?.level, chore.id).toBeLessThanOrEqual(levelOf(save.xp));
+    }
+  });
+  it("chaque quête est complète : lieux, chefs et cadeaux existent", () => {
+    for (const quest of QUESTS) {
+      expect(CHAPTERS[quest.chapter - 1]).toBeTruthy();
+      if (quest.gift) expect(goodOf(quest.gift)?.gift).toBe(true);
+      for (const step of quest.steps) {
+        if (step.do === "go") expect(PLACES[step.place]).toBeDefined();
+        if (step.do === "boss") expect(bossOf(step.id)).toBeDefined();
+        if (step.do === "talk" && step.riddle) for (const level of LEVELS) expect(new Set(step.riddle[level][1]).size).toBe(3);
+      }
+    }
+    expect(script().length).toBeGreaterThan(170);
+  });
+  it("une erreur encourage, garde la question sous les yeux, et on recommence", () => {
+    const save: Save = { ...FRESH, stage: 3, bag: { ble: 6 } }, wrong = act(save, { do: "solve", rank: 0 });
+    expect(wrong).toMatchObject({ event: "wrong", save: { slip: true, stage: 3 }, line: { voice: "baker-again", recall: "Il me faut 10 épis en tout. J'en ai 6. Combien m'en manque-t-il ?" } });
+    const right = act(wrong.save, { do: "solve", rank: 1 });
+    expect(right).toMatchObject({ event: "quest", save: { tale: 1, stage: 0, bag: {} }, line: { voice: "pain-3-thanks" } });
+  });
+  it("les Flammes et les couleurs suivent l'histoire", () => {
+    const at = (tale: number, stage = 0): Save => ({ ...FRESH, tale, stage });
+    expect([at(0), at(3, 1), at(3, 2), at(5), at(6)].map(isGloomy)).toEqual([false, false, true, true, false]);
+    expect([at(0), at(3, 2), at(5), at(6)].map(litFlames)).toEqual(["all", [], [], ["valdore"]]);
+  });
+});
+
+describe("parler pendant l'histoire", () => {
+  it("celui qui a demandé un travail le rappelle ; les autres disent bonjour", () => {
+    const work: Save = { ...FRESH, stage: 2 };
+    expect(meet(work, "baker").line?.voice).toBe("pain-1-2");
+    expect(meet({ ...FRESH, tale: 1, stage: 2 }, "gardener").line?.voice).toBe("fleurs-0-2");
+    expect(meet(work, "lady").line?.voice).toBe("lady-hello");
+  });
+  it("en mode livraison, l'histoire attend, sauf si l'habitant n'a rien d'autre à dire", () => {
+    const save: Save = { ...FRESH, stage: 1, track: "mission" };
+    expect(meet(save, "baker").line?.voice).toBe("m1-ask");
+    expect(meet({ ...save, mission: 1 }, "baker").line?.voice).toBe("pain-1-1");
+    expect(act(save, { do: "shop" }).event).toBe("shop");
+  });
+  it("ce qui est déjà dans le sac compte : l'étape se passe toute seule", () => {
+    expect(advance({ ...FRESH, stage: 1, bag: { ble: 9 } }).stage).toBe(3);
+    expect(achieve({ ...FRESH, stage: 2 }, { do: "beat", id: "slime", count: 1 })).toMatchObject({ stage: 2, tally: 0 });
+    expect(isChore({ do: "go", place: "flamme" })).toBe(false);
+  });
+  it("le bouton de suivi fait le tour, et l'histoire disparaît une fois finie", () => {
+    expect((["tale", "mission", "hunt"] as const).map((track) => nextTrack({ ...FRESH, track }))).toEqual(["mission", "hunt", "tale"]);
+    expect(nextTrack({ ...FRESH, tale: QUESTS.length, track: "hunt" })).toBe("mission");
+  });
+});
+
+describe("niveaux, gains et lieux", () => {
+  it("dix niveaux, de plus en plus longs, qui rendent plus fort", () => {
+    expect([levelOf(0), levelOf(59), levelOf(60), levelOf(99999)]).toEqual([1, 1, 2, TOP]);
+    expect([shareOf(0), shareOf(110), shareOf(99999)]).toEqual([0, 0.5, 1]);
+    const gaps = STEPS.slice(1).map((v, i) => v - (STEPS[i] ?? 0));
+    expect([...gaps].sort((a, b) => a - b)).toEqual(gaps);
+    expect([extraHearts(1), extraHearts(TOP), extraPower(1), extraPower(TOP)]).toEqual([0, 4, 0, 3]);
+  });
+  it("une bête donne des écus, du butin et de l'expérience ; un chef bien plus", () => {
+    const boar = spawnHerd(den, "boar", 1)[0] as ReturnType<typeof spawnHerd>[number], boss = bossOf("grand-sanglier");
+    if (!boss) throw new Error("chef inconnu");
+    const one = defeat({ ...FRESH, tale: 9 }, boar, 1), chief = defeat({ ...FRESH, tale: 5, stage: 3 }, spawnBoss(den, boss), 1);
+    expect(one).toMatchObject({ coins: speciesOf("boar").coins, xp: XP.beast * speciesOf("boar").level });
+    expect(chief.coins).toBeGreaterThan(one.coins);
+    expect(chief.stage).toBe(3);
+    expect(Object.values(chief.loots).every((n) => n > 0)).toBe(true);
+  });
+  it("sac plein : la quête avance quand même", () => {
+    const full: Save = { ...FRESH, stage: 2, bag: addTo({}, "bois", ROOM) };
+    expect(isFull(full)).toBe(true);
+    expect(reap(full, "ble", 1)).toMatchObject({ tally: 1, album: { ble: 1 } });
+    expect(land(FRESH, { fish: "gardon", cm: 14 })).toMatchObject({ bag: { gardon: 1 }, album: { gardon: 14 } });
+  });
+  it("on arrive quand on est assez près", () => {
+    expect([reached("flamme", { x: -9, z: 40 }), reached("flamme", { x: 9, z: 40 }), reached("taniere", { x: 104, z: 80 })]).toEqual([true, false, true]);
+    expect([inClearing({ x: 104, z: 70 }), inClearing({ x: 0, z: 0 })]).toEqual([true, false]);
+  });
+});

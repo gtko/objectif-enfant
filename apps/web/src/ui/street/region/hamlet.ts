@@ -13,7 +13,7 @@ const STAND_IN: Readonly<Record<string, string>> = { MI_Fire: "MI_Flame", MI_Win
 const TINTED = /RoundTiles|Plaster|Brick/;
 /** Couleur propre à la ville : toits d'un côté, murs de l'autre. */
 const tintOf = (kind: string, p: Piece): number | undefined => (!TINTED.test(kind) ? undefined : /Tiles/.test(kind) ? p.roof : p.wall);
-const SPIN = "mill-sails", FIRES: Readonly<Record<string, readonly [lift: number, scale: number]>> = { shrine: [2.05, 2.6], campfire: [0.1, 0.9] };
+const SPIN = "mill-sails", FIRES: Readonly<Record<string, readonly [lift: number, scale: number]>> = { campfire: [0.1, 0.9] };
 
 function matrixOf(land: Land, p: Piece, peg: Object3D): Matrix4 {
   peg.position.set(p.x, (p.model === SPIN ? land.height({ x: -196, z: 62 }) : land.height(p)) + (p.lift ?? 0), p.z);

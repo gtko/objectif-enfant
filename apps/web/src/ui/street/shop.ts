@@ -1,8 +1,11 @@
 /** L'étal de Mélusine : ce qui se vend, et ce que l'on porte. Tout se paie en écus gagnés en jouant. */
 import type { Save } from "./quest";
+import { sell } from "./recolte/bag";
+import { fishOf } from "./recolte/catalogue";
+import { extraHearts, extraPower, levelOf } from "./tale/ranks";
 
 export type Slot = "hat" | "cloth" | "weapon" | "shield" | "pet" | "potion";
-export interface Good { id: string; slot: Slot; name: string; note: string; price: number; /** Couleur de l'étoffe. */ dye?: number }
+export interface Good { id: string; slot: Slot; name: string; note: string; price: number; /** Couleur de l'étoffe. */ dye?: number; /** Offert par l'histoire, jamais vendu. */ gift?: boolean }
 export const GOODS: readonly Good[] = [
   { id: "potion", slot: "potion", name: "Potion de cœur", note: "Rend 2 cœurs pendant la chasse", price: 5 },
   { id: "red", slot: "cloth", name: "Tenue rubis", note: "Une cape rouge vif", price: 20, dye: 0xc8323c },
@@ -14,6 +17,7 @@ export const GOODS: readonly Good[] = [
   { id: "hat-mage", slot: "hat", name: "Chapeau de mage", note: "Avec ses étoiles dorées", price: 70 },
   { id: "hat-helm", slot: "hat", name: "Casque à cornes", note: "Le préféré de Gontran", price: 90 },
   { id: "slime", slot: "pet", name: "Petite gelée", note: "Elle te suit partout", price: 120 },
+  { id: "brillelame", slot: "weapon", name: "Brillelame", note: "Forgée par Aldric, elle frappe deux fois plus fort", price: 0, gift: true },
 ];
 export const POTIONS_MAX = 5;
 export const goodOf = (id: string | undefined): Good | undefined => GOODS.find((g) => g.id === id);
@@ -23,9 +27,17 @@ export function trade(save: Save, id: string): Save {
   const good = goodOf(id);
   if (!good) return save;
   if (save.owned.includes(id)) return { ...save, worn: { ...save.worn, [good.slot]: save.worn[good.slot] === id ? undefined : id } };
-  if (save.coins < good.price) return save;
+  if (good.gift || save.coins < good.price) return save;
   if (good.slot !== "potion") return { ...save, coins: save.coins - good.price, owned: [...save.owned, id], worn: { ...save.worn, [good.slot]: id } };
   return save.potions >= POTIONS_MAX ? save : { ...save, coins: save.coins - good.price, potions: save.potions + 1 };
 }
-export const powerOf = (save: Save): number => (save.worn.weapon === "axe" ? 2 : 1);
-export const heartsOf = (save: Save): number => (save.worn.shield ? 6 : 4);
+/** Armes qui comptent double. */
+const SHARP: ReadonlySet<string | undefined> = new Set(["axe", "brillelame"]);
+export const powerOf = (save: Save): number => (SHARP.has(save.worn.weapon) ? 2 : 1) + extraPower(levelOf(save.xp));
+export const heartsOf = (save: Save): number => (save.worn.shield ? 6 : 4) + extraHearts(levelOf(save.xp));
+/** Écus pour un objet du butin des bêtes ; les poissons ont leur propre prix. */
+export const LOOT_PRICE = 2;
+const fishIn = (bag: Save["bag"]): string[] => Object.keys(bag).filter((id) => fishOf(id));
+/** Écus que Mélusine donne pour tout le butin et tous les poissons. */
+export const worthOf = ({ bag, loots }: Save): number => Object.values(loots).reduce((sum, n) => sum + n * LOOT_PRICE, 0) + fishIn(bag).reduce((sum, id) => sum + sell(bag, id, 999).coins, 0);
+export const sellAll = (save: Save): Save => ({ ...save, coins: save.coins + worthOf(save), loots: {}, bag: fishIn(save.bag).reduce((bag, id) => sell(bag, id, 999).bag, save.bag) });

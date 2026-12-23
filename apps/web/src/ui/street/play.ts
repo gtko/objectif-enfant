@@ -1,30 +1,25 @@
-/** Une image de jeu : commandes, déplacements, livraisons, chasse, passage d'un lieu à l'autre. */
-import type { PerspectiveCamera } from "three/webgpu";
+/** Une image de jeu : commandes, déplacements, livraisons, histoire, passage d'un lieu à l'autre. */
 import { pad } from "../scene/game";
-import type { Actor } from "./actor";
-import type { Beacon, Parcel } from "./beacon";
+import { battle, gathering, shoreline } from "./battle";
 import { nearest } from "./crowd";
-import { type Fight, lifeOf } from "./fight";
-import { liven, type Neighbour } from "./folks";
-import type { Gear } from "./gear";
-import { floorAt, indoors, type Spot, toWorld, type Town } from "./ground";
-import { DENS, dropSpot, type Place, type Target, targetOf, wayTo, type World } from "./guide";
+import { liven } from "./folks";
+import { DULL, sink } from "./gloom";
+import { floorAt, indoors, type Spot, toWorld } from "./ground";
+import { dropSpot, type Place, type Target, targetOf, wayTo, type World } from "./guide";
 import { DEPART, type Eye, EYE, motionOf, type Runner, shotOf, stepEye, stepRunner } from "./hero";
-import { type Near, radar, store, streetNow, tell } from "./link";
-import { beaten, huntOf, missionOf, pickUp, propOf } from "./quest";
-import type { Region } from "./region/region";
-import { heartsOf, powerOf } from "./shop";
+import { isBusy, type Near, orders, radar, store, streetNow, tell } from "./link";
+import { missionOf, pickUp, propOf } from "./quest";
+import { TOWNS } from "./region/atlas";
+import { townAt } from "./region/land";
+import type { Cast, State } from "./roster";
+import { heartsOf } from "./shop";
 import type { Daylight } from "./sky";
+import { awayFrom as away, reached } from "./tale/places";
+import { advance, isGloomy, litFlames, sceneNow, stepNow } from "./tale/story";
 import { music, sfx } from "./voice";
 
-export interface Cast {
-  town: Town; region: Pick<Region, "follow">;
-  folks: readonly Neighbour[]; hero: Actor; gear: Gear; beacon: Beacon; parcel: Parcel; fight: Fight; camera: PerspectiveCamera; light: Daylight;
-}
 export interface Play { step(dt: number): void; put(runner: Partial<Runner>, eye?: Partial<Eye>): void }
-interface State { runner: Runner; eye: Eye; item: Spot | null; /** Mission dont l'objet est posé. */ laid: number; stride: number; swing: number; shout: number; view: { x: number; y: number; z: number; lx: number; ly: number; lz: number } | null }
 
-const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.z - b.z);
 /** Dans la boulangerie, le ciel laisse la place à la lueur du four et des bougies. Un visage qui parle est mieux éclairé. */
 function mood({ ambient, sun }: Daylight, { inside, talking, wild }: { inside: boolean; talking: boolean; wild: boolean }, dt: number): void {
   const t = Math.min(1, dt * 5), aim = inside ? { sky: [1, 0.8, 0.58], force: talking ? 4.2 : 3.2 } : { sky: [0.5, 0.66, 1], force: talking ? 3.4 : wild ? 2.5 : 2 }, [r = 1, g = 1, b = 1] = aim.sky;
@@ -34,28 +29,29 @@ function mood({ ambient, sun }: Daylight, { inside, talking, wild }: { inside: b
   ambient.intensity += (aim.force - ambient.intensity) * t;
   sun.updateMatrixWorld();
 }
-function shout(state: State, text: string): void { state.shout = 2.2; tell({ shout: text }); }
 
-/** Ville ou campagne : la musique change, et les cœurs reviennent à l'abri des murs. */
+/** Ville ou campagne : la musique change ; arriver dans une ville rend les cœurs et la note sur la carte. */
 function borders(cast: Cast, state: State): void {
-  const { place, save } = streetNow(), next: Place = cast.town.wide?.inside(state.runner.at) ?? true ? "town" : "wild";
-  if (next === place) return;
-  tell({ place: next, ...(next === "town" ? { hearts: heartsOf(save), foe: null } : {}) });
-  music(next === "wild" ? "chasse" : "village");
+  const { place, save } = streetNow(), next: Place = cast.town.wide?.inside(state.runner.at) ?? true ? "town" : "wild", town = TOWNS[townAt(state.runner.at)];
+  if (next !== place) {
+    tell({ place: next, ...(next === "town" ? { hearts: heartsOf(save), foe: null } : {}) });
+    music(next === "wild" ? "chasse" : "village");
+  }
+  if (!town || town.id === state.town) return;
+  state.town = town.id;
+  const known = save.seen.includes(town.id);
+  if (!known) store({ ...save, seen: [...save.seen, town.id] });
+  if (town.id !== "valdore") tell({ shout: known ? town.name : `Ville découverte : ${town.name}`, hearts: heartsOf(save) });
 }
-/** Les bêtes à chasser attendent dans leur repaire ; elles apparaissent quand on approche. */
-function dens(cast: Cast, state: State): void {
-  const { save } = streetNow(), hunt = huntOf(save), { town, fight } = cast, den = DENS[hunt.beast], far = away(den, state.runner.at);
-  if (fight.beasts.length ? far > 95 || save.prey === "ask" : far > 80 || save.prey !== "fight") { if (fight.beasts.length) { fight.close(); tell({ foe: null }); } return; }
-  if (!fight.beasts.length) fight.open(hunt.beast, hunt.count - save.kills, { ...den, boxes: town.wide?.near(den) ?? [], floor: (p) => floorAt(town, p) });
-}
-/** À bout de forces, le héros se réveille à la porte de Valdoré. */
-function rescue(cast: Cast, state: State): void {
-  cast.fight.close();
-  state.runner = { ...DEPART, at: { x: 0, z: 25 }, y: 0, heading: Math.PI };
-  state.eye = { ...EYE, yaw: 0 };
+/** Voyage rapide vers une ville découverte. */
+function travel(cast: Cast, state: State): void {
+  const { travel: town } = orders;
+  orders.travel = null;
+  if (!town || !streetNow().save.seen.includes(town)) return;
+  const at = cast.wilds.landing(town);
+  state.runner = { ...DEPART, at, y: floorAt(cast.town, at) };
   state.view = null;
-  shout(state, "Tu es sonné ! Reprends des forces et retente ta chance");
+  tell({ panel: null });
 }
 
 /** L'objet à livrer attend par terre ; marcher dessus suffit pour le prendre. */
@@ -74,29 +70,7 @@ function parcels(cast: Cast, state: State, dt: number): void {
   if (!lying || streetNow().line || away(lying, state.runner.at) > 1) return;
   store(pickUp(save));
   sfx("ecus", 0.4);
-  shout(state, "Colis ramassé !");
-}
-
-/** Coups donnés, coups reçus, monstres vaincus. */
-function battle(cast: Cast, state: State, dt: number): void {
-  const { save, hearts } = streetNow(), { fight, hero } = cast, before = state.swing;
-  state.swing -= dt;
-  if (pad.hit && state.swing <= 0) { state.swing = 0.62; hero.once("Sword_Attack", 1.7); sfx("epee", 0.5); }
-  // Le coup porte au milieu du geste, pas à l'appui.
-  if (before > 0.38 && state.swing <= 0.38) {
-    const won = fight.hit(state.runner, powerOf(save));
-    for (let i = 0; i < won; i++) store(beaten(streetNow().save));
-    if (won) shout(state, streetNow().save.prey === "back" ? "Chasse réussie !" : "Bien joué !");
-  }
-  const { hurt, at } = fight.step(state.runner, dt);
-  state.runner = { ...state.runner, at };
-  const boar = fight.beasts.find((b) => b.kind === "boar" && b.mode !== "gone");
-  tell({ foe: boar ? lifeOf(boar) : null });
-  if (!hurt) return;
-  hero.once("Hit_Chest", 1.3);
-  tell({ hearts: hearts - 1 });
-  if (hearts > 1) return;
-  rescue(cast, state);
+  tell({ shout: "Colis ramassé !" });
 }
 
 /** Pendant une conversation, la caméra vient devant le visage de celui qui parle. */
@@ -118,48 +92,102 @@ function film(cast: Cast, state: State, dt: number): void {
 const nearOf = (cast: Cast, hero: Spot): Near => nearest(cast.folks.map((n) => ({ id: n.folk.id, at: n.walk.at })), hero);
 /** Boussole, mini-carte et flèche au-dessus de l'objectif. */
 function guide(cast: Cast, state: State, dt: number): void {
-  const { save, place } = streetNow(), { runner, eye } = state, { town } = cast;
-  const world: World = { place, folks: cast.folks.map((n) => ({ id: n.folk.id, at: n.walk.at })), beasts: cast.fight.beasts, item: state.item };
+  const { save, place } = streetNow(), { runner, eye } = state, { town, pack, wilds } = cast;
+  const world: World = { place, folks: cast.folks.map((n) => ({ id: n.folk.id, at: n.walk.at })), beasts: pack.beasts, item: state.item, plant: wilds.plant, herd: wilds.herd, shore: wilds.shore };
   const target: Target | null = targetOf(save, world, runner.at);
-  cast.beacon.point(streetNow().line ? null : target, target ? floorAt(town, target.at) : 0, dt);
+  cast.beacon.point(isBusy(streetNow()) ? null : target, target ? floorAt(town, target.at) : 0, dt);
   Object.assign(radar, {
     hero: runner.at, heading: runner.heading, yaw: eye.yaw, target, way: target ? wayTo(town, runner.at, target.at) : null,
-    folks: world.folks.map((f) => f.at), beasts: cast.fight.beasts.filter((b) => b.mode !== "gone").map((b) => b.at),
+    folks: world.folks.map((f) => f.at), beasts: pack.beasts.filter((b) => b.mode !== "gone").map((b) => b.at),
   });
 }
 /** Déplacement du héros et de la caméra d'après les commandes. */
 function walk(cast: Cast, state: State, dt: number): void {
-  const { line, shop } = streetNow(), { town } = cast, busy = line !== null || shop;
+  const { town } = cast, busy = isBusy(streetNow());
   state.runner = stepRunner(town, state.runner, { x: busy ? 0 : pad.x, y: busy ? 0 : pad.y, jump: pad.jump && !busy, yaw: state.eye.yaw }, dt);
   state.eye = stepEye(town, state.eye, state.runner, { turn: pad.turn, tilt: pad.tilt, dt });
   state.stride += state.runner.grounded ? state.runner.speed * dt : 0;
   if (state.stride > 1.35) { state.stride = 0; sfx("pas", 0.16); }
 }
+/** L'annonce du milieu de l'écran s'efface d'elle-même. */
+function fade(state: State, dt: number): void {
+  const { shout } = streetNow();
+  if (shout !== state.said) { state.said = shout; state.shout = 2.4; return; }
+  if (shout && (state.shout -= dt) <= 0) { state.said = null; tell({ shout: null }); }
+}
+
+/** Lance la cinématique attendue par l'histoire, la fait avancer, puis rend la main. Vrai tant qu'elle joue. */
+function cinema(cast: Cast, state: State, dt: number): boolean {
+  const hud = streetNow(), { director, pack, region, hero } = cast, wanted = hud.playing && !hud.line && !hud.fishing ? sceneNow(hud.save) : null;
+  if (hud.film === null && wanted) {
+    const at = director.spotOf(wanted);
+    state.runner = { ...DEPART, at, y: floorAt(cast.town, at) };
+    pack.hide(true);
+    orders.skip = false;
+    tell({ film: "", shop: false, panel: null, beside: null, foe: null });
+    director.start(wanted);
+  }
+  if (streetNow().film === null) return false;
+  const now = orders.skip ? (director.stop(), null) : director.step(dt), { runner } = state;
+  if (!now) {
+    pack.hide(false);
+    state.view = null;
+    tell({ film: null });
+    store(advance(streetNow().save));
+    return false;
+  }
+  tell({ film: now.text });
+  hero.root.visible = true;
+  hero.play("Idle_Loop");
+  hero.place(runner.at.x, runner.y, runner.at.z, runner.heading);
+  hero.update(dt);
+  if (now.grey !== null) sink(now.grey ? DULL.scene : 0, dt * 2);
+  region.follow(now.look, hud.tier, dt);
+  cast.light.follow({ ...now.look, y: floorAt(cast.town, now.look) });
+  cast.beacon.point(null, 0, dt);
+  mood(cast.light, { inside: false, talking: true, wild: true }, dt);
+  return true;
+}
+/** Ce que l'histoire change dans le monde : Flammes, couleurs, lieux atteints. */
+function chronicle(cast: Cast, state: State, dt: number): void {
+  const { save, line } = streetNow(), step = stepNow(save);
+  cast.region.flames.light(litFlames(save));
+  sink(isGloomy(save) ? DULL.play : 0, dt);
+  if (step?.do === "go" && !line && save.track === "tale" && reached(step.place, state.runner.at)) store(advance(save));
+}
+/** Le héros à l'écran, son équipement, la lumière et le décor qui le suivent. */
+function dress(cast: Cast, state: State, dt: number): void {
+  const { runner } = state, { place, line, save, tier } = streetNow(), motion = motionOf(runner), wild = place === "wild";
+  cast.hero.play(motion.name, motion.speed);
+  cast.hero.place(runner.at.x, runner.y, runner.at.z, runner.heading);
+  cast.hero.update(dt);
+  cast.gear.sync(save, wild && !streetNow().fishing);
+  cast.gear.step({ ...runner.at, y: runner.y }, dt);
+  film(cast, state, dt);
+  cast.light.follow({ ...runner.at, y: runner.y });
+  cast.region.follow(runner.at, tier, dt);
+  mood(cast.light, { inside: indoors(cast.town, runner.at), talking: line !== null, wild }, dt);
+}
 
 export function createPlay(cast: Cast): Play {
-  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, shout: 0, view: null };
+  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, look: 0, cast: 0, town: "valdore" };
+  const rest = (): void => { Object.assign(pad, { turn: 0, tilt: 0, jump: false, hit: false }); };
   const step = (dt: number): void => {
+    fade(state, dt);
+    if (cinema(cast, state, dt)) { rest(); return; }
+    travel(cast, state);
     walk(cast, state, dt);
     borders(cast, state);
-    dens(cast, state);
-    const { place, line, save } = streetNow();
-    if (place === "wild") battle(cast, state, dt);
-    if (state.runner.at.z < 90) liven(cast.town, cast.folks, state.runner.at, { who: line?.who ?? null, dt });
+    battle(cast, state, dt);
+    gathering(cast, state, dt);
+    shoreline(cast, state, dt);
+    if (state.runner.at.z < 90) liven(cast.town, cast.folks, state.runner.at, { who: streetNow().line?.who ?? null, dt });
     parcels(cast, state, dt);
-    Object.assign(pad, { turn: 0, tilt: 0, jump: false, hit: false });
-    const { runner } = state, motion = motionOf(runner);
-    cast.hero.play(motion.name, motion.speed);
-    cast.hero.place(runner.at.x, runner.y, runner.at.z, runner.heading);
-    cast.hero.update(dt);
-    cast.gear.sync(save, place === "wild");
-    cast.gear.step(runner.at, dt);
-    film(cast, state, dt);
+    chronicle(cast, state, dt);
+    rest();
+    dress(cast, state, dt);
     guide(cast, state, dt);
-    cast.light.follow({ ...runner.at, y: runner.y });
-    cast.region.follow(runner.at, streetNow().tier, dt);
-    mood(cast.light, { inside: indoors(cast.town, runner.at), talking: line !== null, wild: place === "wild" }, dt);
-    tell({ near: nearOf(cast, runner.at) });
-    if (state.shout > 0 && (state.shout -= dt) <= 0) tell({ shout: null });
+    tell({ near: nearOf(cast, state.runner.at) });
   };
   return { step, put: (runner, eye) => { state.runner = { ...state.runner, ...runner }; state.eye = { ...state.eye, ...eye }; state.view = null; } };
 }

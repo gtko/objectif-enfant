@@ -4,21 +4,28 @@ import { pad, resetPad } from "../src/ui/scene/game";
 import { castActor } from "../src/ui/street/actor";
 import type { Assets } from "../src/ui/street/assets";
 import { castBeacon, castParcel } from "../src/ui/street/beacon";
-import { castBeast } from "../src/ui/street/beasts";
-import { lifeOf, openFight } from "../src/ui/street/fight";
 import { liven, settle } from "../src/ui/street/folks";
 import { castGear, wearHat } from "../src/ui/street/gear";
 import { boxOf, type Town } from "../src/ui/street/ground";
-import { ARCH, DENS } from "../src/ui/street/guide";
-import { DEPART } from "../src/ui/street/hero";
-import { type Arena, spawn } from "../src/ui/street/hunt";
-import { pick, radar, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
+import { ARCH } from "../src/ui/street/guide";
+import { orders, endFishing, pick, radar, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
 import { castMouth } from "../src/ui/street/mouth";
-import { type Cast, createPlay, type Play } from "../src/ui/street/play";
+import { createPlay, type Play } from "../src/ui/street/play";
+import { rescue } from "../src/ui/street/battle";
+import { DEPART, EYE } from "../src/ui/street/hero";
 import { castProp } from "../src/ui/street/props";
-import { FRESH } from "../src/ui/street/quest";
+import { TOWNS } from "../src/ui/street/region/atlas";
+import { FRESH, type Save } from "../src/ui/street/quest";
+import { gloom } from "../src/ui/street/gloom";
+import type { Cast, State } from "../src/ui/street/roster";
+import { createDirector, secsOf, viewAt } from "../src/ui/street/tale/director";
+import { PLACES } from "../src/ui/street/tale/places";
+import { SCENES } from "../src/ui/street/tale/scenes";
+import { openAngler } from "../src/ui/street/wild/angler";
+import { openHarvest } from "../src/ui/street/wild/harvest";
+import { openPack } from "../src/ui/street/wild/pack";
 
-vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), music: vi.fn(), sfx: vi.fn(), lipsOf: (who: string) => (who === "baker" ? { open: 1, shape: 2 } : null) }));
+vi.mock("../src/ui/street/voice", () => ({ lengthOf: () => 1, say: vi.fn(), hush: vi.fn(), music: vi.fn(), sfx: vi.fn(), lipsOf: (who: string) => (who === "baker" ? { open: 1, shape: 2 } : null) }));
 
 const box = (name: string, kind = "MI_Wood"): Mesh => { const made = new Mesh(new BoxGeometry(), new MeshBasicMaterial({ name: kind })); made.name = name; return made; };
 const named = (...names: string[]): Group => new Group().add(...names.map((n) => box(n))) as Group;
@@ -32,8 +39,7 @@ const body = (): Group => {
 };
 const beasts = named("slime", "slime-face", "hat-crown", "hat-mage", "boar-body", "boar-head", "boar-fl", "boar-fr", "boar-bl", "boar-br"), props = named("sword", "axe", "shield", "it-loaf", "it-coin", "g-Fern_1");
 const moves = ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Attack", "Hit_Chest", "Idle_Talking_Loop", "Interact"].map((n) => new AnimationClip(n, 1, []));
-const assets: Assets = { street: new Group(), plants: named("P_Pine_5"), region: new Group(), props, beasts, moves, layout: { plants: [], solids: [], bakery: [-9.6, 8.4, 88], houses: [], towers: [] }, people: { hero: body(), baker: body(), seller: body(), walker: body(), smith: body() }, texture: () => new Texture(), settled: async () => [] };
-const den: Arena = { x: 300, z: 0, r: 16, boxes: [], floor: () => 2 };
+const assets: Assets = { street: new Group(), bestiary: new Group(), harvest: new Group(), plants: named("P_Pine_5"), region: new Group(), props, beasts, moves, layout: { plants: [], solids: [], bakery: [-9.6, 8.4, 88], houses: [], towers: [] }, people: { hero: body(), baker: body(), seller: body(), walker: body(), smith: body() }, texture: () => new Texture(), settled: async () => [] };
 const faces = (o: { root: Group }): number[] => { let found: number[] = []; o.root.traverse((c) => { const m = c as Mesh; if (m.morphTargetInfluences?.length === 3) found = m.morphTargetInfluences; }); return found; };
 const town: Town = { boxes: [boxOf([0, -24, 2, 2, 0])], bakery: { x: -9.6, z: 8.4, turn: 1.53 } };
 
@@ -83,56 +89,39 @@ describe("équipement", () => {
     gear.sync({ ...FRESH, step: "carry" }, false);
     expect([at("Head"), at("hand_r"), at("lowerarm_l")]).toEqual([0, 0, 0]);
     const pet = scene.children[0] as Group;
-    gear.step({ x: 50, z: 0 }, 0.1);
+    gear.step({ x: 50, y: 0, z: 0 }, 0.1);
     expect(pet.position.x).toBeGreaterThan(40);
-    gear.step({ x: 53, z: 0 }, 0.1);
-    gear.step({ x: pet.position.x, z: pet.position.z }, 0.1);
+    gear.step({ x: 53, y: 0, z: 0 }, 0.1);
+    gear.step({ x: pet.position.x, y: 0, z: pet.position.z }, 0.1);
     expect(pet.position.y).toBe(0);
     expect(wearHat(undefined, beasts, matter, { name: "hat-mage", hooded: false }).children).toHaveLength(1);
-  });
-});
-
-describe("monstres", () => {
-  it("chaque état se voit, et la bête vaincue disparaît", () => {
-    for (const kind of ["slime", "boar"] as const) {
-      const [beast] = spawn(kind, 1, den), actor = castBeast(kind, beasts, matter);
-      if (!beast) throw new Error("pas de bête");
-      for (const mode of ["roam", "hop", "aim", "rush", "daze"] as const) { actor.show({ ...beast, mode, sore: 0.1 }, 0.05); expect(actor.root.visible).toBe(true); }
-      actor.show({ ...beast, mode: "gone", t: 1 }, 0.05);
-      expect(actor.root.visible).toBe(false);
-    }
-  });
-  it("une chasse : coups, morsures, vie qui baisse", () => {
-    const scene = new Scene(), noise = vi.fn(), fight = openFight(scene, { beasts, matter }, noise);
-    fight.open("slime", 1, den);
-    const near = () => { const at = fight.beasts[0]?.at ?? den; return { ...DEPART, y: 2, at: { x: at.x, z: at.z + 1 }, heading: Math.PI }; };
-    expect(fight.hit(near(), 1)).toBe(0);
-    expect(fight.beasts.map(lifeOf)[0]).toBeCloseTo(2 / 3);
-    let hurts = 0;
-    const still = near();
-    for (let i = 0; i < 200; i++) if (fight.step(still, 0.02).hurt) hurts++;
-    expect(hurts).toBeGreaterThan(0);
-    expect(fight.hit(near(), 5)).toBe(1);
-    fight.open("boar", 1, den);
-    for (let i = 0; i < 400; i++) fight.step({ ...DEPART, at: { x: den.x, z: 8 } }, 0.02);
-    expect(noise.mock.calls.map(([n]) => n)).toEqual(expect.arrayContaining(["gelee", "coup", "grogne"]));
-    fight.close();
-    expect(scene.children).toHaveLength(0);
   });
 });
 
 describe("partie complète", () => {
   let play: Play, cast: Cast;
   /** Au sud de la porte, une campagne plate et sans obstacle. */
-  const open: Town = { ...town, wide: { inside: (p) => p.z < 26 && Math.abs(p.x) < 19, height: () => 0, open: () => true, near: () => [] } };
+  const open: Town = { ...town, wide: { inside: (p) => p.z < 26 && Math.abs(p.x) < 19, height: () => 0, open: () => true, near: () => [], water: (p) => (p.x > 200 ? 5 : -9) } };
   const run = (n: number, dt = 0.05): void => { for (let i = 0; i < n; i++) play.step(dt); };
   beforeEach(() => {
-    const scene = new Scene(), streets = new Group(), hero = castActor(assets.people.hero, moves, matter, { size: 1, head: 1 }), stock = { props, beasts, matter };
+    const scene = new Scene(), streets = new Group(), hero = castActor(assets.people.hero, moves, matter, { size: 1, head: 1 }), models = new Group();
     const light = { ambient: { color: { r: 0, g: 0, b: 0 }, intensity: 1 }, sun: { updateMatrixWorld: vi.fn() }, follow: vi.fn() } as unknown as Cast["light"];
-    const camera = { position: { set: vi.fn() }, lookAt: vi.fn() } as unknown as Cast["camera"];
-    cast = { town: open, region: { follow: vi.fn() }, folks: settle(streets, town, assets, matter), hero, gear: castGear(scene, hero, stock), beacon: castBeacon(), parcel: castParcel(scene, props, matter), fight: openFight(scene, stock, vi.fn()), camera, light };
+    const camera = { position: { set: vi.fn() }, lookAt: vi.fn() } as unknown as Cast["camera"], flames = { root: new Group(), light: vi.fn(), step: vi.fn() }, folks = settle(streets, town, assets, matter);
+    const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
+    cast = {
+      town: open, region: { follow: vi.fn(), flames }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
+      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter),
+      director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames }),
+      wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
+    };
     play = createPlay(cast);
+    gloom.value = 0;
+    tell({ playing: true, save: errand });
   });
+  /** Après l'histoire : livraisons et chasses seulement. */
+  const errand: Save = { ...FRESH, tale: 9, track: "mission" };
+  /** Passe la cinématique en cours. */
+  const skip = (): void => { orders.skip = true; run(1); };
   const folkAt = (id: string) => cast.folks.find((f) => f.folk.id === id)?.walk.at ?? ARCH;
 
   it("les habitants vivent, et celui qui parle ouvre la bouche", () => {
@@ -151,6 +140,9 @@ describe("partie complète", () => {
     expect(cast.beacon.root.visible).toBe(false);
     pick({ do: "close" });
     run(1);
+    expect(radar.target?.at).toEqual({ x: 60, z: 60 });
+    store({ ...streetNow().save, step: "fetch" });
+    run(1);
     expect(radar.target?.kind).toBe("item");
     play.put({ at: radar.target?.at ?? ARCH });
     run(1);
@@ -165,43 +157,131 @@ describe("partie complète", () => {
     expect(radar.hero.z).toBeLessThan(9);
   });
   it("la pièce de Colin attend devant la boulangerie", () => {
-    store({ ...FRESH, mission: 9, step: "fetch" });
+    store({ ...errand, mission: 9, step: "fetch" });
     run(1);
     expect(Math.hypot((radar.target?.at.x ?? 0) - town.bakery.x, (radar.target?.at.z ?? 0) - town.bakery.z)).toBeCloseTo(Math.hypot(1, 5.6));
   });
-  it("on passe la porte à pied, le repaire s'anime, on gagne et on rentre", () => {
-    store({ ...FRESH, prey: "fight", kills: 2, track: "hunt" });
+  it("on passe la porte à pied, on bat les gelées, on gagne et on rentre", () => {
+    store({ ...errand, prey: "fight", kills: 2, track: "hunt" });
     run(1);
-    expect([streetNow().place, cast.fight.beasts.length]).toEqual(["town", 0]);
+    expect([streetNow().place, cast.pack.beasts.length]).toEqual(["town", 0]);
     play.put({ at: ARCH });
     run(1);
     expect(streetNow().place).toBe("wild");
-    expect(radar.target).toMatchObject({ kind: "place", at: DENS.slime });
-    play.put({ at: { x: DENS.slime.x, z: DENS.slime.z - 60 } });
-    run(1);
-    expect(cast.fight.beasts).toHaveLength(1);
-    for (let i = 0; i < 12 && streetNow().save.prey === "fight"; i++) {
-      const at = cast.fight.beasts[0]?.at ?? den;
+    expect(radar.target).toMatchObject({ kind: "place", at: { x: -34, z: 116 } });
+    play.put({ at: { x: -34, z: 90 } });
+    run(12);
+    expect(radar.target?.kind).toBe("beast");
+    let life = 1;
+    for (let i = 0; i < 20 && streetNow().save.prey === "fight"; i++) {
+      const at = cast.pack.beasts[0]?.at ?? ARCH;
       tell({ hearts: 4 });
       play.put({ at: { x: at.x, z: at.z + 1 }, heading: Math.PI });
       pad.hit = true;
       run(14);
+      life = Math.min(life, streetNow().foe ?? 1);
     }
+    expect(life).toBeLessThan(1);
     expect(streetNow().save).toMatchObject({ prey: "back", kills: 3 });
+    expect(streetNow().save.xp).toBeGreaterThan(0);
     play.put({ at: { x: 0, z: 20 } });
     run(1);
     expect(streetNow().place).toBe("town");
-    play.put({ at: { x: 300, z: 300 } });
-    run(1);
-    expect(cast.fight.beasts).toHaveLength(0);
   });
   it("sans cœur, on se réveille en ville et la chasse peut reprendre", () => {
-    store({ ...FRESH, hunt: 1, prey: "fight", track: "hunt" });
-    play.put({ at: DENS.boar });
-    run(2);
-    expect(streetNow().foe).toBe(1);
+    store({ ...errand, prey: "fight", track: "hunt" });
+    play.put({ at: { x: -34, z: 113 } });
+    run(1);
     tell({ hearts: 1 });
-    for (let i = 0; i < 600 && streetNow().place === "wild"; i++) run(1);
-    expect(streetNow()).toMatchObject({ place: "town", hearts: 4, foe: null, save: { prey: "fight" } });
+    for (let i = 0; i < 900 && !streetNow().shout?.startsWith("Tu es sonné"); i++) run(1);
+    expect(radar.hero).toEqual({ x: 0, z: 25 });
+    expect(streetNow()).toMatchObject({ hearts: 4, foe: null, save: { prey: "fight" } });
+  });
+  it("à bout de forces, le chef s'en va et le héros se réveille en ville", () => {
+    const state: State = { runner: { ...DEPART, at: { x: 90, z: 60 } }, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, look: 0, cast: 0, town: "valdore" };
+    rescue(cast, state);
+    expect([state.runner.at, cast.pack.beasts.length, streetNow().hearts]).toEqual([{ x: 0, z: 25 }, 0, 4]);
+  });
+  it("récolter : le bouton apparaît près du blé, et la livraison avance", () => {
+    store({ ...errand, step: "need" });
+    play.put({ at: { x: 60, z: 61 } });
+    run(1);
+    expect(streetNow().beside?.id).toBe("ble");
+    for (let i = 0; i < 5 && !streetNow().save.bag.ble; i++) { orders.cut = true; run(1); }
+    expect(streetNow().save.bag.ble).toBeGreaterThan(0);
+    expect(streetNow().shout).toContain("de blé");
+  });
+  it("pêcher : l'eau est proposée au bord, la canne se montre, le poisson va dans le sac", () => {
+    play.put({ at: { x: 197, z: 60 } });
+    run(8);
+    expect(streetNow().shore).not.toBeNull();
+    tell({ fishing: "prairie" });
+    run(2);
+    expect(streetNow().shore).toBeNull();
+    endFishing({ fish: "gardon", cm: 12 });
+    run(1);
+    expect(streetNow()).toMatchObject({ fishing: null, save: { bag: { gardon: 1 } } });
+  });
+  it("la carte ramène dans une ville découverte, jamais dans une autre", () => {
+    play.put({ at: { x: 60, z: 90 } });
+    orders.travel = "mouette";
+    run(1);
+    expect(radar.hero.z).toBeGreaterThan(80);
+    orders.travel = "valdore";
+    tell({ panel: "map" });
+    run(1);
+    expect([radar.hero, streetNow().panel]).toEqual([{ x: 0, z: 25 }, null]);
+  });
+  it("arriver dans une ville la note sur la carte", () => {
+    const [, port] = TOWNS;
+    play.put({ at: port.at });
+    run(1);
+    expect(streetNow().save.seen).toContain(port.id);
+    expect(streetNow().shout).toBe(`Ville découverte : ${port.name}`);
+  });
+
+  it("une cinématique joue, puis rend la main et fait avancer l'histoire", () => {
+    store(FRESH);
+    run(1);
+    expect(streetNow().film).toBe(SCENES.ouverture.shots[0]?.text);
+    const total = SCENES.ouverture.shots.reduce((sum, _, n) => sum + secsOf("ouverture", n), 0);
+    run(Math.ceil(total * 20) + 4);
+    expect(streetNow()).toMatchObject({ film: null, save: { tale: 0, stage: 1 } });
+    expect(viewAt({ from: [0, 0, 0, 0, 0, 0], to: [2, 2, 2, 2, 2, 2], secs: 1 }, 0.5)).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+  it("la nuit : on arrive à la Flamme, elle s'éteint, les couleurs s'en vont", () => {
+    store({ ...FRESH, tale: 3 });
+    play.put({ at: PLACES.flamme });
+    run(2);
+    expect(streetNow().film).not.toBeNull();
+    for (let i = 0; i < 900 && gloom.value < 0.7; i++) run(1);
+    expect(streetNow().film).not.toBeNull();
+    expect(cast.region.flames.light).toHaveBeenCalledWith([]);
+    skip();
+    expect(streetNow().save).toMatchObject({ tale: 3, stage: 2 });
+    run(200);
+    expect(gloom.value).toBeCloseTo(0.5, 1);
+  });
+  it("le chef attend dans sa tanière ; vaincu, l'étincelle apparaît, puis la Flamme se rallume", () => {
+    store({ ...FRESH, tale: 5, stage: 2 });
+    run(300);
+    skip();
+    expect(streetNow().save.stage).toBe(3);
+    run(2);
+    const chief = (): { x: number; z: number } => cast.pack.beasts.find((b) => b.boss)?.at ?? PLACES.taniere;
+    for (let i = 0; i < 60 && streetNow().save.stage === 3; i++) {
+      tell({ hearts: 4 });
+      play.put({ at: { x: chief().x, z: chief().z + 1.6 }, heading: Math.PI });
+      pad.hit = true;
+      run(14);
+    }
+    expect(streetNow()).toMatchObject({ foe: null, save: { stage: 4 } });
+    run(260);
+    skip();
+    store({ ...streetNow().save, stage: 7 });
+    run(560);
+    skip();
+    expect(streetNow().save.tale).toBe(6);
+    expect(cast.region.flames.light).toHaveBeenLastCalledWith(["valdore"]);
   });
 });

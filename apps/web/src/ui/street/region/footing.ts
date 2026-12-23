@@ -31,6 +31,7 @@ export function footing(land: Land, garden: Garden): Ground {
       const deck = onDeck(p), start = deck && { x: deck.x - Math.sin(deck.turn) * deck.hd, z: deck.z - Math.cos(deck.turn) * deck.hd };
       return start ? land.height(start) + DECK : land.height(p);
     },
+    water: (p) => land.water(p),
     open: (p) => onDeck(p) !== undefined || land.water(p) - land.height(p) < WADE,
     near: (p) => {
       // Les troncs ne changent pas à chaque pas : on refait la liste tous les 3 mètres.

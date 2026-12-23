@@ -3,6 +3,7 @@ import type { Box, Spot } from "../ground";
 import { type Biome, BIOMES, SEA } from "./atlas";
 import { type Land, realms, steepAt, townAt } from "./land";
 import { dice, hash } from "./noise";
+import { inClearing } from "../tale/places";
 
 /** Côté d'une case, en mètres. */
 export const PLOT = 16;
@@ -38,7 +39,7 @@ export interface Plant { model: string; size: Size; x: number; y: number; z: num
 /** Au-dessus de cette hauteur, il n'y a plus que de la neige et des pierres. */
 const TREELINE = 34;
 function fits(land: Land, c: Crop, p: Spot): number | null {
-  if (land.road(p) < (c.size === "grass" ? 0.6 : 3) || townAt(p, c.size === "grass" ? -2 : 1) >= 0) return null;
+  if (land.road(p) < (c.size === "grass" ? 0.6 : 3) || townAt(p, c.size === "grass" ? -2 : 1) >= 0 || (c.size !== "grass" && inClearing(p))) return null;
   const y = land.height(p), depth = land.water(p) - y;
   if (c.wet ? depth < 0.05 || depth > 0.9 : depth > -0.25) return null;
   if (c.size !== "bush" && y > TREELINE) return null;

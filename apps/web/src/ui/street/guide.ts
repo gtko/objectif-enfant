@@ -1,16 +1,23 @@
 /** Aide à l'orientation : où aller, dans quelle direction, à quelle distance. Aucun affichage ici. */
+import { type Beast, traitsOf } from "./bestiaire/rules";
+import { type SpeciesId, speciesOf } from "./bestiaire/species";
 import { indoors, pushOut, type Spot, toWorld, type Town, walkable } from "./ground";
-import type { Beast } from "./hunt";
 import { NAMES, type Npc } from "./missions";
-import { huntOf, missionOf, type Save } from "./quest";
+import { errandOf, huntOf, missionOf, progressOf, type Save } from "./quest";
+import { resourceOf } from "./recolte/catalogue";
+import type { Chore } from "./tale/chapters";
+import { PLACE_NAMES, PLACES } from "./tale/places";
+import { isChore, stepNow } from "./tale/story";
 
 /** Dans les murs de Valdoré, ou dans la campagne. */
 export type Place = "town" | "wild";
 /** Juste dehors et juste dedans, de part et d'autre de la grande porte. */
 export const ARCH: Spot = { x: 0, z: 30 }, PORCH: Spot = { x: 0, z: 22 };
-/** Repaires des deux premières chasses. */
-export const DENS = { slime: { x: -34, z: 116, r: 14 }, boar: { x: 104, z: 66, r: 16 } } as const;
-export interface World { place: Place; folks: readonly { id: Npc; at: Spot }[]; beasts: readonly Beast[]; /** Objet posé par terre. */ item: Spot | null }
+export interface World {
+  place: Place; folks: readonly { id: Npc; at: Spot }[]; beasts: readonly Beast[]; /** Objet posé par terre. */ item: Spot | null;
+  /** Où trouver le plus près d'ici une plante mûre, un troupeau, une rive. */
+  plant(id: string, from: Spot): Spot | null; herd(id: SpeciesId, from: Spot): Spot | null; shore(from: Spot): Spot;
+}
 export interface Target { kind: "npc" | "item" | "place" | "beast"; at: Spot; /** Hauteur de la flèche. */ top: number }
 
 const TOPS: Readonly<Partial<Record<Npc, number>>> = { colin: 1.7, lison: 1.7, mage: 2.65, hunter: 2.35 };
@@ -18,15 +25,29 @@ const personOf = (world: World, id: Npc): Target | null => {
   const folk = world.folks.find((f) => f.id === id);
   return folk ? { kind: "npc", at: folk.at, top: TOPS[id] ?? 2.25 } : null;
 };
-const near = (list: readonly Beast[], hero: Spot): Beast | undefined => [...list].filter((b) => b.mode !== "gone").sort((a, b) => Math.hypot(a.at.x - hero.x, a.at.z - hero.z) - Math.hypot(b.at.x - hero.x, b.at.z - hero.z))[0];
-
+const spotOf = (at: Spot | null, kind: "item" | "place", top: number): Target | null => at && { kind, at, top };
+/** La bête la plus proche parmi celles que l'on cherche. */
+function preyOf(world: World, hero: Spot, wanted: (b: Beast) => boolean): Target | null {
+  const far = (b: Beast): number => Math.hypot(b.at.x - hero.x, b.at.z - hero.z), [beast] = world.beasts.filter((b) => b.mode !== "gone" && wanted(b)).sort((a, b) => far(a) - far(b));
+  return beast ? { kind: "beast", at: beast.at, top: 1.2 + traitsOf(beast).size * 1.9 } : null;
+}
+function choreSpot(chore: Chore, world: World, hero: Spot): Target | null {
+  if (chore.do === "fish") return spotOf(world.shore(hero), "place", 2.4);
+  if (chore.do === "gather") return spotOf(world.plant(chore.id, hero), "item", 1.5);
+  return preyOf(world, hero, (b) => b.id === chore.id && !b.boss) ?? spotOf(world.herd(chore.id, hero), "place", 3);
+}
+function taleSpot(save: Save, world: World, hero: Spot): Target | null {
+  const step = stepNow(save);
+  if (!step || step.do === "scene") return null;
+  if (step.do === "talk") return personOf(world, step.who);
+  if (step.do === "go") return spotOf(PLACES[step.place], "place", 4.6);
+  return isChore(step) ? choreSpot(step, world, hero) : preyOf(world, hero, (b) => b.boss !== undefined) ?? spotOf(PLACES.taniere, "place", 3);
+}
+export const huntChore = (save: Save): Chore => { const { beast, count } = huntOf(save); return { do: "beat", id: beast, count }; };
 export function targetOf(save: Save, world: World, hero: Spot): Target | null {
-  const fighting = save.track === "hunt" && save.prey === "fight";
-  if (fighting) {
-    const beast = near(world.beasts, hero);
-    return beast ? { kind: "beast", at: beast.at, top: beast.kind === "boar" ? 2.3 : 1.75 } : { kind: "place", at: DENS[huntOf(save).beast], top: 3 };
-  }
-  if (save.track === "hunt") return personOf(world, "hunter");
+  if (save.track === "tale" && stepNow(save)) return taleSpot(save, world, hero);
+  if (save.track === "hunt") return save.prey === "fight" ? choreSpot(huntChore(save), world, hero) : personOf(world, "hunter");
+  if (save.step === "need") return choreSpot(errandOf(save).chore, world, hero);
   if (save.step === "fetch" && world.item) return { kind: "item", at: world.item, top: 1.25 };
   const { from, to } = missionOf(save);
   return personOf(world, save.step === "carry" ? to : from);
@@ -45,16 +66,28 @@ export function bearing(from: Spot, yaw: number, to: Spot): number {
   return Math.atan2(Math.sin(ahead - way), Math.cos(ahead - way));
 }
 
+const choreText = (chore: Chore, done: number, save: Save): string => {
+  const count = `${chore.do === "gather" ? progressOf(chore, done, save.bag) : done} sur ${chore.count}`;
+  if (chore.do === "fish") return `Pêche au bord de l'eau : ${count}`;
+  return chore.do === "gather" ? `Récolte des ${resourceOf(chore.id)?.many ?? chore.id} : ${count}` : `Chasse, ${speciesOf(chore.id).name} : ${count}`;
+};
+function taleText(save: Save): string {
+  const step = stepNow(save);
+  if (!step || step.do === "scene") return "";
+  if (step.do === "talk") return `Va parler à ${NAMES[step.who]}`;
+  if (step.do === "go") return `Va jusqu'à ${PLACE_NAMES[step.place]}`;
+  return isChore(step) ? choreText(step, save.tally, save) : "Bats le grand sanglier de mousse";
+}
 export function goalText(save: Save, place: Place): string {
-  const mission = missionOf(save), hunt = huntOf(save);
+  const mission = missionOf(save);
+  if (save.track === "tale" && stepNow(save)) return taleText(save);
   if (save.track === "hunt") {
     if (save.prey === "ask") return "Va voir Gontran le chasseur";
-    if (save.prey === "back") return place === "wild" ? "Bravo ! Rentre à Valdoré" : "Retourne voir Gontran le chasseur";
-    if (place === "town") return "Passe la grande porte";
-    return hunt.beast === "slime" ? `Chasse les gelées : ${save.kills} sur ${hunt.count}` : "Bats le sanglier de mousse";
+    return save.prey === "fight" ? choreText(huntChore(save), save.kills, save) : place === "wild" ? "Bravo ! Rentre à Valdoré" : "Retourne voir Gontran le chasseur";
   }
+  if (save.step === "need") return choreText(errandOf(save).chore, save.chore, save);
   if (save.step === "ask") return `Va parler à ${NAMES[mission.from]}`;
-  return save.step === "fetch" ? `Ramasse : ${mission.item}` : `Apporte ${mission.item} à ${NAMES[mission.to]}`;
+  return save.step === "fetch" ? `Va chercher ${mission.item} chez ${NAMES[mission.from]}` : `Apporte ${mission.item} à ${NAMES[mission.to]}`;
 }
 
 /** Où poser l'objet à livrer : au sol, à deux pas de l'habitant, jamais dans un mur. */

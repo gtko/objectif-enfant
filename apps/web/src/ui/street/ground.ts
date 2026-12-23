@@ -6,6 +6,8 @@ export interface Ground {
   /** Vrai dans l'enceinte de Valdoré, où ce sont les règles de la ville qui comptent. */
   inside(p: Spot): boolean;
   height(p: Spot): number;
+  /** Surface de l'eau à cet endroit, même sous terre. */
+  water(p: Spot): number;
   open(p: Spot): boolean;
   /** Obstacles proches. */
   near(p: Spot): readonly Box[];

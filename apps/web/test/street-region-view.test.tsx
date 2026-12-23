@@ -32,7 +32,7 @@ describe("le sol à l'écran", () => {
 
 describe("les villes à l'écran", () => {
   it("un modèle répété n'est dessiné qu'une fois, les ailes du moulin tournent", () => {
-    const { root, spinners } = castHamlet(land, [{ model: "house-a", x: 0, z: 90, turn: 0, scale: 1, roof: 0xff0000 }, { model: "house-a", x: 20, z: 90, turn: 0, scale: 1, roof: 0xff0000 }, { model: "shrine", x: 5, z: 80, turn: 0, scale: 1 }, { model: "mill-sails", x: 0, z: 60, turn: 0, scale: 1 }], parts, matter);
+    const { root, spinners } = castHamlet(land, [{ model: "house-a", x: 0, z: 90, turn: 0, scale: 1, roof: 0xff0000 }, { model: "house-a", x: 20, z: 90, turn: 0, scale: 1, roof: 0xff0000 }, { model: "campfire", x: 5, z: 80, turn: 0, scale: 1 }, { model: "mill-sails", x: 0, z: 60, turn: 0, scale: 1 }], parts, matter);
     expect(manyOf(root).map((m) => m.count)).toEqual([2, 1, 1]);
     expect(spinners).toHaveLength(1);
   });
@@ -63,7 +63,7 @@ describe("la végétation à l'écran", () => {
     expect(find("lamp")).toBe(find("lamp"));
     const region = buildRegion(assets, matter);
     region.follow({ x: 0, z: 60 }, "low", 0.1);
-    expect(region.root.children).toHaveLength(3);
+    expect(region.root.children).toHaveLength(4);
     expect(region.ground.height({ x: 0, z: 60 })).toBe(land.height({ x: 0, z: 60 }));
   });
   it("vitres opaques, toits teintés et feuillages se fabriquent", () => {
