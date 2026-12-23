@@ -7,7 +7,7 @@ import { footing, inWalls, RAMPART } from "../src/ui/street/region/footing";
 import { biomeAt, raiseLand, realms, steepAt, townAt } from "../src/ui/street/region/land";
 import { dice, hash, lerp, noise, step01 } from "../src/ui/street/region/noise";
 import { Garden, PLOT, plotOf } from "../src/ui/street/region/sow";
-import { archOf, BRIDGE, DECKS, everyPiece, gatesOf, planOf, SIGHTS, solidOf, standsOf } from "../src/ui/street/region/villages";
+import { archOf, BRIDGE, CITY, DECKS, everyPiece, gatesOf, planOf, SIGHTS, solidOf, standsOf } from "../src/ui/street/region/villages";
 import { PLACES } from "../src/ui/street/tale/places";
 
 const land = raiseLand(), garden = new Garden(land), ground = footing(land, garden);
@@ -137,6 +137,16 @@ describe("le vieux pont de Pontbrume", () => {
   it("rien à récolter sur l'îlot tant que le pont dort", () => {
     const crops = garden.around(PLACES.ilot, 19, "crop");
     expect(crops).toEqual([]);
+  });
+});
+
+describe("la ville enfouie", () => {
+  it("n'arrête personne tant qu'elle dort, puis ses colonnes sont bien là", () => {
+    const pillar = CITY.find((p) => p.model === "column") as Spot, blocks = (city: boolean): boolean => footing(land, garden, { up: false, city }).near(pillar).some((b) => b.x === pillar.x && b.z === pillar.z);
+    expect([blocks(false), blocks(true)]).toEqual([false, true]);
+  });
+  it("laisse la place au combat, et ne touche pas Soleilune", () => {
+    for (const p of CITY) { expect(between(p, PLACES.porte)).toBeGreaterThan(17); expect(townAt(p, -2)).toBe(-1); }
   });
 });
 

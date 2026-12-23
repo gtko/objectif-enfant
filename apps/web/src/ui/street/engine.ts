@@ -29,7 +29,7 @@ function finish(renderer: WebGPURenderer, scene: Scene, camera: Camera, tier: Ti
     lit = lit.mul(vec3(denoise(shade.getTextureNode(), { depth, normal, camera }).r));
   }
   // La Grisaille : le monde perd ses couleurs et bleuit un peu ; seuls les feux gardent les leurs.
-  const bright = saturation(lit, 1.06), grey = vec3(luminance(lit)).mul(vec3(0.86, 0.92, 1.06)), warm = smoothstep(0.55, 1.4, lit.r.sub(lit.b)), day = mix(bright, grey, gloom.mul(warm.oneMinus())), graded = vec4(mix(day, day.mul(vec3(0.2, 0.29, 0.55)), dusk.mul(warm.oneMinus())), 1);
+  const bright = saturation(lit, 1.06), grey = vec3(luminance(lit)).mul(vec3(0.86, 0.92, 1.06)), warm = smoothstep(1.2, 2, lit.r.sub(lit.b)), day = mix(bright, grey, gloom.mul(warm.oneMinus())), graded = vec4(mix(day, day.mul(vec3(0.2, 0.29, 0.55)), dusk.mul(warm.oneMinus())), 1);
   pipeline.outputNode = spec.bloom ? graded.add(bloom(graded, 0.14, 0.5, 0.92)) : graded;
   return pipeline;
 }

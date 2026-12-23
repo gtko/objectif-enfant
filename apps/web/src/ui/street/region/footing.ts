@@ -3,7 +3,7 @@ import { type Box, type Ground, type Spot, toLocal } from "../ground";
 import { WALLS } from "./atlas";
 import type { Land } from "./land";
 import type { Garden } from "./sow";
-import { archOf, BRIDGE, DECK, DECKS, everyPiece, solidOf } from "./villages";
+import { archOf, BRIDGE, CITY, DECK, DECKS, everyPiece, solidOf } from "./villages";
 
 /** On a pied jusqu'à la taille ; plus loin, l'eau arrête le héros. */
 export const WADE = 0.85;
@@ -16,8 +16,9 @@ export const RAMPART: readonly Box[] = [
 export const inWalls = (p: Spot): boolean => Math.abs(p.x) < side && p.z > north && p.z < south + 0.6;
 const onDeck = (p: Spot): Box | undefined => DECKS.find((d) => { const l = toLocal(d, p); return Math.abs(l.x) < d.hw && Math.abs(l.z) < d.hd; });
 
-/** L'arche du vieux pont : une fois remonté, on y marche ; avant, il est sous l'eau. */
-export interface Crossing { up: boolean }
+/** L'arche du vieux pont : une fois remonté, on y marche ; avant, il est sous l'eau. La ville enfouie n'arrête personne tant qu'elle dort. */
+export interface Crossing { up: boolean; city?: boolean }
+const WALLS_OF_CITY: readonly Box[] = CITY.flatMap(solidOf);
 const alongBridge = (p: Spot): number | null => { const l = toLocal(BRIDGE, p); return Math.abs(l.x) < BRIDGE.hw && Math.abs(l.z) < BRIDGE.hd ? l.z : null; };
 
 export function footing(land: Land, garden: Garden, crossing: Crossing = { up: false }): Ground {
@@ -42,7 +43,7 @@ export function footing(land: Land, garden: Garden, crossing: Crossing = { up: f
     near: (p) => {
       // Les troncs ne changent pas à chaque pas : on refait la liste tous les 3 mètres.
       if (!last || Math.hypot(p.x - last.at.x, p.z - last.at.z) > 3) last = { at: p, list: [...(cases.get(key(p.x, p.z)) ?? []), ...garden.solids(p)] };
-      return last.list;
+      return crossing.city ? [...last.list, ...WALLS_OF_CITY.filter((b) => Math.hypot(b.x - p.x, b.z - p.z) < 12)] : last.list;
     },
   };
 }

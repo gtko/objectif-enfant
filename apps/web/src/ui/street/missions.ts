@@ -9,6 +9,7 @@ export const NAMES = {
   hunter: "Gontran le chasseur", mage: "Mélusine", mayor: "Théodule le maire", gardener: "Margot la jardinière",
   captain: "Capitaine Bourrasque", miller: "Perrine la meunière", nino: "Nino le mousse",
   keeper: "Barnabé le passeur", ondine: "Ondine", rosalie: "Dame Rosalie", basile: "Basile", witch: "Ortie la sorcière",
+  zahra: "Zahra", malik: "Malik", tarek: "Tarek le caravanier", idris: "Idris le savant", noor: "Noor l'astronome",
   woodman: "Gaspard le bûcheron", ranger: "Sylvette", mamie: "Mamie Luciole", lampist: "Firmin le lanternier", pipo: "Pipo",
 } as const;
 export type Npc = keyof typeof NAMES;
@@ -132,6 +133,11 @@ export const CHATTER: Readonly<Record<Npc, readonly [hello: string, again: strin
   rosalie: ["Bienvenue à Roseline. Essuie tes pieds, s'il te plaît.", "Non, ce n'est pas cela. Reprends calmement."],
   basile: ["Quand je serai grand, j'aurai un chaudron !", "Perdu ! Moi non plus, je ne savais pas."],
   witch: ["Un peu de mousse, beaucoup de patience. Voilà le secret.", "Plouf, raté ! Ce n'est pas grave, on touille et on recommence."],
+  zahra: ["À l'ombre d'un palmier, tout va mieux.", "Hum, non. Le soleil t'a tapé sur la tête ! Bois un peu, et réessaie."],
+  malik: ["Un jour, j'aurai une caravane de cent autruches !", "Raté ! On recommence ?"],
+  tarek: ["La route est longue, mais les histoires sont belles.", "Tu tournes en rond, là ! Reprends la piste."],
+  idris: ["Attends, ne marche pas là ! C'est peut-être un trésor. Ah non, c'est un caillou.", "Aïe, ce n'est pas cela. Moi aussi, je me trompe tout le temps."],
+  noor: ["Chaque étoile a un nom. Laquelle veux-tu connaître ?", "Presque ! Regarde encore, bien calmement."],
 };
 
 /** Les deux premières chasses, données par Gontran. */

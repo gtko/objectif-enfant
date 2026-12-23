@@ -17,7 +17,7 @@ import type { Pack } from "./wild/pack";
 import type { Atlas } from "./wild/wilds";
 
 export interface Cast {
-  town: Town; region: Pick<Region, "follow" | "flames" | "sails" | "bridge">;
+  town: Town; region: Pick<Region, "follow" | "flames" | "sails" | "bridge" | "city" | "fresco">;
   folks: readonly Neighbour[]; hero: Actor; gear: Gear; beacon: Beacon; parcel: Parcel; camera: PerspectiveCamera; light: Daylight;
   pack: Pack; harvest: Harvest; angler: Angler; fox: Fox; /** Lanterne portée la nuit. */ lamp: Lamp; director: Director; wilds: Atlas;
 }

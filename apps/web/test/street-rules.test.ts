@@ -87,7 +87,7 @@ describe("héros et caméra", () => {
 });
 
 describe("habitants", () => {
-  const folks = folkOf(town).filter((f) => f.at.x > -50 && f.at.z < 200), passer = folks.find((f) => f.path) ?? folks[0]!, far = { x: 0, z: 100 };
+  const folks = folkOf(town).filter((f) => Math.abs(f.at.x) < 50 && f.at.z < 200), passer = folks.find((f) => f.path) ?? folks[0]!, far = { x: 0, z: 100 };
   it("chacun commence à un endroit libre, et suit son chemin en boucle", () => {
     for (const f of folks) for (const p of f.path ?? []) expect(walkable(town, p)).toBe(true);
     let walk = { at: passer.at, heading: 0, next: 0 };
