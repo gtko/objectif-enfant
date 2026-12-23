@@ -105,7 +105,7 @@ export function KidWorld({ hero, xp, onEnter }: KidWorldProps) {
     return (
       <section className="k-section" aria-label="Aventure">
         <h2>La vallée se cache</h2>
-        <p>Cet appareil ne sait pas afficher le monde en 3D. Tes missions et la boutique marchent quand même.</p>
+        <p>Cet appareil a du mal avec le monde en 3D. Tes missions et la boutique marchent quand même.</p>
         <button type="button" className="btn gold block" onClick={() => onEnter("home")}>Voir mes missions</button>
       </section>
     );

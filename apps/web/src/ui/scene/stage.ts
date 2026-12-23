@@ -1,6 +1,7 @@
 /** Dessine la vallée dans un canvas : 30 images par seconde au plus (60 dans le jeu), en pause quand l'écran est caché. */
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
-import { firstQuality, nextQuality, SAMPLE, type Quality } from "./quality";
+import { setHud } from "./game";
+import { enough, firstQuality, nextQuality, type Quality } from "./quality";
 import { sceneState } from "./store";
 import { buildWorld, type View } from "./world";
 
@@ -29,7 +30,7 @@ export function startStage(canvas: HTMLCanvasElement, { hour, still, paint = web
   const painter = paint(canvas);
   const world = buildWorld(hour, sceneState());
   let quality: Quality = { ...firstQuality(window.devicePixelRatio || 1), frozen: still };
-  let raf = 0, last = 0, frames = 0, spent = 0, drawn = "";
+  let raf = 0, last = 0, frames = 0, spent = 0, drawn = "", warm = 2, where = sceneState().place;
   /** Tout redessiner, ombres comprises (retour d'un contexte WebGL perdu : le système libère parfois la mémoire). */
   const redraw = (): void => {
     drawn = "";
@@ -42,8 +43,10 @@ export function startStage(canvas: HTMLCanvasElement, { hour, still, paint = web
     drawn = "";
   };
   const measure = (ms: number): void => {
+    // Premières images d'un lieu : construction et chargement, pas une lenteur.
+    if (warm > 0) { warm--; return; }
     spent += ms;
-    if (++frames < SAMPLE) return;
+    if (!enough(++frames, spent)) return;
     const next = nextQuality(quality, spent / frames, sceneState().place === "world");
     frames = spent = 0;
     if (next === quality) return;
@@ -51,6 +54,8 @@ export function startStage(canvas: HTMLCanvasElement, { hour, still, paint = web
     world.lighten(quality.ratio >= 1 ? 1 : quality.ratio >= 0.7 ? 0.6 : 0.3);
     resize();
   };
+  /** Figé parce que l'appareil peine, et non parce que l'on demande moins de mouvement. */
+  const slow = (): boolean => quality.frozen && !still;
   /** Décor figé : on ne redessine que si l'écran change de lieu ou de taille. */
   const drawStill = (): void => {
     const { place, power } = sceneState();
@@ -65,16 +70,19 @@ export function startStage(canvas: HTMLCanvasElement, { hour, still, paint = web
     const { place } = sceneState();
     if (now - last < (place === "world" ? GAME_FRAME_MS : FRAME_MS) - 2) return;
     // Écart plafonné : un retour d'arrière-plan ou un chargement ne compte pas comme une lenteur.
-    const gap = Math.min(100, now - last);
+    const real = Math.min(1500, now - last), gap = Math.min(100, real);
     last = now;
-    if (place !== "world" && (quality.frozen || place === "hero")) return drawStill();
+    if (place !== where) { where = place; warm = 2; frames = spent = 0; }
+    if (place === "world" && slow()) setHud({ status: "failed" });
+    if (slow() || (place !== "world" && (quality.frozen || place === "hero"))) return drawStill();
     drawn = "";
     world.update(gap / 1000, sceneState(), viewNow());
     painter.render(world.scene, world.camera);
-    measure(gap);
+    measure(real);
   };
   const onVisibility = (): void => {
     cancelAnimationFrame(raf);
+    warm = 2;
     if (!document.hidden) raf = requestAnimationFrame(tick);
   };
 

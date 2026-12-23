@@ -1,6 +1,7 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Backdrop } from "../src/ui/scene/Backdrop";
+import { hudNow } from "../src/ui/scene/game";
 import { SAMPLE } from "../src/ui/scene/quality";
 import { startStage, webgl, type Painter } from "../src/ui/scene/stage";
 import { setScene, sceneState, usePlace } from "../src/ui/scene/store";
@@ -73,6 +74,16 @@ describe("startStage", () => {
     canvas.dispatchEvent(new Event("webglcontextrestored"));
     step(40, 5);
     expect(engine.render).toHaveBeenCalledTimes(4);
+    stop();
+  });
+  it("arrête le jeu sur un appareil incapable de le suivre, et le dit à l'écran", () => {
+    setScene({ place: "world" });
+    const stop = start(false);
+    step(1000, 8);
+    expect(hudNow().status).toBe("failed");
+    engine.render.mockClear();
+    step(1000, 5);
+    expect(engine.render.mock.calls.length).toBeLessThanOrEqual(1);
     stop();
   });
   it("calcule les ombres une seule fois", () => {

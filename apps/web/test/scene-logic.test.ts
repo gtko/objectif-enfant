@@ -6,7 +6,7 @@ import { dice, halo, Kit } from "../src/ui/scene/kit";
 import { leafTexture, look, stoneTexture, wash } from "../src/ui/scene/look";
 import { momentAt, paletteAt } from "../src/ui/scene/palette";
 import { camp, market, stones } from "../src/ui/scene/places";
-import { firstQuality, GAME_SLOW_MS, nextQuality, SLOW_MS } from "../src/ui/scene/quality";
+import { CRAWL_MS, enough, firstQuality, GAME_SLOW_MS, HOPELESS_MS, nextQuality, SAMPLE, SLOW_MS } from "../src/ui/scene/quality";
 import { dragon, sweep } from "../src/ui/scene/dragon";
 import { clouds, fireworks } from "../src/ui/scene/sky";
 import { cheer, sceneState, setScene, type Place, type SceneState } from "../src/ui/scene/store";
@@ -28,10 +28,19 @@ describe("décor : qualité selon l'appareil", () => {
     expect(ratios).toEqual([1, 0.7, 0.5, 0.5]);
     expect(nextQuality(q, 500)).toBe(q);
   });
-  it("dans le jeu, baisse plus tôt mais ne fige jamais", () => {
+  it("dans le jeu, baisse plus tôt mais ne fige que l'injouable", () => {
     let q = firstQuality(2);
     for (let i = 0; i < 9; i++) q = nextQuality(q, GAME_SLOW_MS + 1, true);
     expect(q).toEqual({ ratio: 0.5, frozen: false });
+    expect(nextQuality(firstQuality(2), CRAWL_MS + 1, true)).toEqual({ ratio: 0.5, frozen: false });
+    expect(nextQuality(q, CRAWL_MS + 1, true).frozen).toBe(true);
+    expect(nextQuality(firstQuality(2), HOPELESS_MS + 1, true).frozen).toBe(true);
+  });
+  it("décide vite sur un appareil très lent, sans se fier à un seul accroc", () => {
+    expect(enough(SAMPLE, 400)).toBe(true);
+    expect(enough(3, 1500)).toBe(true);
+    expect(enough(2, 1500)).toBe(false);
+    expect(enough(12, 1000)).toBe(false);
   });
 });
 
