@@ -7,13 +7,14 @@ import { addTo, ROOM } from "../src/ui/street/recolte/bag";
 import { resourceOf } from "../src/ui/street/recolte/catalogue";
 import { LEVELS } from "../src/ui/street/missions";
 import { goodOf } from "../src/ui/street/shop";
+import { QUESTS_2, SCENES_2 } from "../src/ui/street/tale/chapter2";
 import { CHAPTERS, ERRANDS, QUESTS } from "../src/ui/street/tale/chapters";
 import { defeat, isFull, land, reap } from "../src/ui/street/tale/gains";
 import { inClearing, PLACES, reached } from "../src/ui/street/tale/places";
 import { extraHearts, extraPower, levelOf, shareOf, STEPS, TOP, XP } from "../src/ui/street/tale/ranks";
 import { SCENES } from "../src/ui/street/tale/scenes";
 import { script } from "../src/ui/street/tale/script";
-import { achieve, act, advance, isChore, isGloomy, litFlames, meet, nextTrack, questNow, sceneNow, stepNow } from "../src/ui/street/tale/story";
+import { achieve, act, advance, isChore, isGloomy, litFlames, meet, nextTrack, questNow, sailsTurn, sceneNow, stepNow } from "../src/ui/street/tale/story";
 
 const den = { x: 0, z: 0, r: 12, boxes: [], floor: () => 0 };
 /** Écoute l'habitant jusqu'au bout, en répondant juste. */
@@ -39,12 +40,12 @@ function live(save: Save): Save {
   return advance(save);
 }
 
-describe("le premier chapitre", () => {
+describe("les chapitres", () => {
   it("se joue du début à la fin dans les trois classes, sans jamais bloquer", () => {
     for (const level of LEVELS) {
       let save: Save = { ...FRESH, level };
       const met = new Set<string>();
-      for (let i = 0; i < 200 && questNow(save); i++) {
+      for (let i = 0; i < 400 && questNow(save); i++) {
         const step = stepNow(save), scene = sceneNow(save);
         if (scene) met.add(scene);
         if (step?.do === "gather") expect(canGather(resourceOf(step.id) as NonNullable<ReturnType<typeof resourceOf>>, levelOf(save.xp)), step.id).toBe(true);
@@ -66,7 +67,7 @@ describe("le premier chapitre", () => {
       if (quest.gift) expect(goodOf(quest.gift)?.gift).toBe(true);
       for (const step of quest.steps) {
         if (step.do === "go") expect(PLACES[step.place]).toBeDefined();
-        if (step.do === "boss") expect(bossOf(step.id)).toBeDefined();
+        if (step.do === "boss") expect([bossOf(step.id)?.id, PLACES[step.place].den]).toEqual([step.id, true]);
         if (step.do === "talk" && step.riddle) for (const level of LEVELS) expect(new Set(step.riddle[level][1]).size).toBe(3);
       }
     }
@@ -80,8 +81,16 @@ describe("le premier chapitre", () => {
   });
   it("les Flammes et les couleurs suivent l'histoire", () => {
     const at = (tale: number, stage = 0): Save => ({ ...FRESH, tale, stage });
-    expect([at(0), at(3, 1), at(3, 2), at(5), at(6)].map(isGloomy)).toEqual([false, false, true, true, false]);
-    expect([at(0), at(3, 2), at(5), at(6)].map(litFlames)).toEqual(["all", [], [], ["valdore"]]);
+    expect([at(0), at(3, 1), at(3, 2), at(5), at(6)].map((save) => isGloomy(save, PLACES.flamme))).toEqual([false, false, true, true, false]);
+    expect([at(0), at(3, 2), at(5), at(6), at(11)].map(litFlames)).toEqual(["all", [], [], ["valdore"], ["valdore", "mouette"]]);
+    // Après Valdoré, la prairie retrouve ses couleurs avec Port-Mouette ; la forêt attend encore.
+    const wood = { x: -40, z: 460 };
+    expect([isGloomy(at(6), PLACES.port), isGloomy(at(11), PLACES.port), isGloomy(at(11), wood)]).toEqual([true, false, true]);
+  });
+  it("le moulin reste bloqué jusqu'au pardon du roi des gelées", () => {
+    const roi = QUESTS.findIndex((q) => q.id === "roi"), ami = QUESTS_2.find((q) => q.id === "roi")?.steps.findIndex((s) => s.do === "scene" && s.id === "ami") ?? 0, at = (tale: number, stage = 0): Save => ({ ...FRESH, tale, stage });
+    expect([at(2), at(6), at(roi, ami), at(roi, ami + 1), at(roi + 1)].map(sailsTurn)).toEqual([true, false, false, true, true]);
+    expect(Object.keys(SCENES_2).every((id) => id in SCENES)).toBe(true);
   });
 });
 
@@ -120,7 +129,7 @@ describe("niveaux, gains et lieux", () => {
   it("une bête donne des écus, du butin et de l'expérience ; un chef bien plus", () => {
     const boar = spawnHerd(den, "boar", 1)[0] as ReturnType<typeof spawnHerd>[number], boss = bossOf("grand-sanglier");
     if (!boss) throw new Error("chef inconnu");
-    const one = defeat({ ...FRESH, tale: 9 }, boar, 1), chief = defeat({ ...FRESH, tale: 5, stage: 3 }, spawnBoss(den, boss), 1);
+    const one = defeat({ ...FRESH, tale: 99 }, boar, 1), chief = defeat({ ...FRESH, tale: 5, stage: 3 }, spawnBoss(den, boss), 1);
     expect(one).toMatchObject({ coins: speciesOf("boar").coins, xp: XP.beast * speciesOf("boar").level });
     expect(chief.coins).toBeGreaterThan(one.coins);
     expect(chief.stage).toBe(3);

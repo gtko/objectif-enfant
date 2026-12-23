@@ -1,7 +1,11 @@
 /** Le fil de l'histoire : quelle étape, quand elle est finie, ce qu'elle rapporte. Règles pures. */
 import { CHATTER, type Npc } from "../missions";
 import { answersOf, type Choice, CLOSE, type Deed, deedDone, fitsChore, type Line, progressOf, readyParcel, type Save, say, takeFrom, talk, type Turn, type Act, choose } from "../quest";
+import type { Spot } from "../ground";
+import { TOWNS } from "../region/atlas";
+import { biomeAt } from "../region/land";
 import { goodOf } from "../shop";
+import { awayFrom, PLACES } from "./places";
 import { type Quest, QUESTS, type Step, type Talk, voiceOf } from "./chapters";
 import type { SceneId } from "./scenes";
 
@@ -11,10 +15,24 @@ export const stepNow = (save: Save): Step | undefined => questNow(save)?.steps[s
 export const sceneNow = (save: Save): SceneId | null => { const step = stepNow(save); return step?.do === "scene" ? step.id : null; };
 
 const NIGHT = QUESTS.findIndex((q) => q.id === "nuit");
-/** Les Flammes éteintes, le monde perd ses couleurs : de la cinématique de la nuit jusqu'à la fin du chapitre. */
-export const isGloomy = (save: Save): boolean => (save.tale === NIGHT ? save.stage > 1 : save.tale > NIGHT && save.tale < QUESTS.length);
+/** Avant la cinématique de la nuit, tout est encore en couleurs. */
+const isEarly = (save: Save): boolean => save.tale < NIGHT || (save.tale === NIGHT && save.stage <= 1);
+const isDone = (save: Save, chapter: number): boolean => QUESTS.some((q) => q.chapter === chapter) && QUESTS.every((q, i) => q.chapter !== chapter || i < save.tale);
+/** La grande Flamme de chaque région se rallume à la fin du chapitre de sa ville. */
+const GREAT = TOWNS.filter((t) => t.level % 2 === 0);
+/** Autour de Valdoré, les couleurs reviennent dès le premier chapitre. */
+const HOME = 130;
+/** Les Flammes éteintes, le monde perd ses couleurs ; chaque région les retrouve avec sa grande Flamme. */
+export function isGloomy(save: Save, at: Spot): boolean {
+  if (isEarly(save)) return false;
+  const great = GREAT.find((t) => t.biome === biomeAt(at));
+  return !isDone(save, 1) || (awayFrom(at, PLACES.flamme) > HOME && !(great && isDone(save, great.level)));
+}
 /** Grandes Flammes allumées : toutes avant la nuit, celles que le héros a rallumées ensuite. */
-export const litFlames = (save: Save): readonly string[] | "all" => (save.tale < NIGHT || (save.tale === NIGHT && save.stage <= 1) ? "all" : save.tale >= QUESTS.length ? ["valdore"] : []);
+export const litFlames = (save: Save): readonly string[] | "all" => (isEarly(save) ? "all" : isDone(save, 1) ? ["valdore", ...GREAT.filter((t) => isDone(save, t.level)).map((t) => t.id)] : []);
+/** Le moulin de Perrine est bloqué du début du chapitre 2 jusqu'au pardon du roi des gelées. */
+const FREED = { quest: QUESTS.findIndex((q) => q.id === "roi"), stage: QUESTS.find((q) => q.id === "roi")?.steps.findIndex((s) => s.do === "scene" && s.id === "ami") ?? 0 };
+export const sailsTurn = (save: Save): boolean => !isDone(save, 1) || save.tale > FREED.quest || (save.tale === FREED.quest && save.stage > FREED.stage);
 
 /** Range un cadeau dans l'équipement et le met tout de suite. */
 function reward(save: Save, { coins, xp, gift }: Quest): Save {

@@ -15,7 +15,7 @@ import type { Pack } from "./wild/pack";
 import type { Atlas } from "./wild/wilds";
 
 export interface Cast {
-  town: Town; region: Pick<Region, "follow" | "flames">;
+  town: Town; region: Pick<Region, "follow" | "flames" | "sails">;
   folks: readonly Neighbour[]; hero: Actor; gear: Gear; beacon: Beacon; parcel: Parcel; camera: PerspectiveCamera; light: Daylight;
   pack: Pack; harvest: Harvest; angler: Angler; director: Director; wilds: Atlas;
 }

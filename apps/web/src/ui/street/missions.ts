@@ -7,6 +7,7 @@ export const LEVEL_NAMES: Readonly<Record<Level, string>> = { cp: "CP", ce1: "CE
 export const NAMES = {
   baker: "Maître Froment", seller: "Capucine", smith: "Aldric le forgeron", lady: "Dame Isaure", weaver: "Blanche la tisserande", colin: "Petit Colin", lison: "Lison",
   hunter: "Gontran le chasseur", mage: "Mélusine", mayor: "Théodule le maire", gardener: "Margot la jardinière",
+  captain: "Capitaine Bourrasque", miller: "Perrine la meunière", nino: "Nino le mousse",
 } as const;
 export type Npc = keyof typeof NAMES;
 
@@ -116,6 +117,9 @@ export const CHATTER: Readonly<Record<Npc, readonly [hello: string, again: strin
   mage: ["Bienvenue dans ma boutique ! Des épées, des chapeaux, et même un petit compagnon.", "Mes bulles disent non. Regarde bien, et recommence."],
   mayor: ["Bienvenue dans notre belle ville, jeune héros.", "Ce n'est pas cela. Réfléchis, la ville croit en toi !"],
   gardener: ["Bonjour ! Regarde comme mes fleurs sont belles.", "Pas encore. Une bonne réponse pousse doucement !"],
+  captain: ["Ohé, moussaillon ! Le vent est bon aujourd'hui.", "Tu dérives un peu ! Reprends la barre, et essaie encore."],
+  miller: ["Avec du bon blé et un peu de vent, on nourrit tout un royaume.", "Pas tout à fait. On remoud le problème, et on recommence !"],
+  nino: ["Quand je serai grand, je serai pirate. Mais un pirate gentil !", "Raté ! Mais c'était presque ça. Essaie encore !"],
 };
 
 /** Les deux premières chasses, données par Gontran. */

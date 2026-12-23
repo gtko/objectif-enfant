@@ -2,6 +2,8 @@
 import { type Spot, toWorld, type Town } from "./ground";
 import type { Who } from "./assets";
 import type { Npc } from "./missions";
+import { townOf } from "./region/atlas";
+import { PLACES } from "./tale/places";
 
 export interface Folk {
   id: Npc;
@@ -22,9 +24,18 @@ export interface Folk {
   pace?: number;
 }
 const RAD = Math.PI / 180;
-const ring = (r: number, turns: number): Spot[] => Array.from({ length: turns }, (_, i) => ({ x: Math.sin((i / turns) * 2 * Math.PI) * r, z: -24 + Math.cos((i / turns) * 2 * Math.PI) * r }));
+const ring = (r: number, turns: number, { x, z }: Spot = { x: 0, z: -24 }): Spot[] => Array.from({ length: turns }, (_, i) => ({ x: x + Math.sin((i / turns) * 2 * Math.PI) * r, z: z + Math.cos((i / turns) * 2 * Math.PI) * r }));
 
-/** Les onze habitants. Les corps sont partagés : tenue, cheveux, taille et couleurs changent. */
+/** Ceux qui vivent loin de Valdoré : Port-Mouette et son moulin. */
+function farFolk(): Folk[] {
+  const port = townOf("mouette").at, { moulin } = PLACES;
+  return [
+    { id: "captain", body: "smith", at: { x: port.x - 3.6, z: port.z + 5.6 }, heading: 150 * RAD, move: "Idle_Loop", size: 1.06, head: 1.12, cloth: 0x2f62b0, hair: 0xf0ece6 },
+    { id: "miller", body: "seller", at: { x: moulin.x + 1.6, z: moulin.z - 1.4 }, heading: 20 * RAD, move: "Idle_Loop", size: 0.96, head: 1.16, cloth: 0xfff0cc, hair: 0xb8501e },
+    { id: "nino", body: "smith", at: { x: port.x + 4.6, z: port.z }, heading: 0, move: "Idle_Loop", size: 0.66, head: 1.38, cloth: 0xe85a4a, hair: 0x2a1c16, pace: 2, path: ring(4.8, 16, port) },
+  ];
+}
+/** Tous les habitants. Les corps sont partagés : tenue, cheveux, taille et couleurs changent. */
 export function folkOf(town: Town): Folk[] {
   const spot = (x: number, z: number): Spot => ({ x, z }), round = ring(3.3, 16);
   return [
@@ -39,6 +50,7 @@ export function folkOf(town: Town): Folk[] {
     { id: "weaver", body: "seller", at: spot(1.4, -9), heading: 0, move: "Idle_Loop", size: 0.92, head: 1.16, cloth: 0x7ad8c8, hair: 0x2e2220, pace: 1, path: [spot(1.4, -12), spot(1.9, 8), spot(1.2, 16), spot(1.6, 6)] },
     { id: "lison", body: "walker", at: spot(3.3, -24), heading: 0, move: "Idle_Loop", size: 0.66, head: 1.38, cloth: 0xffc070, hair: 0xe0a050, pace: 2.2, path: round },
     { id: "colin", body: "smith", at: spot(-3.3, -24), heading: 0, move: "Idle_Loop", size: 0.68, head: 1.38, cloth: 0x8fd0ff, hair: 0x4a2c1a, pace: 2.2, path: [...round.slice(8), ...round.slice(0, 8)] },
+    ...farFolk(),
   ];
 }
 

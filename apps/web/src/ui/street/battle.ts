@@ -29,7 +29,8 @@ function lair(cast: Cast, state: State, dt: number): void {
   const step = stepNow(streetNow().save);
   if (state.won > 0 && (state.won -= dt) <= 0) { cast.pack.summon(null); store(advance(streetNow().save)); return; }
   if (state.won > 0) return;
-  const boss = step?.do === "boss" ? bossOf(step.id) : undefined, near = awayFrom(PLACES.taniere, state.runner.at) < 85, { x, z, r } = PLACES.taniere;
+  if (step?.do !== "boss") { cast.pack.summon(null); return; }
+  const boss = bossOf(step.id), { x, z, r } = PLACES[step.place], near = awayFrom({ x, z }, state.runner.at) < 85;
   cast.pack.summon(boss && near ? boss : null, { x, z, r, boxes: cast.town.wide?.near({ x, z }) ?? [], floor: (p) => floorAt(cast.town, p) });
 }
 /** Le coup porte au milieu du geste, pas à l'appui. */

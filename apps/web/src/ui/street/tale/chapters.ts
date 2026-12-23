@@ -1,6 +1,7 @@
 /** L'histoire, chapitre par chapitre : des étapes à suivre dans l'ordre. Chaque phrase est enregistrée : en changer une demande de refaire sa voix. */
 import type { SpeciesId } from "../bestiaire/species";
 import type { Level, Npc, Riddle } from "../missions";
+import { QUESTS_2 } from "./chapter2";
 import type { SceneId } from "./scenes";
 
 /** Ce qu'il faut faire sur le terrain. */
@@ -8,18 +9,18 @@ export type Chore =
   | { do: "gather"; id: string; count: number }
   | { do: "beat"; id: SpeciesId; count: number }
   | { do: "fish"; count: number };
-export type Place = "flamme" | "taniere";
+export type Place = "flamme" | "taniere" | "port" | "moulin" | "pre";
 export interface Talk {
   do: "talk"; who: Npc; lines: readonly string[];
   /** Ce que l'habitant prend dans le sac. */
   takes?: Readonly<Record<string, number>>;
   riddle?: Readonly<Record<Level, Riddle>>; /** Dit après la bonne réponse. */ thanks?: string;
 }
-export type Step = Chore | Talk | { do: "go"; place: Place } | { do: "scene"; id: SceneId } | { do: "boss"; id: string };
+export type Step = Chore | Talk | { do: "go"; place: Place } | { do: "scene"; id: SceneId } | { do: "boss"; id: string; /** Son repaire. */ place: Place };
 export interface Quest { id: string; chapter: number; name: string; steps: readonly Step[]; coins: number; xp: number; /** Objet gagné. */ gift?: string }
 
-export const CHAPTERS: readonly string[] = ["La nuit sans couleur"];
-export const QUESTS: readonly Quest[] = [
+export const CHAPTERS: readonly string[] = ["La nuit sans couleur", "Le moulin muet"];
+const QUESTS_1: readonly Quest[] = [
   { id: "pain", chapter: 1, name: "La fête du pain", coins: 15, xp: 30, steps: [
     { do: "scene", id: "ouverture" },
     { do: "talk", who: "baker", lines: ["Bonjour, petit héros ! Ce soir, c'est la fête du pain.", "Il me faut 6 épis de blé pour la grande brioche. Ils poussent dans les champs, derrière la grande porte."] },
@@ -62,13 +63,14 @@ export const QUESTS: readonly Quest[] = [
     { do: "talk", who: "hunter", lines: ["J'ai suivi des traces énormes, à l'est du carrefour.", "C'est le grand sanglier de mousse. Il a avalé une étincelle de la Flamme !"] },
     { do: "go", place: "taniere" },
     { do: "scene", id: "sanglier" },
-    { do: "boss", id: "grand-sanglier" },
+    { do: "boss", id: "grand-sanglier", place: "taniere" },
     { do: "scene", id: "etincelle" },
     { do: "talk", who: "mage", lines: ["Une étincelle ! Elle est encore chaude. Vite, porte-la à la Flamme !"] },
     { do: "go", place: "flamme" },
     { do: "scene", id: "aube" },
   ] },
 ];
+export const QUESTS: readonly Quest[] = [...QUESTS_1, ...QUESTS_2];
 
 /** Avant chaque livraison, un petit travail dehors ; dans l'ordre des vingt missions. */
 export const ERRANDS: readonly { chore: Chore; ask: string }[] = [

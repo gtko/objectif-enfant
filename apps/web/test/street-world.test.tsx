@@ -106,12 +106,12 @@ describe("partie complète", () => {
   beforeEach(() => {
     const scene = new Scene(), streets = new Group(), hero = castActor(assets.people.hero, moves, matter, { size: 1, head: 1 }), models = new Group();
     const light = { ambient: { color: { r: 0, g: 0, b: 0 }, intensity: 1 }, sun: { updateMatrixWorld: vi.fn() }, follow: vi.fn() } as unknown as Cast["light"];
-    const camera = { position: { set: vi.fn() }, lookAt: vi.fn() } as unknown as Cast["camera"], flames = { root: new Group(), light: vi.fn(), step: vi.fn() }, folks = settle(streets, town, assets, matter);
+    const camera = { position: { set: vi.fn() }, lookAt: vi.fn() } as unknown as Cast["camera"], flames = { root: new Group(), light: vi.fn(), step: vi.fn() }, sails = vi.fn(), folks = settle(streets, town, assets, matter);
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
-      town: open, region: { follow: vi.fn(), flames }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
+      town: open, region: { follow: vi.fn(), flames, sails }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
       pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter),
-      director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames }),
+      director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
     };
     play = createPlay(cast);
@@ -119,7 +119,7 @@ describe("partie complète", () => {
     tell({ playing: true, save: errand });
   });
   /** Après l'histoire : livraisons et chasses seulement. */
-  const errand: Save = { ...FRESH, tale: 9, track: "mission" };
+  const errand: Save = { ...FRESH, tale: 99, track: "mission" };
   /** Passe la cinématique en cours. */
   const skip = (): void => { orders.skip = true; run(1); };
   const folkAt = (id: string) => cast.folks.find((f) => f.folk.id === id)?.walk.at ?? ARCH;
@@ -283,5 +283,30 @@ describe("partie complète", () => {
     skip();
     expect(streetNow().save.tale).toBe(6);
     expect(cast.region.flames.light).toHaveBeenLastCalledWith(["valdore"]);
+  });
+  it("le moulin se bloque, le roi des gelées en sort et s'enfuit ; pardonné, il rend l'étincelle", () => {
+    store({ ...FRESH, tale: 8, stage: 5 });
+    run(1);
+    const seconds = (id: "roue" | "ami" | "phare"): number => SCENES[id].shots.reduce((sum, _, n) => sum + secsOf(id, n), 0);
+    run(Math.ceil(seconds("roue") * 20) + 6);
+    expect(cast.region.sails).toHaveBeenCalledWith(true);
+    expect(cast.region.sails).toHaveBeenLastCalledWith(false);
+    expect(streetNow().save).toMatchObject({ tale: 9, stage: 0 });
+    store({ ...FRESH, tale: 10, stage: 4 });
+    run(Math.ceil(seconds("ami") * 20) + 6);
+    expect(cast.region.sails).toHaveBeenLastCalledWith(true);
+    store({ ...FRESH, tale: 10, stage: 7 });
+    run(Math.ceil(seconds("phare") * 20) + 6);
+    expect(cast.region.flames.light).toHaveBeenLastCalledWith(["valdore", "mouette"]);
+    expect(streetNow().save).toMatchObject({ tale: 11, worn: { cloth: "marin" } });
+  });
+  it("loin d'un habitant, il n'est ni dessiné ni animé", () => {
+    const shown = (id: string): boolean | undefined => cast.folks.find((f) => f.folk.id === id)?.actor.root.visible;
+    play.put({ at: { x: 0, z: 10 } });
+    run(1);
+    expect([shown("baker"), shown("captain")]).toEqual([true, false]);
+    play.put({ at: PLACES.port });
+    run(1);
+    expect([shown("baker"), shown("captain"), shown("nino")]).toEqual([false, true, true]);
   });
 });

@@ -14,7 +14,7 @@ const voice = vi.hoisted(() => ({ say: vi.fn(), hush: vi.fn(), sfx: vi.fn(), mus
 vi.mock("../src/ui/street/voice", () => voice);
 vi.mock("../src/ui/street/stage", () => ({ startStreet: stage.start }));
 
-const errand: Save = { ...FRESH, tale: 9, track: "mission" };
+const errand: Save = { ...FRESH, tale: 99, track: "mission" };
 describe("<Street>", () => {
   beforeEach(() => { localStorage.clear(); stage.stop.mockClear(); stage.start.mockReset().mockResolvedValue({ stop: stage.stop }); resetStreet(); });
   afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
