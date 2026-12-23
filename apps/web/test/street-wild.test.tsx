@@ -1,5 +1,6 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene } from "three/webgpu";
 import { describe, expect, it, vi } from "vitest";
+import { spawnBoss } from "../src/ui/street/bestiaire/rules";
 import { IDS, bossOf, speciesOf } from "../src/ui/street/bestiaire/species";
 import { DEPART, type Runner } from "../src/ui/street/hero";
 import { castLine } from "../src/ui/street/recolte/fishing";
@@ -144,9 +145,10 @@ describe("troupeaux autour du héros", () => {
   it("le chef vient quand on l'appelle, et tout se cache pendant une cinématique", () => {
     const { scene, noise, pack } = open(), boss = bossOf("grand-sanglier"), den = { x: 100, z: 0, r: 14, boxes: [], floor: () => 0 };
     if (!boss) throw new Error("chef inconnu");
-    pack.summon(boss, den);
-    pack.summon(boss, den);
-    expect(pack.beasts).toHaveLength(1);
+    expect(pack.guards).toBeNull();
+    pack.summon([spawnBoss(den, boss)], den);
+    pack.summon([spawnBoss(den, boss)], den);
+    expect([pack.beasts.length, pack.guards]).toEqual([1, 1]);
     run(pack, by(100, 6, { y: 0 }), 500);
     expect(noise.mock.calls.map(([n]) => n)).toEqual(expect.arrayContaining(["grogne", "coup"]));
     pack.hide(true);

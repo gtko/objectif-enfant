@@ -6,6 +6,8 @@ import { goalText } from "../ui/street/guide";
 import { Cinema } from "../ui/street/Cinema";
 import { Guide } from "../ui/street/GuideHud";
 import { drink, endFishing, isBusy, keepCamp, orders, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet } from "../ui/street/link";
+import { ChestPanel } from "../ui/street/late/ChestPanel";
+import { StarPanel } from "../ui/street/late/StarPanel";
 import { MapPanel } from "../ui/street/MapPanel";
 import { NAMES } from "../ui/street/missions";
 import type { Track } from "../ui/street/quest";
@@ -50,7 +52,7 @@ function Purse({ hud: { save, place, hearts } }: { hud: StreetHud }) {
     <div className="st-purse">
       <span className="st-price" aria-label={`${save.coins} écus`}>{save.coins}</span>
       {place === "wild" && <Hearts now={hearts} full={heartsOf(save)} />}
-      <Rank xp={save.xp} />
+      <Rank save={save} />
       <button type="button" onClick={() => tell({ panel: "bag" })}>Sac</button>
       <button type="button" onClick={() => tell({ panel: "map" })}>Carte</button>
       <Sound place={place} />
@@ -69,7 +71,7 @@ function Actions({ hud: { near, place, save, hearts, beside, shore } }: { hud: S
     </div>
   );
 }
-const TRACKS: Readonly<Record<Track, string>> = { tale: "Histoire", mission: "Livraisons", hunt: "Chasse" };
+const TRACKS: Readonly<Record<Track, string>> = { tale: "Histoire", mission: "Livraisons", hunt: "Chasse", tower: "Tour" };
 /** Écrans ouverts par-dessus le jeu. */
 function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud }) {
   return (
@@ -77,6 +79,8 @@ function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud
       {line && <Speech line={line} />}
       {shop && <Shop save={save} />}
       {panel === "bag" && <BagPanel bag={save.bag} album={save.album} onClose={() => tell({ panel: null })} />}
+      {panel === "chest" && <ChestPanel save={save} />}
+      {panel === "stars" && <StarPanel save={save} />}
       {panel === "map" && <MapPanel save={save} />}
       {fishing && <Fishing grade={save.level} biome={fishing} level={levelOf(save.xp)} onEnd={endFishing} onChange={(c) => { orders.line = c; }} />}
     </>

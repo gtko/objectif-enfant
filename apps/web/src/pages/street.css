@@ -129,3 +129,21 @@
   .st-foe { top: calc(250px + env(safe-area-inset-top)); }
 }
 .st-sword .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.st-purse .st-rank { position: relative; min-height: 48px; padding: 0; border: 0; background: none; }
+.st-rank i { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #ffc93c; border: 2px solid #2b1a24; color: #7a3d12; font: 800 17px/1 var(--font-text); animation: st-star 1.4s ease-in-out infinite; }
+@keyframes st-star { 50% { transform: scale(1.18); } }
+.st-chest > p, .st-stars > p { margin: 12px 0 0; font-size: 18px; line-height: 1.4; }
+.st-chest > .btn { min-height: 56px; margin-top: 12px; font-size: 20px; }
+.st-stars > progress { width: 100%; height: 18px; margin-top: 10px; }
+.st-shop.st-stars ul { flex: none; grid-template-columns: repeat(3, 1fr); margin-bottom: auto; }
+.st-shop.st-stars li { grid-template-rows: auto auto 1fr auto; }
+.st-stars li > b { font-size: 64px; line-height: 1; color: #d8323c; }
+.st-stars li > b.power { color: #e29a1a; }
+.st-stars li > b.purse { color: #ffc93c; -webkit-text-stroke: 3px #a8701a; }
+.st-shop li.rare { border-color: #e2a52a; background: linear-gradient(#fff3c4, #fff6e0); }
+.st-stars footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 18px; }
+.st-find { flex: 1; display: grid; place-content: center; justify-items: center; gap: 8px; text-align: center; font-size: 18px; animation: st-pop .45s cubic-bezier(.3, 1.6, .5, 1); }
+.st-find strong { font: 700 30px/1.1 var(--font-title, serif); color: #8a3d16; }
+.st-find.rare img { border-radius: 50%; background: radial-gradient(#ffe88a, #ffc93c 55%, transparent 72%); }
+@keyframes st-pop { from { transform: scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .st-rank i, .st-find { animation: none; } }

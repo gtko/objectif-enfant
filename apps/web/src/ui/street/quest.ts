@@ -1,5 +1,6 @@
 /** Déroulé du jeu : livraisons, énigmes, chasses, récompenses. Règles pures : ni affichage, ni son. */
 import { IDS, type SpeciesId, speciesOf } from "./bestiaire/species";
+import { NO_PICKS, type Picks } from "./late/stars";
 import { CHATTER, HUNTS, type Level, type Mission, MISSIONS, type Npc, PROPS, type Riddle } from "./missions";
 import type { Album, Bag } from "./recolte/bag";
 import type { Slot } from "./shop";
@@ -7,7 +8,7 @@ import type { Camp } from "./tale/camp";
 import { type Chore, ERRANDS, NEW_HUNT } from "./tale/chapters";
 import { levelOf, XP } from "./tale/ranks";
 
-export type Track = "tale" | "mission" | "hunt";
+export type Track = "tale" | "mission" | "hunt" | "tower";
 export interface Save {
   level: Level; coins: number;
   owned: readonly string[]; worn: Readonly<Partial<Record<Slot, string | undefined>>>; potions: number;
@@ -23,12 +24,14 @@ export interface Save {
   xp: number; bag: Bag; album: Album; loots: Readonly<Record<string, number>>;
   /** Le héros au travail quand on ne joue pas. */
   camp: Camp;
+  /** Étages gravis, bonus des étoiles, poussière d'étoile, coffres ouverts depuis le dernier objet rare. */
+  tower: number; picks: Picks; dust: number; dry: number;
   /** Villes découvertes. */
   seen: readonly string[];
 }
 export const FRESH: Save = {
   level: "cp", coins: 0, owned: [], worn: {}, potions: 0, mission: 0, step: "ask", missed: false, chore: 0, hunt: 0, prey: "ask", kills: 0, track: "tale",
-  tale: 0, stage: 0, tally: 0, slip: false, xp: 0, bag: {}, album: {}, loots: {}, camp: { job: "recolte", since: 0, taps: 0, pep: 60, at: 0 }, seen: ["valdore"],
+  tale: 0, stage: 0, tally: 0, slip: false, xp: 0, bag: {}, album: {}, loots: {}, camp: { job: "recolte", since: 0, taps: 0, pep: 60, at: 0 }, seen: ["valdore"], tower: 0, picks: NO_PICKS, dust: 0, dry: 0,
 };
 /** Écus d'une livraison : énigme trouvée du premier coup, ou après un essai. */
 export const PAY = { first: 10, later: 6 } as const;

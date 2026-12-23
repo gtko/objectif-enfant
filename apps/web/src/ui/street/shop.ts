@@ -5,7 +5,7 @@ import { fishOf } from "./recolte/catalogue";
 import { extraHearts, extraPower, levelOf } from "./tale/ranks";
 
 export type Slot = "hat" | "cloth" | "weapon" | "shield" | "pet" | "mount" | "potion";
-export interface Good { id: string; slot: Slot; name: string; note: string; price: number; /** Couleur de l'étoffe. */ dye?: number; /** Offert par l'histoire, jamais vendu. */ gift?: boolean }
+export interface Good { id: string; slot: Slot; name: string; note: string; price: number; /** Couleur de l'étoffe. */ dye?: number; /** Offert par l'histoire, jamais vendu. */ gift?: boolean; /** Ne se trouve que dans les coffres étoilés. */ chest?: "common" | "rare" }
 export const GOODS: readonly Good[] = [
   { id: "potion", slot: "potion", name: "Potion de cœur", note: "Rend 2 cœurs pendant la chasse", price: 5 },
   { id: "red", slot: "cloth", name: "Tenue rubis", note: "Une cape rouge vif", price: 20, dye: 0xc8323c },
@@ -28,6 +28,16 @@ export const GOODS: readonly Good[] = [
   { id: "laine", slot: "cloth", name: "Manteau de laine", note: "Tricoté par Anselme, chaud comme un câlin", price: 0, dye: 0xf2ece0, gift: true },
   { id: "flocon", slot: "mount", name: "Flocon", note: "Le petit bouquetin te porte au galop dans la campagne", price: 0, gift: true },
   { id: "royale", slot: "cloth", name: "Tenue royale", note: "Le cadeau du roi Aurèle, retrouvé et invité", price: 0, dye: 0x6a3ad0, gift: true },
+  { id: "corail", slot: "cloth", name: "Tenue corail", note: "Rose orangé, comme un coquillage", price: 0, dye: 0xff7a5a, gift: true, chest: "common" },
+  { id: "menthe", slot: "cloth", name: "Tenue menthe", note: "Fraîche comme un bonbon", price: 0, dye: 0x7fd8b0, gift: true, chest: "common" },
+  { id: "ciel", slot: "cloth", name: "Tenue du ciel", note: "Bleue comme un matin d'été", price: 0, dye: 0x8ec8ff, gift: true, chest: "common" },
+  { id: "chocolat", slot: "cloth", name: "Tenue chocolat", note: "On a presque envie de la croquer", price: 0, dye: 0x7a4a2c, gift: true, chest: "common" },
+  { id: "prune", slot: "cloth", name: "Tenue prune", note: "Pour les héros mystérieux", price: 0, dye: 0xb03ab0, gift: true, chest: "common" },
+  { id: "citron", slot: "cloth", name: "Tenue citron", note: "On te voit de très loin", price: 0, dye: 0xf4f06a, gift: true, chest: "common" },
+  { id: "or", slot: "cloth", name: "Tenue d'or", note: "Elle brille au soleil", price: 0, dye: 0xffb400, gift: true, chest: "rare" },
+  { id: "caramel", slot: "mount", name: "Caramel", note: "Un bouquetin gourmand, au galop tranquille", price: 0, gift: true, chest: "rare" },
+  { id: "minuit", slot: "mount", name: "Minuit", note: "Un bouquetin bleu nuit, discret comme une ombre", price: 0, gift: true, chest: "rare" },
+  { id: "aurore", slot: "mount", name: "Aurore", note: "Un bouquetin rose, comme le soleil qui se lève", price: 0, gift: true, chest: "rare" },
 ];
 export const POTIONS_MAX = 5;
 export const goodOf = (id: string | undefined): Good | undefined => GOODS.find((g) => g.id === id);
@@ -43,8 +53,8 @@ export function trade(save: Save, id: string): Save {
 }
 /** Armes qui comptent double. */
 const SHARP: ReadonlySet<string | undefined> = new Set(["axe", "brillelame"]);
-export const powerOf = (save: Save): number => (SHARP.has(save.worn.weapon) ? 2 : 1) + extraPower(levelOf(save.xp));
-export const heartsOf = (save: Save): number => (save.worn.shield ? 6 : 4) + extraHearts(levelOf(save.xp));
+export const powerOf = (save: Save): number => (SHARP.has(save.worn.weapon) ? 2 : 1) + extraPower(levelOf(save.xp)) + save.picks.power;
+export const heartsOf = (save: Save): number => (save.worn.shield ? 6 : 4) + extraHearts(levelOf(save.xp)) + save.picks.heart;
 /** Écus pour un objet du butin des bêtes ; les poissons ont leur propre prix. */
 export const LOOT_PRICE = 2;
 const fishIn = (bag: Save["bag"]): string[] => Object.keys(bag).filter((id) => fishOf(id));

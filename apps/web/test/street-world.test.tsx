@@ -9,6 +9,8 @@ import { castGear, wearHat } from "../src/ui/street/gear";
 import { boxOf, type Town } from "../src/ui/street/ground";
 import { ARCH } from "../src/ui/street/guide";
 import { orders, endFishing, pick, radar, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
+import { castClouds } from "../src/ui/street/late/clouds";
+import { BREATH } from "../src/ui/street/late/summit";
 import { castMouth } from "../src/ui/street/mouth";
 import { createPlay, type Play } from "../src/ui/street/play";
 import { rescue } from "../src/ui/street/battle";
@@ -114,7 +116,7 @@ describe("partie complète", () => {
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
       town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
-      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
+      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
       director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails, bridge, city, fresco }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
     };
@@ -324,6 +326,33 @@ describe("partie complète", () => {
     run(1);
     expect(cast.hero.root.position.y).toBeLessThan(0.2);
     Object.assign(pad, { x: 0, y: 0, hit: false });
+  });
+  it("la tour des nuages : les gardiens arrivent, l'étage est gagné, le suivant s'ouvre après un répit", () => {
+    const climber: Save = { ...FRESH, tale: QUESTS.length, track: "tower", xp: 9000 }, { trone } = PLACES;
+    store(climber);
+    run(2);
+    expect([cast.clouds.root.visible, cast.pack.guards]).toEqual([true, null]);
+    play.put({ at: { x: trone.x, z: trone.z } });
+    run(2);
+    expect(cast.pack.guards).toBe(3);
+    expect(streetNow().shout).toBe("Étage 1");
+    expect(radar.target?.kind).toBe("beast");
+    const beat = (): void => { for (const b of cast.pack.beasts) cast.pack.hit({ ...DEPART, at: { x: b.at.x, z: b.at.z + 0.5 }, heading: Math.PI }, 9999); };
+    beat();
+    run(1);
+    expect([streetNow().save.tower, streetNow().save.coins, cast.pack.guards]).toEqual([1, 12, null]);
+    run(Math.ceil(BREATH / 0.05) + 2);
+    expect(cast.pack.guards).toBe(3);
+    play.put({ at: { x: 0, z: 60 } });
+    run(2);
+    expect(cast.pack.guards).toBeNull();
+    store({ ...climber, tower: 4 });
+    play.put({ at: { x: trone.x, z: trone.z } });
+    run(Math.ceil(BREATH / 0.05) + 2);
+    expect(streetNow().foeName).toBe("Le grand sanglier de mousse");
+    store({ ...streetNow().save, track: "hunt" });
+    run(1);
+    expect(cast.pack.guards).toBeNull();
   });
   it("le moulin se bloque, le roi des gelées en sort et s'enfuit ; pardonné, il rend l'étincelle", () => {
     store({ ...FRESH, tale: 8, stage: 5 });

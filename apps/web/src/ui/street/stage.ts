@@ -10,6 +10,7 @@ import { boxOf, floorAt, isClear, type Town } from "./ground";
 import { type Eye, type Runner } from "./hero";
 import { castActor } from "./actor";
 import { radar, streetNow, tell } from "./link";
+import { castClouds } from "./late/clouds";
 import { type Matter, matterOf } from "./matter";
 import { createPlay } from "./play";
 import { settle } from "./folks";
@@ -17,6 +18,7 @@ import { buildRegion, type Region } from "./region/region";
 import type { Cast } from "./roster";
 import { daylight } from "./sky";
 import { createDirector } from "./tale/director";
+import { PLACES } from "./tale/places";
 import { castLamp } from "./tale/lamp";
 import { buildTown } from "./town";
 import { sfx } from "./voice";
@@ -78,10 +80,10 @@ export async function startStreet(canvas: HTMLCanvasElement, options: StageOptio
   const tier = options.tier ?? "high", scene = new Scene(), camera = new PerspectiveCamera(52, 16 / 9, 0.12, 1300);
   const assets = await loadAssets((part) => tell({ part })), matter = matterOf(assets.texture), region = buildRegion(assets, matter), town = { ...townOf(assets), wide: region.ground }, light = daylight(scene, TIERS[tier].shadow);
   const streets = buildTown(assets, matter, light.sun), stock = { props: assets.props, beasts: assets.beasts, matter };
-  const hero = castActor(assets.people.hero, assets.moves, matter, { size: 0.76, head: 1.4, cloth: 0x4a5ea8, hair: 0x3a2618 }), beacon = castBeacon(), lamp = castLamp(), folks = settle(streets, town, assets, matter);
-  scene.add(streets, region.root, hero.root, beacon.root, lamp.root);
+  const hero = castActor(assets.people.hero, assets.moves, matter, { size: 0.76, head: 1.4, cloth: 0x4a5ea8, hair: 0x3a2618 }), beacon = castBeacon(), lamp = castLamp(), clouds = castClouds(floorAt(town, PLACES.trone)), folks = settle(streets, town, assets, matter);
+  scene.add(streets, region.root, hero.root, beacon.root, lamp.root, clouds.root);
   const cast: Cast = {
-    town, region, folks, hero, beacon, lamp, camera, light,
+    town, region, folks, hero, beacon, lamp, clouds, camera, light,
     parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock), ...wildlife(scene, town, region, { assets, matter }),
     director: createDirector({ town, folks, hero, camera, scene, models: assets.bestiary, matter, flames: region.flames, sails: region.sails, bridge: region.bridge, city: region.city, fresco: region.fresco }),
   };

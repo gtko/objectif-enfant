@@ -1,8 +1,8 @@
 /** Les bêtes autour du héros : les troupeaux apparaissent quand on approche, se battent, puis reviennent plus tard. */
 import type { Group, Scene } from "three/webgpu";
 import { type BeastActor, castBestiary } from "../bestiaire/cast";
-import { type Arena, type Beast, bites, bump, spawnBoss, spawnHerd, stepBeast, strike } from "../bestiaire/rules";
-import { type Boss, speciesOf } from "../bestiaire/species";
+import { type Arena, type Beast, bites, bump, spawnHerd, stepBeast, strike } from "../bestiaire/rules";
+import { speciesOf } from "../bestiaire/species";
 import type { Spot } from "../ground";
 import type { Runner } from "../hero";
 import type { Matter } from "../matter";
@@ -18,8 +18,10 @@ const SAFE = 1.5;
 interface Band { key: string; arena: Arena; beasts: Beast[]; actors: BeastActor[] }
 export interface Pack {
   readonly beasts: readonly Beast[];
-  /** Fait venir un chef, ou le renvoie. */
-  summon(boss: Boss | null, den?: Arena): void;
+  /** Fait venir un chef ou des gardiens, ou les renvoie. */
+  summon(guests: readonly Beast[] | null, den?: Arena): void;
+  /** Gardiens encore debout ; `null` s'il n'y en a pas. */
+  readonly guards: number | null;
   /** Avance d'un pas. `hurt` : le héros vient de perdre un cœur. */
   step(hero: Runner, dt: number): { hurt: boolean; at: Spot };
   /** Donne un coup ; rend les bêtes vaincues. */
@@ -61,7 +63,8 @@ export function openPack(scene: Scene, { herds, models, matter, den, noise }: Pa
   };
   return {
     get beasts() { return all(); },
-    summon: (boss, arena) => { if (!boss) { close("boss"); return; } if (arena && !bands.has("boss")) open("boss", arena, [spawnBoss(arena, boss)]); },
+    get guards() { const band = bands.get("boss"); return band ? alive(band.beasts).length : null; },
+    summon: (guests, arena) => { if (!guests) { close("boss"); return; } if (arena && !bands.has("boss")) open("boss", arena, [...guests]); },
     resting: (key) => rest.has(key),
     hide: (now) => { hidden = now; if (now) for (const { actors } of bands.values()) actors.forEach((a) => { a.root.visible = false; }); },
     step: (hero, dt) => {
