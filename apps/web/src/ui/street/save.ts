@@ -8,6 +8,7 @@ import { readCounts } from "./recolte/bag";
 import { TOWNS } from "./region/atlas";
 import { skillIn } from "./skills/skills";
 import { campIn } from "./tale/camp";
+import { toolsIn } from "./tools/tools";
 
 const KEY = "oe.rue.save";
 export const hasSave = (): boolean => localStorage.getItem(KEY) !== null;
@@ -18,7 +19,8 @@ export function readSave(): Save {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Save> | null, save = { ...FRESH, ...kept };
     const sound = COUNTS.every((key) => Number.isInteger(save[key]) && save[key] >= 0) && LEVELS.includes(save.level) && Array.isArray(save.owned);
-    return sound ? { ...save, bag: readCounts(save.bag), album: readCounts(save.album), loots: lootsIn(save.loots), camp: campIn(save.camp), picks: picksIn(save.picks), beaten: beatenIn(save.beaten), golds: beatenIn(save.golds), skill: skillIn(save.skill), seen: townsIn(save.seen) } : FRESH;
+    const album = readCounts(save.album);
+    return sound ? { ...save, bag: readCounts(save.bag), album, tools: toolsIn(kept?.tools, album, save.xp), loots: lootsIn(save.loots), camp: campIn(save.camp), picks: picksIn(save.picks), beaten: beatenIn(save.beaten), golds: beatenIn(save.golds), skill: skillIn(save.skill), seen: townsIn(save.seen) } : FRESH;
   } catch {
     return FRESH;
   }

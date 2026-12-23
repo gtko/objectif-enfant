@@ -1,8 +1,14 @@
 /** Boussole et mini-carte : dessinées à chaque image d'après le monde 3D, sans repasser par React. */
 import { useEffect, useRef } from "react";
+import { Icon } from "../Pads";
 import { bearing, onRadar } from "./guide";
 import { radar } from "./link";
+import type { Level } from "./missions";
+import { goalFile, goalParts, readAloud } from "./reading/aloud";
+import { Karaoke } from "./reading/Karaoke";
 
+/** Un haut-parleur. */
+const EAR = "M3 9v6h4l6 5V4L7 9H3zm13-1.5v9a5 5 0 0 0 0-9zm0-4v2.2a7 7 0 0 1 0 12.6v2.2a9 9 0 0 0 0-17z";
 const DEG = 180 / Math.PI, RANGE = 26;
 const steps = (metres: number): string => (metres < 2 ? "Tu y es !" : `${Math.round(metres)} pas`);
 
@@ -81,7 +87,8 @@ function paintMap(pen: Pen, size: number): void {
   pen.restore();
 }
 
-export function Guide({ goal, onSwap, swap }: { goal: string; swap: string; onSwap: () => void }) {
+export function Guide({ goal, level, onSwap, swap }: { goal: string; level: Level; swap: string; onSwap: () => void }) {
+  const [said, count] = goalParts(goal);
   const needle = useRef<HTMLElement>(null), far = useRef<HTMLElement>(null), map = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let frame = 0, turn = 0;
@@ -99,7 +106,8 @@ export function Guide({ goal, onSwap, swap }: { goal: string; swap: string; onSw
     <>
       <div className="st-goal">
         <span className="st-compass" aria-hidden="true"><i ref={needle} /></span>
-        <p role="status">{goal}</p>
+        <p role="status"><Karaoke text={said} file={goalFile(goal)} level={level} />{count}</p>
+        <button type="button" className="st-listen" aria-label="Écouter la consigne" onClick={() => readAloud(goal)}><Icon d={EAR} /></button>
         <b ref={far} data-testid="far" />
       </div>
       <div className="st-map">

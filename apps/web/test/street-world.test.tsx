@@ -131,7 +131,7 @@ describe("partie complète", () => {
     tell({ playing: true, save: errand });
   });
   /** Après l'histoire : livraisons et chasses seulement. */
-  const errand: Save = { ...FRESH, tale: 99, track: "mission" };
+  const errand: Save = { ...FRESH, tools: ["serpe"], tale: 99, track: "mission" };
   /** Passe la cinématique en cours. */
   const skip = (): void => { orders.skip = true; run(1); };
   const folkAt = (id: string) => cast.folks.find((f) => f.folk.id === id)?.walk.at ?? ARCH;

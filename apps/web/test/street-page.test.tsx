@@ -34,7 +34,7 @@ describe("<Street>", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
     expect(screen.getByText(/il me manque 3 épis de blé/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
-    expect(screen.getByText("Récolte des épis de blé : 0 sur 3")).toBeTruthy();
+    expect(screen.getByText("Va chercher une serpe à la forge")).toBeTruthy();
     unmount();
     await vi.waitFor(() => expect(stage.stop).toHaveBeenCalled());
   });
@@ -64,7 +64,7 @@ describe("<Street>", () => {
   it("cinématique : le sous-titre seul, et un bouton pour passer", () => {
     render(<Street />);
     act(() => tell({ status: "ready", playing: true, film: "Il était une fois" }));
-    expect(screen.getByRole("status").textContent).toBe("Il était une fois");
+    expect(screen.getByRole("status").querySelector(".sr-only")?.textContent).toBe("Il était une fois");
     expect(screen.queryByRole("button", { name: "Sauter" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Passer" }));
     expect(orders.skip).toBe(true);
@@ -93,6 +93,8 @@ describe("<Street>", () => {
   it("récolter et pêcher depuis l'écran", () => {
     render(<Street />);
     act(() => tell({ status: "ready", playing: true, place: "wild", save: errand, beside: { key: "a", id: "ble", growth: { hits: 0, neat: 0, rest: 0 } }, shore: "prairie" }));
+    expect(screen.getByText("une serpe")).toBeTruthy();
+    act(() => tell({ save: { ...errand, tools: ["serpe"] } }));
     const ring = screen.getByRole("button", { name: /Épi de blé/ });
     expect(ring.closest(".w-actions")).toBeNull();
     fireEvent.pointerDown(ring);
@@ -126,8 +128,8 @@ describe("<Street>", () => {
     expect(stage.start).toHaveBeenCalledWith(expect.anything(), { tier: undefined, webgl: true });
   });
   it("le sous-titre et le niveau se montrent seuls", () => {
-    render(<><Cinema text="Brille !" /><Rank save={FRESH} /></>);
-    expect(screen.getByRole("status").textContent).toBe("Brille !");
+    render(<><Cinema text="Brille !" voice="s-essai" level="ce1" /><Rank save={FRESH} /></>);
+    expect(screen.getByRole("status").querySelector(".sr-only")?.textContent).toBe("Brille !");
     expect(screen.getByRole("progressbar").getAttribute("value")).toBe("0");
   });
 });

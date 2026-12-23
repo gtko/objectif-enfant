@@ -4,12 +4,13 @@ import { bossOf, type SpeciesId, speciesOf } from "./bestiaire/species";
 import { indoors, pushOut, type Spot, toWorld, type Town, walkable } from "./ground";
 import { stalks } from "./late/giant";
 import { climbs, floorNow, GRAND } from "./late/tower";
-import { NAMES, type Npc } from "./missions";
+import { type Mission, NAMES, type Npc } from "./missions";
 import { errandOf, huntOf, missionOf, progressOf, type Save } from "./quest";
 import { resourceOf } from "./recolte/catalogue";
 import type { Chore } from "./tale/chapters";
 import { PLACE_NAMES, PLACES } from "./tale/places";
-import { isChore, stepNow } from "./tale/story";
+import { choreNow, isChore, stepNow } from "./tale/story";
+import { LENDERS, missingChore, TOOLS, type ToolId } from "./tools/tools";
 
 /** Dans les murs de Valdoré, ou dans la campagne. */
 export type Place = "town" | "wild";
@@ -46,7 +47,13 @@ function taleSpot(save: Save, world: World, hero: Spot): Target | null {
   return isChore(step) ? choreSpot(step, world, hero) : preyOf(world, hero, (b) => b.boss !== undefined) ?? spotOf(PLACES[step.place], "place", 3);
 }
 export const huntChore = (save: Save): Chore => { const { beast, count } = huntOf(save); return { do: "beat", id: beast, count }; };
+/** La forge la plus proche, quand il manque un outil. */
+function forge(world: World, hero: Spot): Target | null {
+  const far = ({ at }: Target): number => Math.hypot(at.x - hero.x, at.z - hero.z);
+  return LENDERS.flatMap((id) => personOf(world, id) ?? []).sort((a, b) => far(a) - far(b))[0] ?? null;
+}
 export function targetOf(save: Save, world: World, hero: Spot): Target | null {
+  if (missingChore(save, choreNow(save))) return forge(world, hero);
   if (save.track === "tale" && stepNow(save)) return taleSpot(save, world, hero);
   const giant = stalks(save);
   if (giant) return preyOf(world, hero, (b) => b.most !== undefined) ?? spotOf(PLACES[giant.place], "place", 4.6);
@@ -71,7 +78,19 @@ export function bearing(from: Spot, yaw: number, to: Spot): number {
   return Math.atan2(Math.sin(ahead - way), Math.cos(ahead - way));
 }
 
-const choreText = (chore: Chore, done: number, save: Save): string => {
+const low = (name: string): string => name.replace(/^L/, "l");
+/** Les consignes, en une phrase courte que l'on peut aussi écouter. */
+export const ORDERS = {
+  talk: (who: Npc): string => `Va parler à ${NAMES[who]}`,
+  go: (place: keyof typeof PLACE_NAMES): string => `Va jusqu'à ${PLACE_NAMES[place]}`.replace("à le ", "au ").replace("à les ", "aux "),
+  beat: (boss: string): string => `Bats ${low(boss)}`,
+  giant: (boss: string): string => `Géant de la semaine : ${low(boss)}`,
+  fetch: ({ item, from }: Pick<Mission, "item" | "from">): string => `Va chercher ${item} chez ${NAMES[from]}`,
+  carry: ({ item, to }: Pick<Mission, "item" | "to">): string => `Apporte ${item} à ${NAMES[to]}`,
+  tool: (id: ToolId): string => `Va chercher ${TOOLS[id].name} à la forge`,
+  hunter: "Va voir Gontran le chasseur", home: "Bravo ! Rentre à Valdoré", back: "Retourne voir Gontran le chasseur",
+} as const;
+export const choreText = (chore: Chore, done: number, save: Save): string => {
   const count = `${chore.do === "gather" ? progressOf(chore, done, save.bag) : done} sur ${chore.count}`;
   if (chore.do === "fish") return `Pêche au bord de l'eau : ${count}`;
   return chore.do === "gather" ? `Récolte des ${resourceOf(chore.id)?.many ?? chore.id} : ${count}` : `Chasse, ${speciesOf(chore.id).name} : ${count}`;
@@ -79,23 +98,24 @@ const choreText = (chore: Chore, done: number, save: Save): string => {
 function taleText(save: Save): string {
   const step = stepNow(save);
   if (!step || step.do === "scene") return "";
-  if (step.do === "talk") return `Va parler à ${NAMES[step.who]}`;
-  if (step.do === "go") return `Va jusqu'à ${PLACE_NAMES[step.place]}`;
-  return isChore(step) ? choreText(step, save.tally, save) : `Bats ${(bossOf(step.id)?.name ?? "").replace(/^L/, "l")}`;
+  if (step.do === "talk") return ORDERS.talk(step.who);
+  if (step.do === "go") return ORDERS.go(step.place);
+  return isChore(step) ? choreText(step, save.tally, save) : ORDERS.beat(bossOf(step.id)?.name ?? "");
 }
 export function goalText(save: Save, place: Place): string {
-  const mission = missionOf(save);
+  const mission = missionOf(save), tool = missingChore(save, choreNow(save));
+  if (tool) return ORDERS.tool(tool);
   if (save.track === "tale" && stepNow(save)) return taleText(save);
   const giant = stalks(save);
-  if (giant) return `Géant de la semaine : ${giant.boss.name.replace(/^L/, "l")}`;
+  if (giant) return ORDERS.giant(giant.boss.name);
   if (climbs(save)) return `Tour des nuages, étage ${floorNow(save)} : ${floorNow(save) % GRAND === 0 ? "bats le grand monstre" : "bats tous les gardiens"}`;
   if (save.track === "hunt") {
-    if (save.prey === "ask") return "Va voir Gontran le chasseur";
-    return save.prey === "fight" ? choreText(huntChore(save), save.kills, save) : place === "wild" ? "Bravo ! Rentre à Valdoré" : "Retourne voir Gontran le chasseur";
+    if (save.prey === "ask") return ORDERS.hunter;
+    return save.prey === "fight" ? choreText(huntChore(save), save.kills, save) : place === "wild" ? ORDERS.home : ORDERS.back;
   }
   if (save.step === "need") return choreText(errandOf(save).chore, save.chore, save);
-  if (save.step === "ask") return `Va parler à ${NAMES[mission.from]}`;
-  return save.step === "fetch" ? `Va chercher ${mission.item} chez ${NAMES[mission.from]}` : `Apporte ${mission.item} à ${NAMES[mission.to]}`;
+  if (save.step === "ask") return ORDERS.talk(mission.from);
+  return save.step === "fetch" ? ORDERS.fetch(mission) : ORDERS.carry(mission);
 }
 
 /** Où poser l'objet à livrer : au sol, à deux pas de l'habitant, jamais dans un mur. */

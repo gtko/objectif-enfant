@@ -1,13 +1,14 @@
 /** Le fil de l'histoire : quelle étape, quand elle est finie, ce qu'elle rapporte. Règles pures. */
 import { CHATTER, type Npc } from "../missions";
-import { answersOf, type Choice, CLOSE, type Deed, deedDone, fitsChore, type Line, progressOf, readyParcel, type Save, say, takeFrom, talk, type Turn, type Act, choose } from "../quest";
+import { answersOf, type Choice, CLOSE, type Deed, deedDone, fitsChore, type Line, progressOf, readyParcel, type Save, say, takeFrom, talk, type Turn, type Act, choose, errandOf } from "../quest";
+import { lend, missingChore } from "../tools/tools";
 import type { Spot } from "../ground";
 import { TOWNS } from "../region/atlas";
 import { biomeAt } from "../region/land";
 import { giantOf } from "../late/giant";
 import { goodOf } from "../shop";
 import { awayFrom, PLACES } from "./places";
-import { type Quest, QUESTS, type Step, type Talk, voiceOf } from "./chapters";
+import { type Chore, type Quest, QUESTS, type Step, type Talk, voiceOf } from "./chapters";
 import type { SceneId } from "./scenes";
 
 /** Quête en cours ; `undefined` quand les chapitres écrits sont finis. */
@@ -105,12 +106,20 @@ function remind(save: Save, who: Npc): Turn | null {
   const last = asked.lines.length;
   return { save, line: say(who, asked.lines[last - 1] ?? "", voiceOf(quest, n, last)) };
 }
+/** Le petit travail en cours, celui de l'histoire ou celui de la livraison. */
+export function choreNow(save: Save): Chore | null {
+  const step = save.track === "tale" ? stepNow(save) : null;
+  if (step) return isChore(step) ? step : null;
+  return (save.track === "tale" || save.track === "mission") && save.step === "need" ? errandOf(save).chore : null;
+}
 /** Parler à un habitant : l'histoire d'abord, si c'est elle que l'on suit ou s'il n'a rien d'autre à dire. */
 export function meet(save: Save, who: Npc): Turn {
-  const step = stepNow(save), mine = step?.do === "talk" && step.who === who ? step : null;
+  const step = stepNow(save), mine = step?.do === "talk" && step.who === who ? step : null, wanted = missingChore(save, choreNow(save)), lent = wanted && lend(save, who, wanted);
+  if (lent) return lent;
   if (mine && save.track === "tale") return speak(save, mine, 0);
   const told = remind(save, who) ?? talk(save, who);
-  return mine && told.line?.voice === `${who}-hello` ? speak(save, mine, 0) : { ...told, save: ripen(told.save) };
+  if (told.line?.voice === `${who}-hello`) { if (mine) return speak(save, mine, 0); const gift = lend(told.save, who, null); if (gift) return gift; }
+  return { ...told, save: ripen(told.save) };
 }
 function solve(save: Save, step: Talk, rank: number): Turn {
   const [question, , right] = step.riddle?.[save.level] ?? ["", [], 0];

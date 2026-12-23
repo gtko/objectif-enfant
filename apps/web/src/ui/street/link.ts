@@ -42,14 +42,14 @@ export interface StreetHud {
   /** Ressource à portée de main ; eau où pêcher ; pêche en cours. */
   beside: Reach | null; shore: Biome | null; fishing: Biome | null;
   /** Une cinématique : sous-titre du moment, vide entre deux phrases. */
-  film: string | null;
+  film: string | null; /** Enregistrement du sous-titre. */ filmVoice: string;
   /** Annonce brève au milieu de l'écran. */
   shout: string | null;
   api: string; tier: Tier; fps: number; worst: number;
 }
 const FRESH: StreetHud = {
   status: "loading", playing: false, part: 0, near: null, place: "town", save: FRESH_SAVE, line: null, shop: false, panel: null, hearts: 4, wait: 0, foe: null, foeName: "",
-  beside: null, shore: null, fishing: null, film: null, shout: null, api: "", tier: "high", fps: 0, worst: 0,
+  beside: null, shore: null, fishing: null, film: null, filmVoice: "", shout: null, api: "", tier: "high", fps: 0, worst: 0,
 };
 let hud = FRESH;
 const watchers = new Set<() => void>();
@@ -89,7 +89,7 @@ function celebrate(before: Save, save: Save): void {
 function follow({ save, line, event }: Turn): void {
   store(save);
   tell({ line, shop: event === "shop" });
-  if (line) say(line.voice, line.who); else hush();
+  if (line) say(line.voice, line.teller ?? line.who); else hush();
 }
 export const speakTo = (who: Npc): void => follow(meet(hud.save, who));
 export const pick = (what: Act): void => follow(act(hud.save, what));

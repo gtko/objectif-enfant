@@ -6,6 +6,7 @@ import { CHATTER, HUNTS, type Level, type Mission, MISSIONS, type Npc, PROPS, ty
 import type { Album, Bag } from "./recolte/bag";
 import type { SkillId } from "./skills/skills";
 import type { Slot } from "./shop";
+import type { ToolId } from "./tools/tools";
 import type { Camp } from "./tale/camp";
 import { type Chore, ERRANDS, NEW_HUNT } from "./tale/chapters";
 import { levelOf, XP } from "./tale/ranks";
@@ -34,12 +35,14 @@ export interface Save {
   golds: Beaten; giant: number;
   /** Technique choisie pour le bouton. */
   skill: SkillId | null;
+  /** Outils prêtés par la forge. */
+  tools: readonly ToolId[];
   /** Villes découvertes. */
   seen: readonly string[];
 }
 export const FRESH: Save = {
   level: "cp", coins: 0, owned: [], worn: {}, potions: 0, mission: 0, step: "ask", missed: false, chore: 0, hunt: 0, prey: "ask", kills: 0, track: "tale",
-  tale: 0, stage: 0, tally: 0, slip: false, xp: 0, bag: {}, album: {}, loots: {}, camp: { job: "recolte", since: 0, taps: 0, pep: 60, at: 0 }, seen: ["valdore"], tower: 0, picks: NO_PICKS, dust: 0, dry: 0, beaten: {}, golds: {}, giant: 0, skill: null,
+  tale: 0, stage: 0, tally: 0, slip: false, xp: 0, bag: {}, album: {}, loots: {}, camp: { job: "recolte", since: 0, taps: 0, pep: 60, at: 0 }, seen: ["valdore"], tower: 0, picks: NO_PICKS, dust: 0, dry: 0, beaten: {}, golds: {}, giant: 0, skill: null, tools: [],
 };
 /** Écus d'une livraison : énigme trouvée du premier coup, ou après un essai. */
 export const PAY = { first: 10, later: 6 } as const;
@@ -49,7 +52,7 @@ export type Act =
   /** Histoire : phrase suivante, ou réponse à son énigme. */
   | { do: "more"; part: number } | { do: "solve"; rank: number };
 export interface Choice { label: string; act: Act }
-export interface Line { who: Npc; text: string; /** Question rappelée après une erreur, ou consigne. */ recall?: string; /** Phrase enregistrée. */ voice: string; choices: readonly Choice[] }
+export interface Line { who: Npc; text: string; /** Question rappelée après une erreur, ou consigne. */ recall?: string; /** Phrase enregistrée. */ voice: string; /** La guide raconte à la place de l'habitant. */ teller?: "conteur"; choices: readonly Choice[] }
 export type Turn = { save: Save; line: Line | null; /** Pour le son et l'affichage. */ event?: "right" | "wrong" | "shop" | "hunt" | "paid" | "quest" };
 
 const rankOf = (save: Save): number => save.mission % MISSIONS.length;

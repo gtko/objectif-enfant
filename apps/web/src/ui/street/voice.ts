@@ -30,6 +30,7 @@ function duck(): void { if (song) song.sound.volume = LOUD[song.name] * (speech?
 
 export function hush(): void {
   speech?.sound?.pause();
+  if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
   speech = null;
   duck();
 }
@@ -44,6 +45,22 @@ export function lipsOf(who: Npc): Lips | null {
   const heard = speech.sound ? speech.sound.currentTime : (performance.now() - speech.from) / 1000;
   const code = (mouths as Readonly<Record<string, string>>)[speech.file]?.charCodeAt(Math.floor(heard * RATE));
   return code === undefined || Number.isNaN(code) ? null : { open: Math.floor((code - 97) / 3) / 7, shape: (code - 97) % 3 };
+}
+
+/** Où en est l'enregistrement, en secondes ; `null` s'il ne joue pas. Sans le son, le texte défile quand même. */
+export function heardOf(file: string): number | null {
+  if (speech?.file !== file) return null;
+  if (speech.sound) return speech.sound.ended ? null : speech.sound.currentTime;
+  const heard = (performance.now() - speech.from) / 1000;
+  return heard > lengthOf(file) ? null : heard;
+}
+/** Répète un seul mot de la phrase. */
+export function repeat(file: string, [from, to]: readonly [number, number]): void {
+  if (muted()) return;
+  hush();
+  const sound = start(`voix/${file}.mp3#t=${Math.max(0, from - 0.03).toFixed(2)},${(to + 0.05).toFixed(2)}`, 1);
+  speech = { who: "conteur", file, from: performance.now(), sound };
+  duck();
 }
 
 /** Durée d'une phrase enregistrée, en secondes. */

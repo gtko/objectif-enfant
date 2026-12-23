@@ -71,9 +71,9 @@ describe("dialogue et boutique", () => {
     act(() => speakTo("seller"));
     const line = streetNow().line;
     if (!line) throw new Error("pas de dialogue");
-    const { rerender } = render(<Speech line={line} />);
+    const { rerender } = render(<Speech line={line} level="cp" />);
     fireEvent.click(screen.getByRole("button", { name: "11" }));
-    rerender(<Speech line={streetNow().line ?? line} />);
+    rerender(<Speech line={streetNow().line ?? line} level="cp" />);
     expect(screen.getByText(/7 pommes rouges/).className).toBe("st-recall");
     fireEvent.click(screen.getByRole("button", { name: "Réécouter" }));
     fireEvent.click(screen.getByRole("button", { name: "12" }));
@@ -133,7 +133,7 @@ describe("boussole et mini-carte", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(pen as never);
     Object.assign(radar, { hero: { x: 0, z: 0 }, yaw: 0, target: null, way: null, houses: [[9, 8, 90, 6, 8]], folks: [{ x: 2, z: 2 }, { x: 80, z: 0 }], beasts: [{ x: 3, z: 0 }] });
     const swap = vi.fn();
-    render(<Guide goal="Va parler à Lison" swap="Chasse" onSwap={swap} />);
+    render(<Guide goal="Va parler à Lison" level="cp" swap="Chasse" onSwap={swap} />);
     const paint = (): void => frames.at(-1)?.(0);
     paint();
     expect(screen.getByTestId("far").textContent).toBe("");

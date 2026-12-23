@@ -6,6 +6,8 @@ import type { Matter } from "./matter";
 import { castProp } from "./props";
 import { propOf, type Save } from "./quest";
 import { goodOf } from "./shop";
+import { castTool } from "./tools/shapes";
+import { TOOL_IDS, type ToolId } from "./tools/tools";
 
 /** Centre du haut du crâne, dans le repère de l'os de la tête. */
 const CROWN = { hero: { y: 0.16, z: 0.035, size: 1.12 }, folk: { y: 0.175, z: 0.03, size: 1 } } as const;
@@ -20,7 +22,7 @@ export function wearHat(head: Object3D | undefined, beasts: Group, matter: Matte
   return worn;
 }
 
-export interface Gear { sync(save: Save, armed: boolean): void; /** Le petit compagnon suit en sautillant. */ step(at: Spot & { y: number }, dt: number): void }
+export interface Gear { sync(save: Save, armed: boolean, tool: ToolId | null): void; /** Le petit compagnon suit en sautillant. */ step(at: Spot & { y: number }, dt: number): void }
 interface Stock { props: Group; beasts: Group; matter: Matter }
 
 /** Accroche un objet à un os, à la place du précédent. */
@@ -50,6 +52,8 @@ export function castGear(scene: Scene, hero: Actor, { props, beasts, matter }: S
   scene.add(pet);
   const hat = socket(bone("Head"), (name) => { const made = wearHat(undefined, beasts, matter, { name, hooded: true }); return made; });
   const weapon = socket(bone("hand_r"), (name) => {
+    const tool = TOOL_IDS.find((id) => id === name);
+    if (tool) return set(castTool(tool, props, matter), [0, 0.08, 0.03], [Math.PI / 2, 0, -Math.PI / 2], tool === "hache" ? 1.05 : 1.2);
     const { look = "sword", dye } = goodOf(name) ?? {};
     return set(castProp(props, look, matter, dye), [0, 0.08, 0.03], [Math.PI / 2, 0, look === "axe" ? -Math.PI / 2 : 0], look === "sword" && goodOf(name) ? 1.35 : 1.05);
   });
@@ -57,10 +61,10 @@ export function castGear(scene: Scene, hero: Actor, { props, beasts, matter }: S
   const pack = socket(back, (name) => set(castProp(props, name, matter), [0, 0, 0], [0.12, Math.PI, 0], 0.85));
   let clock = 0, cloth = DEFAULT_CLOTH;
   return {
-    sync: (save, armed) => {
+    sync: (save, armed, tool) => {
       hat(save.worn.hat ?? null);
-      weapon(armed ? (save.worn.weapon ?? "sword") : null);
-      shield(armed ? (save.worn.shield ?? null) : null);
+      weapon(tool ?? (armed ? (save.worn.weapon ?? "sword") : null));
+      shield(armed && !tool ? (save.worn.shield ?? null) : null);
       pack(save.step === "carry" && !armed ? propOf(save) : null);
       const dye = goodOf(save.worn.cloth)?.dye ?? DEFAULT_CLOTH;
       if (dye !== cloth) hero.dye(dye);

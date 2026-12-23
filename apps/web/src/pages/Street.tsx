@@ -24,6 +24,8 @@ import { SKILLS, skillOf } from "../ui/street/skills/skills";
 import { Speech } from "../ui/street/Speech";
 import { levelOf } from "../ui/street/tale/ranks";
 import { nextTrack } from "../ui/street/tale/story";
+import { ToolHint } from "../ui/street/tools/ToolHint";
+import { missingFor } from "../ui/street/tools/tools";
 import { hush, music } from "../ui/street/voice";
 import { Welcome } from "../ui/street/Welcome";
 import "./world.css";
@@ -81,7 +83,7 @@ const TRACKS: Readonly<Record<Track, string>> = { tale: "Histoire", mission: "Li
 function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud }) {
   return (
     <>
-      {line && <Speech line={line} />}
+      {line && <Speech line={line} level={save.level} />}
       {shop && <Shop save={save} />}
       {panel === "bag" && <BagPanel bag={save.bag} album={save.album} onClose={() => tell({ panel: null })} />}
       {panel === "chest" && <ChestPanel save={save} />}
@@ -93,20 +95,26 @@ function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud
     </>
   );
 }
+/** Près d'une ressource : la récolter, ou savoir quel outil aller chercher. */
+function Beside({ resource, save }: { resource: NonNullable<StreetHud["beside"]>; save: StreetHud["save"] }) {
+  const tool = missingFor(save, resource.id);
+  if (tool) return <ToolHint tool={tool} />;
+  return <GatherRing resource={resource.id} growth={resource.growth} level={levelOf(save.xp)} onStrike={(neat) => { orders.cut = neat; }} />;
+}
 function Game({ hud }: { hud: StreetHud }) {
   const { save, place, shout } = hud, busy = isBusy(hud), next = nextTrack(save);
-  if (hud.film !== null) return <Cinema text={hud.film} />;
+  if (hud.film !== null) return <Cinema text={hud.film} voice={hud.filmVoice} level={hud.save.level} />;
   return (
     <>
       <LookPad />
       {!hud.fishing && <Purse hud={hud} />}
-      {!busy && <Guide goal={goalText(save, place)} swap={TRACKS[next]} onSwap={() => store({ ...save, track: next })} />}
+      {!busy && <Guide goal={goalText(save, place)} level={save.level} swap={TRACKS[next]} onSwap={() => store({ ...save, track: next })} />}
       {hud.foe !== null && !busy && <div className="st-foe"><b>{hud.foeName}</b><progress max={1} value={hud.foe} aria-label={`Vie : ${hud.foeName}`} /></div>}
       {shout && <p className="st-shout" role="status">{shout}</p>}
       {!busy && <p className="st-gauge">{hud.fps ? `${Math.round(hud.fps)} images/s · au pire ${Math.round(hud.worst)}` : "Mesure en cours"} · {hud.api} · qualité {QUALITY[hud.tier]}</p>}
       <Screens hud={hud} />
       {!busy && <Stick />}
-      {!busy && !hud.near && hud.beside && <GatherRing resource={hud.beside.id} growth={hud.beside.growth} level={levelOf(save.xp)} onStrike={(neat) => { orders.cut = neat; }} />}
+      {!busy && !hud.near && hud.beside && <Beside resource={hud.beside} save={save} />}
       {!busy && <Actions hud={hud} />}
     </>
   );
