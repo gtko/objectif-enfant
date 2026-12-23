@@ -1,4 +1,4 @@
-import type { Progress } from "@objectif-enfant/core";
+import type { HeroKind, Progress } from "@objectif-enfant/core";
 export interface Family {
   id: string;
   name: string;
@@ -90,9 +90,11 @@ export interface KidHome {
   rewards: Reward[];
   redemptions: Redemption[];
   streak: { bonus: number; days: boolean[]; alive: boolean } | null;
-  missions: Mission[]; pot: Pot | null;
+  missions: Mission[]; pot: Pot | null; hero: Hero | null;
 }
 type ClaimStatus = "pending" | "approved" | "refused";
 export interface Mission { id: string; title: string; emoji: string; points: number; claimId: string | null; status: ClaimStatus | null }
 export interface Claim { id: string; childId: string; behaviorId: string; title: string; emoji: string; points: number; status: ClaimStatus; createdAt: number; late: boolean }
 export interface Pot { id: string; title: string; emoji: string; target: number; saved: number; teamBonus: number; teamPoints: number; status: "active" | "reached"; shares: { childId: string; name: string; points: number }[] }
+/** Le héros de l'enfant ; son niveau se déduit de l'expérience de l'enfant. */
+export interface Hero { kind: HeroKind; name: string; victories: number; fullness: number; energy: number; sleeping: boolean; sleepLeftMs: number }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { canBuy } from "@objectif-enfant/core";
 import { api, ApiError, assetUrl } from "../data/api";
-import type { Child, Family, KidHome, Mission, PointEvent, Pot, Redemption, Reward } from "../data/types";
+import type { Child, Family, Hero, KidHome, Mission, PointEvent, Pot, Redemption, Reward } from "../data/types";
 import { artLabel, artValue } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, chime, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
 import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, streakText, TIER_WORDS, waitCount } from "../ui/format";
@@ -10,6 +10,7 @@ import { deltaLabel, deltaTone, methodWords, positiveMood } from "../ui/positive
 import { kidNews, seenNow, type Seen } from "../ui/progress";
 import { usePlace, type Place } from "../ui/scene/store";
 import { JokerCard } from "./KidJokers";
+import { KidHero } from "./KidHero";
 import { approvedNews, freshlyApproved, Missions } from "./KidMissions";
 import { givenText, KidPot, potNews } from "./KidPot";
 import { LevelChip, ProgressModal } from "./KidProgress";
@@ -18,14 +19,15 @@ import "./kid.css";
 const SEEN_KEY = "oe.kid.seenWallet";
 const SEEN_LEVEL_KEY = "oe.kid.seenLevel";
 const SEEN_BADGES_KEY = "oe.kid.seenBadges";
-type KidTab = "home" | "shop" | "history";
+type KidTab = "home" | "hero" | "shop" | "history";
 const TABS: ReadonlyArray<readonly [KidTab, string, string]> = [
   ["home", "nav-home", "Moi"],
+  ["hero", "nav-hero", "Héros"],
   ["shop", "nav-shop", "Boutique"],
   ["history", "nav-history", "Histoire"],
 ];
 /** Lieu du décor 3D montré derrière chaque onglet. */
-const PLACES: Readonly<Record<KidTab, Place>> = { home: "kid", shop: "shop", history: "history" };
+const PLACES: Readonly<Record<KidTab, Place>> = { home: "kid", hero: "hero", shop: "shop", history: "history" };
 /** Nombre d'envies montrées sur l'écran « Moi » (la boutique les montre toutes). */
 const HOME_WISHES = 4;
 
@@ -96,15 +98,18 @@ function useKidHome(show: (text: string) => void) {
   }, [load]);
   /** Après un versement de l'enfant, la cagnotte commune est déjà à jour : pas d'annonce en double au rechargement. */
   const sawPot = useCallback((next: Pot | null) => { pot.current = next; }, []);
-  return { home, load, sawPot };
+  const setHero = useCallback((hero: Hero) => setHome((h) => (h ? { ...h, hero } : h)), []);
+  return { home, load, sawPot, setHero };
 }
 
 export function KidApp({ onLogout }: { onLogout: () => void }) {
   const toast = useToast();
-  const { home, load, sawPot } = useKidHome(toast.show);
+  const { home, load, sawPot, setHero } = useKidHome(toast.show);
   const [buying, setBuying] = useState<Reward | null>(null);
   const [tab, setTab] = useState<KidTab>("home");
   const [progressOpen, setProgressOpen] = useState(false);
+  // Chaque onglet s'ouvre en haut de page, là où le décor est visible.
+  useEffect(() => window.scrollTo(0, 0), [tab]);
   usePlace(PLACES[tab], beaconPower(home?.child.week ?? null));
 
   if (!home) {
@@ -155,8 +160,9 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
     <>
       <div className="page k-page">
         <KidHeader child={child} onProgress={() => setProgressOpen(true)} />
-        <div className="k-vista" aria-hidden="true" />
+        {tab !== "hero" && <div className="k-vista" aria-hidden="true" />}
         {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} onTick={(m) => void tick(m)} onGive={give} />}
+        {tab === "hero" && <KidHero hero={home.hero ?? null} xp={child.progress.xp} onHero={setHero} show={toast.show} />}
         {tab === "shop" && <ShopTab home={home} onPick={setBuying} />}
         {tab === "history" && <HistoryTab events={events} jokers={family.jokers} onLogout={onLogout} />}
       </div>

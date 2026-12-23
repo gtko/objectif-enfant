@@ -145,6 +145,8 @@ const coin = () => {
 };
 const knights = () => group(at(sword(), [-0.72, -0.98, -0.12], 1.15, [0, 0, -0.72]), at(sword(), [0.72, -0.98, -0.2], 1.15, [0, 0, 0.72]), at(shield(1), [0, -0.05, 0.1]));
 
+const helm = () => { const g = group(put(ball(0.8, 1), IRON, [0, 0.1, 0], [0, 0, 0], [1, 1.05, 1.05]), put(tube(0.82, 0.74, 0.75, 10), IRON, [0, -0.38, 0]), put(tube(0.87, 0.87, 0.16, 10), DEEP_GOLD, [0, 0.02, 0]), put(box(0.16, 1.05, 0.12), DEEP_GOLD, [0, -0.2, 0.84]), ...[-0.36, 0.36].map((x) => put(box(0.42, 0.13, 0.12), INK, [x, -0.2, 0.74], [0, x, 0])), ...[0, 1, 2, 3, 4].map((i) => put(new T.ConeGeometry(0.24, 0.8, 5), RED, [0, 1.12 - i * i * 0.05, 0.5 - i * 0.3], [0.5 - i * 0.42, 0, 0]))); g.rotation.set(0.05, -0.55, 0); return g; };
+
 export const MODELS = {
   'mascot-wave': () => hero({ left: [2.35, at(shield(0.42), [0, 0.05, 0.2], 1, [0, 0, 2.35])], right: [0.55, at(sword(), [0, 0, 0], 0.72, [0, 0, 0.25])] }),
   'mascot-cheer': () => hero({ mouth: 'open', left: [0.5], right: [0.4, at(sword(), [0, 0, 0], 0.8, [0, 0, 0.1])], extra: [[-1.1, 0.95], [-0.62, 1.4], [1.28, 0.15], [-1.25, 0.1]].map(([x, y], i) => put(gemStar(0.15, 0.07, 0.06), i % 2 ? CYAN : LIT, [x, y, 0.1], [0, 0, i])) }),
@@ -153,7 +155,7 @@ export const MODELS = {
   'mascot-think': () => hero({ brows: -0.1, left: [2.3], right: [1.15, at(map(), [0.05, 0.2, 0.25], 0.85, [0, 0, 1.2])] }),
   'mascot-gift': () => hero({ mouth: 'open', left: [1.9], right: [1.9], extra: [at(chest(true), [0, -1.32, 0.85], 0.82)] }),
   'mascot-coins': () => hero({ legs: false, left: [1.2], right: [0.6, at(put(tube(0.25, 0.25, 0.08, 12), GOLD), [0, 0.28, 0], 1, [Math.PI / 2, 0, 0])], extra: [at(coinPile(46, 0.95), [0, -1.3, 0.25])] }),
-  coin, 'nav-home': tower, 'nav-history': book, 'nav-kids': knights, 'nav-shop': stall, 'nav-rules': scroll, 'nav-purchases': pouch, 'nav-settings': gear,
+  coin, 'nav-hero': helm, 'nav-home': tower, 'nav-history': book, 'nav-kids': knights, 'nav-shop': stall, 'nav-rules': scroll, 'nav-purchases': pouch, 'nav-settings': gear,
 };
 
 /** Dessine un modèle cadré au plus juste, sur fond transparent. */

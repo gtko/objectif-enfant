@@ -42,7 +42,7 @@ describe("startStage", () => {
     const stop = start(false);
     setScene({ place: "hero" });
     step(40, 3);
-    expect(engine.render).not.toHaveBeenCalled();
+    expect(engine.render).toHaveBeenCalledTimes(1);
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     document.dispatchEvent(new Event("visibilitychange"));
     expect(frame).toBeNull();

@@ -59,11 +59,11 @@ export function startStage(canvas: HTMLCanvasElement, { hour, still, paint = web
   };
   const tick = (now: number): void => {
     raf = requestAnimationFrame(tick);
-    if (sceneState().place === "hero" || now - last < FRAME_MS - 2) return;
+    if (now - last < FRAME_MS - 2) return;
     // Écart plafonné : un retour d'arrière-plan ou un chargement ne compte pas comme une lenteur.
     const gap = Math.min(100, now - last);
     last = now;
-    if (quality.frozen) return drawStill();
+    if (quality.frozen || sceneState().place === "hero") return drawStill();
     world.update(gap / 1000, sceneState(), viewNow());
     painter.render(world.scene, world.camera);
     measure(gap);
