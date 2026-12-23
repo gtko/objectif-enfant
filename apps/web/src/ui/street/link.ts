@@ -11,6 +11,7 @@ import type { TownId } from "./region/atlas";
 import { keepSave } from "./save";
 import { heartsOf, sellAll, trade } from "./shop";
 import { isFull, land } from "./tale/gains";
+import { help, type Job, leaveCamp, openChest, type Prize } from "./tale/camp";
 import { levelOf } from "./tale/ranks";
 import { act, meet, questNow } from "./tale/story";
 import { hush, say, sfx } from "./voice";
@@ -87,6 +88,16 @@ export function endFishing(haul: { fish: string; cm: number } | null): void {
   orders.line = null;
   if (haul) store(land(hud.save, haul));
 }
+/** Le camp : choisir le travail, donner un coup de main, vider le coffre. */
+export const sendHero = (job: Job): void => store({ ...hud.save, camp: { ...hud.save.camp, job, since: hud.save.camp.since || Date.now() } });
+export const helpHero = (): void => store({ ...hud.save, camp: help(hud.save.camp, Date.now()) });
+export function emptyChest(): { prizes: Prize[]; coins: number } {
+  const { save, prizes, coins } = openChest(hud.save, Date.now());
+  store(save);
+  return { prizes, coins };
+}
+/** Tant que l'enfant joue, le camp attend ; le travail reprend quand il s'en va. */
+export const keepCamp = (): void => store(leaveCamp(hud.save, Date.now()));
 /** Boit une potion : deux cœurs de plus. */
 export function drink(): void {
   const { save, hearts } = hud, full = heartsOf(save);
