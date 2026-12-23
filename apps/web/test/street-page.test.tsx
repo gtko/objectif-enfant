@@ -93,7 +93,9 @@ describe("<Street>", () => {
   it("récolter et pêcher depuis l'écran", () => {
     render(<Street />);
     act(() => tell({ status: "ready", playing: true, place: "wild", save: errand, beside: { key: "a", id: "ble", growth: { hits: 0, neat: 0, rest: 0 } }, shore: "prairie" }));
-    fireEvent.pointerDown(screen.getByRole("button", { name: /Épi de blé/ }));
+    const ring = screen.getByRole("button", { name: /Épi de blé/ });
+    expect(ring.closest(".w-actions")).toBeNull();
+    fireEvent.pointerDown(ring);
     expect(orders.cut).not.toBeNull();
     act(() => tell({ beside: null }));
     fireEvent.click(screen.getByRole("button", { name: "Pêcher" }));

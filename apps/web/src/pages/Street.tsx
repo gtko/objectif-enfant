@@ -68,7 +68,6 @@ function Actions({ hud: { near, place, save, hearts, beside, shore, wait } }: { 
   return (
     <div className="w-actions">
       {near && <button type="button" className="st-talk" onClick={() => speakTo(near)}><Icon d={TALK} /><span>{NAMES[near]}</span></button>}
-      {!near && beside && <GatherRing resource={beside.id} growth={beside.growth} level={levelOf(save.xp)} onStrike={(neat) => { orders.cut = neat; }} />}
       {!near && !beside && shore && <button type="button" className="st-talk" onClick={() => tell({ fishing: shore })}><Icon d={ROD} /><span>Pêcher</span></button>}
       {place === "wild" && save.potions > 0 && <button type="button" className="st-drink" disabled={hearts >= heartsOf(save)} aria-label={`Boire une potion, il en reste ${save.potions}`} onClick={drink}><Icon d={FLASK} /><b>{save.potions}</b></button>}
       {place === "wild" && skill && <button type="button" className={`st-skill ${skill}`} disabled={wait > 0} aria-label={SKILLS[skill].name} onClick={() => { orders.skill = true; }}><Icon d={STAR} />{wait > 0 && <b>{wait}</b>}</button>}
@@ -107,6 +106,7 @@ function Game({ hud }: { hud: StreetHud }) {
       {!busy && <p className="st-gauge">{hud.fps ? `${Math.round(hud.fps)} images/s · au pire ${Math.round(hud.worst)}` : "Mesure en cours"} · {hud.api} · qualité {QUALITY[hud.tier]}</p>}
       <Screens hud={hud} />
       {!busy && <Stick />}
+      {!busy && !hud.near && hud.beside && <GatherRing resource={hud.beside.id} growth={hud.beside.growth} level={levelOf(save.xp)} onStrike={(neat) => { orders.cut = neat; }} />}
       {!busy && <Actions hud={hud} />}
     </>
   );

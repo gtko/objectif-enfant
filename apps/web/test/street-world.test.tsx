@@ -51,7 +51,7 @@ const body = (): Group => {
 };
 const beasts = named("slime", "slime-face", "hat-crown", "hat-mage", "boar-body", "boar-head", "boar-fl", "boar-fr", "boar-bl", "boar-br"), props = named("sword", "axe", "shield", "it-loaf", "it-coin", "g-Fern_1");
 const moves = ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Attack", "Hit_Chest", "Idle_Talking_Loop", "Interact"].map((n) => new AnimationClip(n, 1, []));
-const assets: Assets = { street: new Group(), bestiary: new Group(), harvest: new Group(), plants: named("P_Pine_5"), region: new Group(), props, beasts, moves, layout: { plants: [], solids: [], bakery: [-9.6, 8.4, 88], houses: [], towers: [] }, people: { hero: body(), baker: body(), seller: body(), walker: body(), smith: body() }, texture: () => new Texture(), settled: async () => [] };
+const assets: Assets = { street: new Group(), bestiary: new Group(), harvest: new Group(), plants: named("P_Pine_5"), region: new Group(), props, beasts, moves: { hero: moves, baker: moves, seller: moves, walker: moves, smith: moves }, layout: { plants: [], solids: [], bakery: [-9.6, 8.4, 88], houses: [], towers: [] }, people: { hero: body(), baker: body(), seller: body(), walker: body(), smith: body() }, texture: () => new Texture(), settled: async () => [] };
 const faces = (o: { root: Group }): number[] => { let found: number[] = []; o.root.traverse((c) => { const m = c as Mesh; if (m.morphTargetInfluences?.length === 3) found = m.morphTargetInfluences; }); return found; };
 const town: Town = { boxes: [boxOf([0, -24, 2, 2, 0])], bakery: { x: -9.6, z: 8.4, turn: 1.53 } };
 

@@ -14,7 +14,7 @@ export interface Neighbour { folk: Folk; walk: Walk; actor: Actor; mouth: Mouth 
 
 export function settle(parent: Group, town: Town, assets: Assets, matter: Matter): Neighbour[] {
   return folkOf(town).map((folk) => {
-    const actor = castActor(assets.people[folk.body], assets.moves, matter, folk), head = actor.root.getObjectByName("Head");
+    const actor = castActor(assets.people[folk.body], assets.moves[folk.body], matter, folk), head = actor.root.getObjectByName("Head");
     actor.play(folk.move);
     actor.place(folk.at.x, floorAt(town, folk.at), folk.at.z, folk.heading);
     if (folk.hat) wearHat(head, assets.beasts, matter, { name: folk.hat, hooded: false });
