@@ -1,8 +1,8 @@
 /** La scène 3D du héros : modèles, décor, caméra et boucle d'animation. Chargée à la demande (three est lourd). */
-import { PerspectiveCamera, Scene, WebGLRenderer, type Group } from "three";
+import { ACESFilmicToneMapping, PCFSoftShadowMap, PerspectiveCamera, Scene, WebGLRenderer, type Group } from "three";
 import type { HeroKind, Monster } from "@objectif-enfant/core";
 import { buildHero, type HeroModel } from "./heroes";
-import { ball, discard, joint, type Vec } from "./kit";
+import { ball, discard, joint, lock, type Vec } from "./kit";
 import { buildMonster, type MonsterModel } from "./monsters";
 import { heroPose, hitDelayMs, MONSTER_TIME, monsterPose, moveOver, type HeroMove, type MonsterMove } from "./motion";
 import { buildPlace, shade, type Camp } from "./place";
@@ -16,7 +16,14 @@ export interface StageOptions {
   calm?: boolean;
 }
 
-const makePainter = (canvas: HTMLCanvasElement): Painter => new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
+function makePainter(canvas: HTMLCanvasElement): Painter {
+  const painter = new WebGLRenderer({ canvas, antialias: true });
+  painter.shadowMap.enabled = true;
+  painter.shadowMap.type = PCFSoftShadowMap;
+  painter.toneMapping = ACESFilmicToneMapping;
+  painter.toneMappingExposure = 1.12;
+  return painter;
+}
 const HERO_X = -1.15;
 const MONSTER_X = 1.25;
 const GOLD = "#ffd76a";
@@ -29,7 +36,7 @@ export class HeroStage {
   private readonly sparks = new Sparks();
   private readonly heroSpot: Group;
   private readonly monsterSpot: Group;
-  private readonly snack = joint([0, 0, 0], ball(0.12, "#d8432f"), ball(0.03, "#5fae4a", { at: [0, 0.14, 0] }));
+  private readonly snack = joint([0, 0, 0], ball(0.12, "#ff4d3d"), lock([[0, 0.1, 0], [0.03, 0.15, 0], [0.1, 0.18, 0]], 0.035, "#5fd23c"));
   private camp: Camp | null = null;
   private world = -1;
   private hero: HeroModel | null = null;
@@ -210,7 +217,7 @@ export class HeroStage {
     if (!this.camp) return;
     const flicker = Math.sin(this.clock * 11) * 0.12 + Math.sin(this.clock * 17.3) * 0.08;
     this.camp.flames.scale.set(1 - flicker * 0.4, 1 + flicker, 1 - flicker * 0.4);
-    this.camp.fire.intensity = 14 + flicker * 18;
+    this.camp.fire.intensity = 9 + flicker * 12;
   }
 
   /** La caméra recule sur un écran étroit pour garder le héros et le monstre dans l'image. */

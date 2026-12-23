@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Box3, Mesh, type Object3D } from "three";
 import { HERO_KINDS, monsterAt, MONSTER_KINDS } from "@objectif-enfant/core";
 import { buildHero } from "../src/ui/hero3d/heroes";
-import { discard, sheet } from "../src/ui/hero3d/kit";
+import { ball, discard } from "../src/ui/hero3d/kit";
 import { loadStage } from "../src/ui/hero3d/load";
 import { buildMonster } from "../src/ui/hero3d/monsters";
 import { shade } from "../src/ui/hero3d/place";
@@ -22,13 +22,12 @@ const play = (stage: HeroStage, seconds: number) => { for (let t = 0; t < second
 afterEach(() => vi.restoreAllMocks());
 
 describe("modèles", () => {
-  it("chaque héros existe en cinq apparences, de plus en plus équipées", () => {
-    for (const kind of HERO_KINDS) {
-      const parts = [1, 2, 3, 4, 5].map((stage) => count(buildHero(kind, stage).root));
-      expect(parts[4], kind).toBeGreaterThan(parts[0] as number);
-      const size = new Box3().setFromObject(buildHero(kind, 1).root);
-      expect(size.max.y - size.min.y, kind).toBeGreaterThan(1.5);
-    }
+  it.each(HERO_KINDS)("%s existe en cinq apparences, de plus en plus équipées", (kind) => {
+    const roots = [1, 2, 3, 4, 5].map((stage) => buildHero(kind, stage).root);
+    const parts = roots.map(count);
+    expect(parts[4]).toBeGreaterThan(parts[0] as number);
+    const size = new Box3().setFromObject(roots[0] as Object3D);
+    expect(size.max.y - size.min.y).toBeGreaterThan(1.5);
   });
   it("chaque monstre existe, et le chef porte une couronne", () => {
     for (const kind of MONSTER_KINDS) {
@@ -37,7 +36,7 @@ describe("modèles", () => {
     }
   });
   it("libère la mémoire d'un modèle retiré", () => {
-    const mesh = sheet([[0, 0, 0], [1, 0, 0], [0, 1, 0]], "#ffffff");
+    const mesh = ball(0.1, "#ffffff");
     const freed = vi.spyOn(mesh.geometry, "dispose");
     const spot = shade(1);
     spot.add(mesh);
