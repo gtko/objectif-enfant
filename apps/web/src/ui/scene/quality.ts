@@ -14,8 +14,12 @@ export function firstQuality(deviceRatio: number): Quality {
   return { ratio: Math.min(STEPS[0] as number, Math.max(0.5, deviceRatio)), frozen: false };
 }
 
-export function nextQuality(q: Quality, averageMs: number): Quality {
-  if (q.frozen || averageMs <= SLOW_MS) return q;
+/** Le jeu vise 60 images par seconde et ne se fige jamais : au pire, il garde la plus basse définition. */
+export const GAME_SLOW_MS = 30;
+
+export function nextQuality(q: Quality, averageMs: number, playing = false): Quality {
+  if (q.frozen || averageMs <= (playing ? GAME_SLOW_MS : SLOW_MS)) return q;
   const lower = STEPS.find((s) => s < q.ratio);
+  if (lower === undefined && playing) return q;
   return lower === undefined ? { ...q, frozen: true } : { ratio: lower, frozen: false };
 }

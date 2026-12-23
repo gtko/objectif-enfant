@@ -14,20 +14,22 @@ import { KidHero } from "./KidHero";
 import { approvedNews, freshlyApproved, Missions } from "./KidMissions";
 import { givenText, KidPot, potNews } from "./KidPot";
 import { LevelChip, ProgressModal } from "./KidProgress";
+import { KidWorld } from "./KidWorld";
 import "./kid.css";
 
 const SEEN_KEY = "oe.kid.seenWallet";
 const SEEN_LEVEL_KEY = "oe.kid.seenLevel";
 const SEEN_BADGES_KEY = "oe.kid.seenBadges";
-type KidTab = "home" | "hero" | "shop" | "history";
+type KidTab = "world" | "home" | "hero" | "shop" | "history";
 const TABS: ReadonlyArray<readonly [KidTab, string, string]> = [
+  ["world", "nav-world", "Aventure"],
   ["home", "nav-home", "Moi"],
   ["hero", "nav-hero", "Héros"],
   ["shop", "nav-shop", "Boutique"],
   ["history", "nav-history", "Histoire"],
 ];
 /** Lieu du décor 3D montré derrière chaque onglet. */
-const PLACES: Readonly<Record<KidTab, Place>> = { home: "kid", hero: "hero", shop: "shop", history: "history" };
+const PLACES: Readonly<Record<KidTab, Place>> = { world: "world", home: "kid", hero: "hero", shop: "shop", history: "history" };
 /** Nombre d'envies montrées sur l'écran « Moi » (la boutique les montre toutes). */
 const HOME_WISHES = 4;
 
@@ -102,15 +104,25 @@ function useKidHome(show: (text: string) => void) {
   return { home, load, sawPot, setHero };
 }
 
+/** Emmène le décor 3D au lieu de l'onglet, une fois l'enfant connu. */
+function useScenery(home: KidHome | null, tab: KidTab): void {
+  usePlace(home ? PLACES[tab] : "welcome", beaconPower(home?.child.week ?? null));
+}
+
+/** Fenêtre ouverte sur le décor ; le jeu et le camp du héros ont déjà leur image. */
+function Vista({ tab }: { tab: KidTab }) {
+  return tab === "hero" || tab === "world" ? null : <div className="k-vista" aria-hidden="true" />;
+}
+
 export function KidApp({ onLogout }: { onLogout: () => void }) {
   const toast = useToast();
   const { home, load, sawPot, setHero } = useKidHome(toast.show);
   const [buying, setBuying] = useState<Reward | null>(null);
-  const [tab, setTab] = useState<KidTab>("home");
+  const [tab, setTab] = useState<KidTab>("world");
   const [progressOpen, setProgressOpen] = useState(false);
   // Chaque onglet s'ouvre en haut de page, là où le décor est visible.
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
-  usePlace(PLACES[tab], beaconPower(home?.child.week ?? null));
+  useScenery(home, tab);
 
   if (!home) {
     return <div className="page k-loading" role="status" aria-label="Chargement"><Mascot pose="sleep" size={140} /></div>;
@@ -160,7 +172,8 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
     <>
       <div className="page k-page">
         <KidHeader child={child} onProgress={() => setProgressOpen(true)} />
-        {tab !== "hero" && <div className="k-vista" aria-hidden="true" />}
+        <Vista tab={tab} />
+        {tab === "world" && <KidWorld hero={home.hero ?? null} xp={child.progress.xp} onEnter={setTab} />}
         {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} onTick={(m) => void tick(m)} onGive={give} />}
         {tab === "hero" && <KidHero hero={home.hero ?? null} xp={child.progress.xp} onHero={setHero} show={toast.show} />}
         {tab === "shop" && <ShopTab home={home} onPick={setBuying} />}

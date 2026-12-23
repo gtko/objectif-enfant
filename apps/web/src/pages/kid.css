@@ -181,7 +181,7 @@
 .k-section .empty-state .art { width: 96px; height: 96px; }
 
 /* Onglets : gros boutons tactiles */
-.k-tabbar button { min-width: 84px; min-height: 56px; }
+.k-tabbar button { min-width: 62px; min-height: 56px; }
 
 /* Modale d'achat */
 .k-buy-pic { display: grid; place-items: center; padding: 6px; border-radius: 8px; border: 2px solid var(--bronze); background: var(--violet-soft); }

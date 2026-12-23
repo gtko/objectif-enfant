@@ -85,6 +85,7 @@ describe("<KidApp> missions", () => {
     const kid = vi.spyOn(api, "kid").mockResolvedValue(data);
     render(<KidApp onLogout={() => undefined} />);
     await screen.findByRole("heading", { name: "Léo !" });
+    fireEvent.click(screen.getByRole("button", { name: "Moi" }));
     return kid;
   };
 

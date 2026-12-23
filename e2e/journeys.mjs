@@ -50,6 +50,8 @@ try {
   const parent = await device(browser, server.base, { width: 412, height: 915 });
   let code = '';
   let tablet;
+  /** Ouvre un onglet de la tablette (elle démarre sur « Aventure »). */
+  const kidTab = (name) => tablet.getByRole('navigation', { name: 'Navigation enfant' }).getByRole('button', { name, exact: true }).click();
 
   await check('un parent crée l’espace famille', async () => {
     await parent.goto(server.base);
@@ -87,6 +89,7 @@ try {
     await tablet.getByPlaceholder('••••••').fill(code);
     await tablet.getByRole('button', { name: "C'est parti !" }).click();
     await tablet.getByRole('heading', { name: 'Léo !' }).waitFor();
+    await kidTab('Moi');
     await tablet.getByLabel('49 sur 50').waitFor();
   });
 
@@ -103,11 +106,12 @@ try {
     await parent.getByText('Journée validée : Léo +10').waitFor();
     await parent.getByText('Journée validée, à demain !').waitFor();
     await tablet.reload();
+    await kidTab('Moi');
     await tablet.getByLabel('10 sur 10').waitFor();
     await tablet.getByLabel('Ma cagnotte : 59 points').waitFor();
   });
   await check('l’enfant choisit son héros, le nourrit et gagne son premier combat', async () => {
-    await tablet.getByRole('navigation', { name: 'Navigation enfant' }).getByRole('button', { name: 'Héros' }).click();
+    await kidTab('Héros');
     await tablet.getByRole('radio', { name: /Ninja/ }).click();
     await tablet.getByLabel('Son nom').fill('Kaze');
     await tablet.getByRole('button', { name: "Commencer l'aventure" }).click();

@@ -105,6 +105,7 @@ describe("<KidApp> cagnotte de la famille", () => {
     const kid = vi.spyOn(api, "kid").mockResolvedValue(data);
     render(<KidApp onLogout={() => undefined} />);
     await screen.findByRole("heading", { name: "Léo !" });
+    fireEvent.click(screen.getByRole("button", { name: "Moi" }));
     return kid;
   };
   const giveFive = async () => {

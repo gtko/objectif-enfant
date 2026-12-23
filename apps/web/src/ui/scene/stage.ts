@@ -1,5 +1,5 @@
-/** Dessine la vallée dans un canvas : 30 images par seconde au plus, en pause quand l'écran est caché. */
-import { PCFShadowMap, WebGLRenderer } from "three";
+/** Dessine la vallée dans un canvas : 30 images par seconde au plus (60 dans le jeu), en pause quand l'écran est caché. */
+import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
 import { firstQuality, nextQuality, SAMPLE, type Quality } from "./quality";
 import { sceneState } from "./store";
 import { buildWorld, type View } from "./world";
@@ -8,10 +8,12 @@ import { buildWorld, type View } from "./world";
 export type Painter = Pick<WebGLRenderer, "render" | "setPixelRatio" | "setSize" | "dispose" | "shadowMap">;
 export interface StageOptions { hour: number; still: boolean; paint?: (canvas: HTMLCanvasElement) => Painter }
 
-const FRAME_MS = 1000 / 30;
+const FRAME_MS = 1000 / 30, GAME_FRAME_MS = 1000 / 60;
 
 export function webgl(canvas: HTMLCanvasElement): Painter {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.02;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   // Le soleil ne bouge pas : les ombres sont calculées une seule fois.
@@ -42,10 +44,11 @@ export function startStage(canvas: HTMLCanvasElement, { hour, still, paint = web
   const measure = (ms: number): void => {
     spent += ms;
     if (++frames < SAMPLE) return;
-    const next = nextQuality(quality, spent / frames);
+    const next = nextQuality(quality, spent / frames, sceneState().place === "world");
     frames = spent = 0;
     if (next === quality) return;
     quality = next;
+    world.lighten(quality.ratio >= 1 ? 1 : quality.ratio >= 0.7 ? 0.6 : 0.3);
     resize();
   };
   /** Décor figé : on ne redessine que si l'écran change de lieu ou de taille. */
@@ -59,11 +62,13 @@ export function startStage(canvas: HTMLCanvasElement, { hour, still, paint = web
   };
   const tick = (now: number): void => {
     raf = requestAnimationFrame(tick);
-    if (now - last < FRAME_MS - 2) return;
+    const { place } = sceneState();
+    if (now - last < (place === "world" ? GAME_FRAME_MS : FRAME_MS) - 2) return;
     // Écart plafonné : un retour d'arrière-plan ou un chargement ne compte pas comme une lenteur.
     const gap = Math.min(100, now - last);
     last = now;
-    if (quality.frozen || sceneState().place === "hero") return drawStill();
+    if (place !== "world" && (quality.frozen || place === "hero")) return drawStill();
+    drawn = "";
     world.update(gap / 1000, sceneState(), viewNow());
     painter.render(world.scene, world.camera);
     measure(gap);

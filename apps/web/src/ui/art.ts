@@ -25,7 +25,7 @@ export const ART_LABELS: Readonly<Record<string, string>> = {
   "av-astronaut": "Astronaute", "av-dragon": "Dragon", "av-penguin": "Pingouin", "av-bear": "Ours", "av-koala": "Koala",
   "av-frog": "Grenouille", "av-tiger": "Tigre",
   "nav-kids": "Enfants", "nav-rules": "Règles", "nav-shop": "Boutique", "nav-purchases": "Achats", "nav-settings": "Réglages",
-  "nav-home": "Accueil", "nav-hero": "Héros", "nav-history": "Histoire",
+  "nav-world": "Aventure", "nav-home": "Accueil", "nav-hero": "Héros", "nav-history": "Histoire",
   "rw-gamecoins": "Crédits de jeu", "rw-blocks": "Jeu de construction", "rw-controller": "Jeu vidéo", "rw-movie": "Film",
   "rw-pizza": "Pizza", "rw-icecream": "Glace", "rw-gift": "Cadeau", "rw-ticket": "Sortie", "rw-tablet": "Tablette",
   "rw-park": "Parc", "rw-bike": "Vélo", "rw-book": "Livre", "rw-sleepover": "Soirée pyjama", "rw-cake": "Gâteau",

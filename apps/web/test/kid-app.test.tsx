@@ -39,6 +39,7 @@ const mount = async (data: KidHome) => {
   const onLogout = vi.fn();
   render(<KidApp onLogout={onLogout} />);
   await screen.findByRole("heading", { name: "Léo !" });
+  fireEvent.click(screen.getByRole("button", { name: "Moi" }));
   return onLogout;
 };
 
