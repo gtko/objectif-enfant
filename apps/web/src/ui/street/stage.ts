@@ -13,6 +13,7 @@ import { castKid } from "./kid/body";
 import { FIRST_LOOK } from "./kid/look";
 import { radar, streetNow, tell } from "./link";
 import { castBurst } from "./skills/burst";
+import { castTrail } from "./coach/trail";
 import { openLife } from "./life/life";
 import { castClouds } from "./late/clouds";
 import { type Matter, matterOf } from "./matter";
@@ -102,10 +103,10 @@ const RUSH = 24, CALM = 4;
 function openTown(assets: Assets, { scene, camera, tier }: { scene: Scene; camera: PerspectiveCamera; tier: Tier }): { cast: Cast; embody(): void; region: Region; matter: Matter; town: Town } {
   const matter = matterOf(assets.texture), region = buildRegion(assets, matter), town = { ...townOf(assets), wide: region.ground }, light = daylight(scene, TIERS[tier].shadow);
   const streets = buildTown(assets, matter, light.sun), stock = { props: assets.props, beasts: assets.beasts, matter };
-  const hero = castKid({ ...assets, matter }, streetNow().save.look ?? FIRST_LOOK), beacon = castBeacon(), lamp = castLamp(), clouds = castClouds(floorAt(town, PLACES.trone)), burst = castBurst(), folks = settle(streets, town, assets, matter);
-  scene.add(streets, region.root, hero.root, beacon.root, lamp.root, clouds.root, burst.root);
+  const hero = castKid({ ...assets, matter }, streetNow().save.look ?? FIRST_LOOK), beacon = castBeacon(), trail = castTrail(), lamp = castLamp(), clouds = castClouds(floorAt(town, PLACES.trone)), burst = castBurst(), folks = settle(streets, town, assets, matter);
+  scene.add(streets, region.root, hero.root, beacon.root, trail.root, lamp.root, clouds.root, burst.root);
   const cast: Cast = {
-    whole: false, town, region, folks, hero, beacon, lamp, clouds, burst, camera, light, ...QUIET, wilds: openAtlas(region.land, () => false),
+    whole: false, town, region, folks, hero, beacon, trail, lamp, clouds, burst, camera, light, ...QUIET, wilds: openAtlas(region.land, () => false),
     parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock),
     director: createDirector({ town, folks, camera, scene, models: assets.bestiary, matter, flames: region.flames, sails: region.sails, bridge: region.bridge, city: region.city, fresco: region.fresco }),
   };

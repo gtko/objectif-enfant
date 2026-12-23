@@ -6,6 +6,7 @@ import { goalText } from "../ui/street/guide";
 import { Cinema } from "../ui/street/Cinema";
 import { Guide } from "../ui/street/GuideHud";
 import { drink, endFishing, isBusy, keepCamp, orders, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet } from "../ui/street/link";
+import { Coach } from "../ui/street/coach/Coach";
 import { ForgePanel } from "../ui/street/forge/ForgePanel";
 import { BookPanel } from "../ui/street/late/BookPanel";
 import { ChestPanel } from "../ui/street/late/ChestPanel";
@@ -110,6 +111,7 @@ function Game({ hud }: { hud: StreetHud }) {
       <LookPad />
       {!hud.fishing && <Purse hud={hud} />}
       {!busy && <Guide goal={goalText(save, place)} level={save.level} swap={TRACKS[next]} onSwap={() => store({ ...save, track: next })} />}
+      <Coach goal={goalText(save, place)} level={save.level} busy={busy} />
       {hud.foe !== null && !busy && <div className="st-foe"><b>{hud.foeName}</b><progress max={1} value={hud.foe} aria-label={`Vie : ${hud.foeName}`} /></div>}
       {shout && <p className="st-shout" role="status">{shout}</p>}
       {!busy && <p className="st-gauge">{hud.fps ? `${Math.round(hud.fps)} images/s · au pire ${Math.round(hud.worst)}` : "Mesure en cours"} · {hud.api} · qualité {QUALITY[hud.tier]}</p>}

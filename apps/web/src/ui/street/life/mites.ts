@@ -8,7 +8,7 @@ export type Mite = "papillon" | "feuille" | "luciole" | "sable" | "flocon";
 /** `wide` : côté du carré qui suit le héros ; `drift` : vent ; `fall` : descente, en mètres par seconde. */
 interface Spec { count: number; wide: number; tall: number; size: number; drift: readonly [number, number]; fall: number; tones: readonly [number, number]; glow?: boolean }
 const SPECS: Readonly<Record<Mite, Spec>> = {
-  papillon: { count: 34, wide: 34, tall: 1.5, size: 0.36, drift: [0.1, 0.05], fall: 0, tones: [0xffa526, 0x5aa8ff] },
+  papillon: { count: 34, wide: 34, tall: 1.5, size: 0.26, drift: [0.1, 0.05], fall: 0, tones: [0xffa526, 0x5aa8ff] },
   feuille: { count: 60, wide: 30, tall: 7, size: 0.13, drift: [0.5, 0.25], fall: 0.55, tones: [0xd8912e, 0x9fb83a] },
   luciole: { count: 70, wide: 34, tall: 2.6, size: 0.24, drift: [0.12, 0.1], fall: 0, tones: [0xffe070, 0xa8ff70], glow: true },
   sable: { count: 90, wide: 30, tall: 2.4, size: 0.05, drift: [3.4, 1.1], fall: 0.1, tones: [0xffe2a8, 0xe8b870] },
@@ -27,7 +27,7 @@ export function castSwarm(kind: Mite): Swarm {
   const seed = attribute<"vec4">("seed", "vec4"), here = uniform(0), low = uniform(0), t = time, spin = seed.w.mul(6.283);
   // Un carré qui suit le héros : ce qui en sort d'un côté y rentre de l'autre, trop loin pour que cela se voie.
   const slid = seed.xy.mul(wide).add(vec2(drift[0], drift[1]).mul(t)), cell = fract(slid.sub(focus).div(wide)).mul(wide).sub(wide / 2), edge = smoothstep(wide / 2, wide / 2 - 4, cell.length()), dance = vec2(sin(t.mul(0.55).add(spin)), cos(t.mul(0.43).add(spin.mul(1.7)))).mul(fall ? 0.35 : 1.1);
-  const high = fall ? fract(seed.z.sub(t.mul(fall / tall).mul(seed.w.mul(0.5).add(0.75)))).mul(tall) : seed.z.mul(tall).add(0.45).add(sin(t.mul(1.9).add(spin.mul(3))).mul(0.22)), middle = vec3(cell.x.add(focus.x).add(dance.x), high.add(low), cell.y.add(focus.y).add(dance.y)), scale = float(size).mul(seed.w.mul(0.5).add(0.75)).mul(edge).mul(smoothstep(seed.w.mul(0.9), seed.w.mul(0.9).add(0.1), here));
+  const high = fall ? fract(seed.z.sub(t.mul(fall / tall).mul(seed.w.mul(0.5).add(0.75)))).mul(tall) : seed.z.mul(tall).add(0.45).add(sin(t.mul(1.9).add(spin.mul(3))).mul(0.22)), middle = vec3(cell.x.add(focus.x).add(dance.x), high.add(low), cell.y.add(focus.y).add(dance.y)), scale = float(size).mul(seed.w.mul(0.5).add(0.75)).mul(edge).mul(smoothstep(1.2, 4, cameraPosition.sub(middle).length())).mul(smoothstep(seed.w.mul(0.9), seed.w.mul(0.9).add(0.1), here));
   const m = new MeshBasicNodeMaterial({ side: DoubleSide, transparent: Boolean(glow), depthWrite: !glow, ...(glow ? { blending: AdditiveBlending } : { alphaTest: 0.5 }) }), tone = mix(color(tones[0]), color(tones[1]), floor(seed.y.mul(2))), p = positionGeometry, far = uv().sub(0.5).length().mul(2);
   if (kind === "papillon") {
     const flap = sin(t.mul(16).add(spin.mul(5))).mul(0.95).add(0.25), turn = t.mul(0.5).add(spin.mul(2)), x = p.x.mul(cos(flap)), y = p.x.abs().mul(sin(flap)), z = p.y.mul(0.8);
@@ -35,7 +35,7 @@ export function castSwarm(kind: Mite): Swarm {
     // Deux ailes de chaque côté : une grande en haut, une petite en bas.
     const out = uv().x.sub(0.5).abs().mul(2), upper = vec2(out.sub(0.52).div(0.5), uv().y.sub(0.69).div(0.31)).length(), lower = vec2(out.sub(0.36).div(0.34), uv().y.sub(0.27).div(0.27)).length(), wing = min(upper, lower);
     m.opacityNode = smoothstep(1, 0.9, wing);
-    m.colorNode = mix(tone.mul(1.15), color(0x2a1a20), smoothstep(0.84, 0.94, wing));
+    m.colorNode = mix(mix(tone.mul(1.5), tone, smoothstep(0.1, 0.7, wing)), tone.mul(0.45), smoothstep(0.86, 0.97, wing));
   } else {
     const to = cameraPosition.sub(middle).normalize(), side = cross(vec3(0, 1, 0), to).normalize(), up = cross(to, side), roll = kind === "feuille" ? t.mul(1.3).add(spin.mul(3)) : float(0), a = p.x.mul(cos(roll)).sub(p.y.mul(sin(roll))), b = p.x.mul(sin(roll)).add(p.y.mul(cos(roll)));
     m.positionNode = middle.add(side.mul(kind === "sable" ? a.mul(3.2) : a).add(up.mul(kind === "feuille" ? b.mul(cos(roll.mul(0.7)).abs().mul(0.7).add(0.3)) : b)).mul(scale));
