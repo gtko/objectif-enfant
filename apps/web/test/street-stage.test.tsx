@@ -22,6 +22,8 @@ const person = (): Group => { const head = new Bone(); head.name = "Head"; retur
 const layout = { plants: [["Bush", new Matrix4().toArray()], ["Bush", new Matrix4().makeTranslation(2, 0, 0).toArray()], ["Prop_Vine1", new Matrix4().toArray()]] as [string, number[]][], solids: [[0, -24, 2, 2, 0]], bakery: [-9.6, 8.4, 88] as [number, number, number], houses: [[-9.6, 8.4, 88, 8, 8, 2, 0, 1], [9, 8, -92, 6, 8, 2, 1, 0]], towers: [[5, -32, 2, 4, 12]] };
 const files: Record<string, () => Group> = {
   street: () => new Group().add(group("bakery", mesh("a", "MI_Plaster"), mesh("b", "MI_WindowGlass")), group("z1", mesh("c", "MI_MetalOrnaments")), mesh("Fire", "MI_Fire"), mesh("Water", "MI_Water"), mesh("Hills", "MI_Grass"), mesh("d", "inconnue")),
+  props: () => new Group().add(mesh("g-Rock_Medium_1", "Rocks"), mesh("it-loaf", "MI_Wood")),
+  beasts: () => new Group().add(mesh("slime", "MI_Jelly"), mesh("hat-mage", "MI_Beast")),
   plants: () => new Group().add(group("P_Bush", mesh("Bush", "Leaves"), mesh("Bush_1", "Bark_NormalTree")), mesh("P_Prop_Vine1", "MI_Vine")),
 };
 vi.mock("three/addons/loaders/GLTFLoader.js", () => ({
