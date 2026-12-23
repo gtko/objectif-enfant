@@ -140,4 +140,4 @@ export function drink(): void {
   tell({ hearts: Math.min(full, hearts + 2) });
 }
 /** Ce que dessinent la boussole et la mini-carte ; mis à jour à chaque image, sans passer par React. */
-export const radar: { hero: Spot; heading: number; yaw: number; target: Target | null; /** Point à viser. */ way: Spot | null; folks: readonly Spot[]; beasts: readonly Spot[]; houses: readonly number[][] } = { hero: { x: 0, z: 0 }, heading: 0, yaw: 0, target: null, way: null, folks: [], beasts: [], houses: [] };
+export const radar: { hero: Spot; heading: number; yaw: number; target: Target | null; /** Point à viser. */ way: Spot | null; /** Montrer le chemin par terre. */ trail: boolean; folks: readonly Spot[]; beasts: readonly Spot[]; houses: readonly number[][] } = { hero: { x: 0, z: 0 }, heading: 0, yaw: 0, target: null, way: null, trail: false, folks: [], beasts: [], houses: [] };

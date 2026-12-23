@@ -24,7 +24,7 @@ const dyeOf = (kind: string, look: Look, cloth: number): number | undefined => {
   return /Hair/.test(kind) ? colorOf(look, "tone") : undefined;
 };
 
-export function castKid({ people, moves, matter }: KidStock, look: Look, shape: Pick<Shape, "size" | "head"> = { size: 0.8, head: 1.36 }): Kid {
+export function castKid({ people, moves, matter }: KidStock, look: Look, shape: Pick<Shape, "size" | "head"> = { size: 0.8, head: 1.14 }): Kid {
   const actor = castActor(people[look.body], moves[look.body], matter, shape), pieces: { mesh: Mesh; piece: string; kind: string }[] = [];
   actor.root.traverse((o) => {
     if (!("isMesh" in o)) return;

@@ -100,9 +100,11 @@ function guide(cast: Cast, state: State, dt: number): void {
   const { save, place } = streetNow(), { runner, eye } = state, { town, pack, wilds } = cast;
   const world: World = { place, folks: cast.folks.map((n) => ({ id: n.folk.id, at: n.walk.at })), beasts: pack.beasts, item: state.item, plant: wilds.plant, herd: wilds.herd, shore: wilds.shore };
   const target: Target | null = targetOf(save, world, runner.at);
-  cast.beacon.point(isBusy(streetNow()) ? null : target, target ? floorAt(town, target.at) : 0, dt);
+  const busy = isBusy(streetNow()), way = target ? wayTo(town, runner.at, target.at) : null;
+  cast.beacon.point(busy ? null : target, target ? floorAt(town, target.at) : 0, dt);
+  cast.trail.show(runner.at, busy || !radar.trail ? null : way, (p) => floorAt(town, p), dt);
   Object.assign(radar, {
-    hero: runner.at, heading: runner.heading, yaw: eye.yaw, target, way: target ? wayTo(town, runner.at, target.at) : null,
+    hero: runner.at, heading: runner.heading, yaw: eye.yaw, target, way,
     folks: world.folks.map((f) => f.at), beasts: pack.beasts.filter((b) => b.mode !== "gone").map((b) => b.at),
   });
 }
@@ -164,6 +166,7 @@ function cinema(cast: Cast, state: State, dt: number): boolean {
   region.follow(now.look, hud.tier, dt);
   cast.light.follow({ ...now.look, y: floorAt(cast.town, now.look) });
   cast.beacon.point(null, 0, dt);
+  cast.trail.root.visible = false;
   mood(cast.light, { inside: false, talking: true, wild: true }, dt);
   return true;
 }

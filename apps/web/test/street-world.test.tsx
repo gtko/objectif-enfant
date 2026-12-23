@@ -5,6 +5,7 @@ import type { Assets } from "../src/ui/street/assets";
 import { castBeacon, castParcel } from "../src/ui/street/beacon";
 import { liven, settle } from "../src/ui/street/folks";
 import { castGear, wearHat } from "../src/ui/street/gear";
+import { castTrail } from "../src/ui/street/coach/trail";
 import { boxOf, type Town } from "../src/ui/street/ground";
 import { ARCH, goalText } from "../src/ui/street/guide";
 import { castKid } from "../src/ui/street/kid/body";
@@ -125,7 +126,7 @@ describe("partie complète", () => {
     const camera = { position: { set: vi.fn() }, lookAt: vi.fn() } as unknown as Cast["camera"], flames = { root: new Group(), light: vi.fn(), step: vi.fn() }, sails = vi.fn(), bridge = vi.fn(), city = vi.fn(), fresco = vi.fn(), folks = settle(streets, town, assets, matter);
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
-      whole: true, town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
+      whole: true, town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), trail: castTrail(), parcel: castParcel(scene, props, matter), camera, light,
       pack: openPack(scene, { herds, models, matter, noise: vi.fn(), luck: () => 1, den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), burst: castBurst(), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(), life: { step: life },
       director: createDirector({ town: open, folks, camera, scene, models, matter, flames, sails, bridge, city, fresco }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },

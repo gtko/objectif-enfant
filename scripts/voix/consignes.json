@@ -184,5 +184,11 @@
  "but-chasse-bouquetin": "Chasse, Bouquetin",
  "outil-serpe": "Aldric te prête sa serpe et sa hache. La serpe coupe le blé, la hache coupe le bois. Appuie quand l'aiguille est dans la zone dorée !",
  "outil-hache": "Voici une hache bien solide. Vise le tronc, et prends ton élan !",
- "outil-pioche": "Voici une pioche de forgeron. Tape fort sur la pierre, elle finira par céder !"
+ "outil-pioche": "Voici une pioche de forgeron. Tape fort sur la pierre, elle finira par céder !",
+ "but-fais-glisser-le-rond-pour-marcher": "Fais glisser le rond pour marcher",
+ "but-appuie-sur-les-fleches-pour-marcher": "Appuie sur les flèches pour marcher",
+ "but-glisse-ton-doigt-sur-l-ecran-pour-regarder": "Glisse ton doigt sur l'écran pour regarder",
+ "but-glisse-la-souris-pour-regarder": "Glisse la souris pour regarder",
+ "but-appuie-sur-la-bulle-pour-parler": "Appuie sur la bulle pour parler",
+ "but-suis-les-traces-dorees": "Suis les traces dorées"
 }
