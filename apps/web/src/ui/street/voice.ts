@@ -11,8 +11,8 @@ export type Tune = keyof typeof LOUD;
 export type Noise = "pas" | "gelee" | "grogne" | "epee" | "coup" | "ecus";
 export interface Lips { /** De 0 (fermée) à 1. */ open: number; /** 0 ronde, 1 ouverte, 2 étirée. */ shape: number }
 
-/** Le conteur parle sans être là. */
-export type Teller = Npc | "conteur";
+/** Le conteur parle sans être là ; le dragon et le roi n'existent que dans les cinématiques. */
+export type Teller = Npc | "conteur" | "braise" | "king";
 
 let speech: { who: Teller; file: string; from: number; sound: HTMLAudioElement | null } | null = null;
 let song: { name: Tune; sound: HTMLAudioElement } | null = null;

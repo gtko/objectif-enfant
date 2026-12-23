@@ -24,6 +24,7 @@ import { PLACES } from "../src/ui/street/tale/places";
 import { SCENES } from "../src/ui/street/tale/scenes";
 import { openAngler } from "../src/ui/street/wild/angler";
 import { castLamp } from "../src/ui/street/tale/lamp";
+import { openMount } from "../src/ui/street/wild/mount";
 import { openFox, skirt, trot, wishOf } from "../src/ui/street/wild/fox";
 import { openHarvest } from "../src/ui/street/wild/harvest";
 import { openPack } from "../src/ui/street/wild/pack";
@@ -113,7 +114,7 @@ describe("partie complète", () => {
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
       town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
-      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
+      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
       director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails, bridge, city, fresco }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
     };
@@ -310,6 +311,19 @@ describe("partie complète", () => {
     store({ ...FRESH, tale, stage });
     run(2);
     expect(cast.region.fresco).toHaveBeenLastCalledWith(true);
+  });
+  it("sur Flocon, le héros galope assis ; dès qu'il frappe, il saute à terre", () => {
+    store({ ...FRESH, tale: QUESTS.length, track: "deliver", worn: { mount: "flocon" } });
+    play.put({ at: { x: 0, z: 60 } });
+    run(2);
+    Object.assign(pad, { x: 0, y: 1 });
+    run(20);
+    const high = cast.hero.root.position.y;
+    expect(high).toBeGreaterThan(0.6);
+    pad.hit = true;
+    run(1);
+    expect(cast.hero.root.position.y).toBeLessThan(0.2);
+    Object.assign(pad, { x: 0, y: 0, hit: false });
   });
   it("le moulin se bloque, le roi des gelées en sort et s'enfuit ; pardonné, il rend l'étincelle", () => {
     store({ ...FRESH, tale: 8, stage: 5 });

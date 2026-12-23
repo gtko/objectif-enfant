@@ -17,6 +17,7 @@ import type { Daylight } from "./sky";
 import { awayFrom as away, PLACES, reached } from "./tale/places";
 import { advance, bridgeStands, cityStands, frescoShines, isGloomy, isNight, litFlames, lostChild, sailsTurn, sceneNow, stepNow } from "./tale/story";
 import { music, sfx } from "./voice";
+import { rides } from "./wild/mount";
 
 /** Force de la nuit : on doit toujours voir où l'on marche. */
 const DARK = 0.9;
@@ -105,10 +106,12 @@ function guide(cast: Cast, state: State, dt: number): void {
     folks: world.folks.map((f) => f.at), beasts: pack.beasts.filter((b) => b.mode !== "gone").map((b) => b.at),
   });
 }
+/** Le héros est-il sur sa monture ? */
+const mounted = (state: State): boolean => { const hud = streetNow(); return rides(hud.save, { wild: hud.place === "wild", fighting: state.swing > 0 || hud.foe !== null, busy: Boolean(hud.fishing) || hud.line !== null }); };
 /** Déplacement du héros et de la caméra d'après les commandes. */
 function walk(cast: Cast, state: State, dt: number): void {
   const { town } = cast, busy = isBusy(streetNow());
-  state.runner = stepRunner(town, state.runner, { x: busy ? 0 : pad.x, y: busy ? 0 : pad.y, jump: pad.jump && !busy, yaw: state.eye.yaw }, dt);
+  state.runner = stepRunner(town, state.runner, { x: busy ? 0 : pad.x, y: busy ? 0 : pad.y, jump: pad.jump && !busy, yaw: state.eye.yaw, ride: mounted(state) }, dt);
   state.eye = stepEye(town, state.eye, state.runner, { turn: pad.turn, tilt: pad.tilt, dt });
   state.stride += state.runner.grounded ? state.runner.speed * dt : 0;
   if (state.stride > 1.35) { state.stride = 0; sfx("pas", 0.16); }
@@ -147,6 +150,7 @@ function cinema(cast: Cast, state: State, dt: number): boolean {
   hero.update(dt);
   darken(!now.night ? 0 : biomeAt(now.look) === "desert" ? DUNES : DARK, dt * 2);
   cast.fox.step(runner.at, null, { shown: false, dt });
+  cast.mount.carry(null, runner, dt);
   cast.lamp.follow(runner, now.night && isNight(streetNow().save, runner.at), dt);
   if (now.grey !== null) sink(now.grey ? DULL.scene : 0, dt * 2);
   region.follow(now.look, hud.tier, dt);
@@ -176,9 +180,9 @@ function chronicle(cast: Cast, state: State, dt: number): void {
 }
 /** Le héros à l'écran, son équipement, la lumière et le décor qui le suivent. */
 function dress(cast: Cast, state: State, dt: number): void {
-  const { runner } = state, { place, line, save, tier } = streetNow(), motion = motionOf(runner), wild = place === "wild";
+  const { runner } = state, { place, line, save, tier } = streetNow(), wild = place === "wild", ride = mounted(state), motion = motionOf(runner, ride), seat = cast.mount.carry(ride ? save.worn.mount ?? null : null, runner, dt);
   cast.hero.play(motion.name, motion.speed);
-  cast.hero.place(runner.at.x, runner.y, runner.at.z, runner.heading);
+  cast.hero.place(runner.at.x, runner.y + seat, runner.at.z, runner.heading);
   cast.hero.update(dt);
   cast.gear.sync(save, wild && !streetNow().fishing);
   cast.gear.step({ ...runner.at, y: runner.y }, dt);

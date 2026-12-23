@@ -10,6 +10,7 @@ export const NAMES = {
   captain: "Capitaine Bourrasque", miller: "Perrine la meunière", nino: "Nino le mousse",
   keeper: "Barnabé le passeur", ondine: "Ondine", rosalie: "Dame Rosalie", basile: "Basile", witch: "Ortie la sorcière",
   zahra: "Zahra", malik: "Malik", tarek: "Tarek le caravanier", idris: "Idris le savant", noor: "Noor l'astronome",
+  berta: "Berta la forgeronne", anselme: "Anselme le berger", olga: "Olga la guide", titouan: "Titouan",
   woodman: "Gaspard le bûcheron", ranger: "Sylvette", mamie: "Mamie Luciole", lampist: "Firmin le lanternier", pipo: "Pipo",
 } as const;
 export type Npc = keyof typeof NAMES;
@@ -137,6 +138,10 @@ export const CHATTER: Readonly<Record<Npc, readonly [hello: string, again: strin
   malik: ["Un jour, j'aurai une caravane de cent autruches !", "Raté ! On recommence ?"],
   tarek: ["La route est longue, mais les histoires sont belles.", "Tu tournes en rond, là ! Reprends la piste."],
   idris: ["Attends, ne marche pas là ! C'est peut-être un trésor. Ah non, c'est un caillou.", "Aïe, ce n'est pas cela. Moi aussi, je me trompe tout le temps."],
+  berta: ["Ici, même les cailloux ont froid aux pieds.", "Clang ! Raté. Reprends ton élan, et frappe encore."],
+  anselme: ["Un bouquetin ne tombe jamais. Enfin, sauf Flocon, le lundi.", "Bêêê ! Ça, c'est non. Essaie encore."],
+  olga: ["Un pas après l'autre, et on arrive toujours en haut.", "Mauvais chemin ! On fait demi-tour, et on recommence."],
+  titouan: ["J'ai fait un dragon de neige. Il a fondu en crachant du feu !", "Non ! Tu veux un indice ? Moi non plus, je ne sais pas."],
   noor: ["Chaque étoile a un nom. Laquelle veux-tu connaître ?", "Presque ! Regarde encore, bien calmement."],
 };
 
