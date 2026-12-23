@@ -1,0 +1,4 @@
+/* Décor 3D derrière l'application, avec un ciel de repli quand WebGL n'est pas disponible. */
+.scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(180deg, #1F2A55, #7A4D74 24%, #F08A4B 40%, #3C4A34 46%, #1E2A24); }
+.scene canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s; }
+.scene canvas.on { opacity: 1; }

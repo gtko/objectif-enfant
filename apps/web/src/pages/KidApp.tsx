@@ -8,6 +8,7 @@ import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen
 import { tickedText } from "../ui/auto";
 import { deltaLabel, deltaTone, methodWords, positiveMood } from "../ui/positive";
 import { kidNews, seenNow, type Seen } from "../ui/progress";
+import { usePlace, type Place } from "../ui/scene/store";
 import { JokerCard } from "./KidJokers";
 import { KidHero } from "./KidHero";
 import { approvedNews, freshlyApproved, Missions } from "./KidMissions";
@@ -21,10 +22,12 @@ const SEEN_BADGES_KEY = "oe.kid.seenBadges";
 type KidTab = "home" | "hero" | "shop" | "history";
 const TABS: ReadonlyArray<readonly [KidTab, string, string]> = [
   ["home", "nav-home", "Moi"],
-  ["hero", "av-dragon", "Héros"],
+  ["hero", "nav-hero", "Héros"],
   ["shop", "nav-shop", "Boutique"],
   ["history", "nav-history", "Histoire"],
 ];
+/** Lieu du décor 3D montré derrière chaque onglet. */
+const PLACES: Readonly<Record<KidTab, Place>> = { home: "kid", hero: "hero", shop: "shop", history: "history" };
 /** Nombre d'envies montrées sur l'écran « Moi » (la boutique les montre toutes). */
 const HOME_WISHES = 4;
 
@@ -34,6 +37,11 @@ export function weekMood(score: number, max: number, period = "semaine"): { pose
   if (ratio >= 0.8) return { pose: "cheer", text: `Super ${period}, continue !` };
   if (ratio >= 0.5) return { pose: "wave", text: `Pas mal ! Encore un effort et ce sera une belle ${period}.` };
   return { pose: "sad", text: `${capitalize(period)} difficile… Tu peux encore te rattraper !` };
+}
+
+/** Force du phare du château : la part des points de la période déjà en poche. */
+export function beaconPower(week: Child["week"]): number {
+  return week && week.max > 0 ? week.score / week.max : 0;
 }
 
 /** Envies dans l'ordre : l'objectif d'abord, puis les autres. */
@@ -100,6 +108,9 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
   const [buying, setBuying] = useState<Reward | null>(null);
   const [tab, setTab] = useState<KidTab>("home");
   const [progressOpen, setProgressOpen] = useState(false);
+  // Chaque onglet s'ouvre en haut de page, là où le décor est visible.
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+  usePlace(PLACES[tab], beaconPower(home?.child.week ?? null));
 
   if (!home) {
     return <div className="page k-loading" role="status" aria-label="Chargement"><Mascot pose="sleep" size={140} /></div>;
@@ -149,6 +160,7 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
     <>
       <div className="page k-page">
         <KidHeader child={child} onProgress={() => setProgressOpen(true)} />
+        {tab !== "hero" && <div className="k-vista" aria-hidden="true" />}
         {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} onTick={(m) => void tick(m)} onGive={give} />}
         {tab === "hero" && <KidHero hero={home.hero ?? null} xp={child.progress.xp} onHero={setHero} show={toast.show} />}
         {tab === "shop" && <ShopTab home={home} onPick={setBuying} />}

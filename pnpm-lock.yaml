@@ -57,10 +57,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource-variable/nunito':
+      '@fontsource/alegreya-sans':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/fredoka':
+      '@fontsource/almendra':
         specifier: ^5.3.1
         version: 5.3.1
       '@objectif-enfant/core':
@@ -577,11 +577,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/nunito@5.3.1':
-    resolution: {integrity: sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ==}
+  '@fontsource/alegreya-sans@5.3.1':
+    resolution: {integrity: sha512-EH/iPckWBdlqaMAmm3nnr8JSa/7uFQ+3SzEpSM9ATPz7tHI06Ik4NPkYS/U3c7SpS3GAU3LBR6i4qADLPnChKg==}
 
-  '@fontsource/fredoka@5.3.1':
-    resolution: {integrity: sha512-SlxQ/5ycMIup/ydXYrXJylo2b1Mw9h4efFKtbJQc2HsKtJDz0229qr5wY7McOiwIxpY5xJKBk6y+sLyOAf1E+g==}
+  '@fontsource/almendra@5.3.1':
+    resolution: {integrity: sha512-WIu8qconVVViSYaIM2xTR0kgmW6jL1p+xYueYXdQ7kaW+Rf/FT2KUSuyXX5z60hziQs12DJo5K6fsn5ZxtHCrg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2784,9 +2784,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource-variable/nunito@5.3.1': {}
+  '@fontsource/alegreya-sans@5.3.1': {}
 
-  '@fontsource/fredoka@5.3.1': {}
+  '@fontsource/almendra@5.3.1': {}
 
   '@img/colour@1.1.0': {}
 

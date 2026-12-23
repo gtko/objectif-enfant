@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import confetti from "canvas-confetti";
 import { api, ApiError } from "../src/data/api";
 import type { Child, Family, KidHome, PointEvent, Reward } from "../src/data/types";
-import { KidApp, sortWishes, weekMood, wishStatus } from "../src/pages/KidApp";
+import { beaconPower, KidApp, sortWishes, weekMood, wishStatus } from "../src/pages/KidApp";
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 
@@ -409,5 +409,13 @@ describe("<KidApp> : missions comptées toutes seules au bilan", () => {
     vi.spyOn(api, "claimMission").mockResolvedValue({ claim: { id: "k1" } });
     fireEvent.click(screen.getByRole("button", { name: /Mettre la table/ }));
     expect(await screen.findByText("C'est noté ! Papa ou maman valide avec toi ce soir.")).toBeTruthy();
+  });
+});
+
+describe("beaconPower", () => {
+  it("suit la part des points de la période", () => {
+    expect(beaconPower(null)).toBe(0);
+    expect(beaconPower({ score: 5, max: 10 } as never)).toBe(0.5);
+    expect(beaconPower({ score: 0, max: 0 } as never)).toBe(0);
   });
 });
