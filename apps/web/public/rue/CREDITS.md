@@ -5,3 +5,5 @@ Pains, four, feu, fontaine, enseigne, guirlandes, assemblage de la rue et lumiè
 Monstres (gelée, sanglier de mousse), chapeaux et colis des missions : modèles originaux réalisés dans Blender pour Objectif Enfant.
 Voix des habitants, musiques et bruitages : générés avec ElevenLabs pour Objectif Enfant.
 Bestiaire (bestiaire.glb : vingt monstres, dix animaux, géant de glace, roi oublié, couronne) : modèles originaux réalisés dans Blender pour Objectif Enfant.
+Ressources, poissons, canne et flotteur (recolte.glb, et leurs images dans objets/) : modèles originaux réalisés dans Blender pour Objectif Enfant.
+Bruits de la récolte et de la pêche (boule, touche, plouf, prise, cueille) : calculés par programme pour Objectif Enfant.
