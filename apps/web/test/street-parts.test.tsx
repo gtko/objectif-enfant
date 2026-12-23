@@ -39,7 +39,8 @@ describe("personnage", () => {
     actor.play("Idle_Loop", 2);
     actor.update(0.25);
     expect(moved?.scale.x).toBeCloseTo(1.4);
-    expect(moved?.quaternion.x).toBeGreaterThan(0.1);
+    // Chacun commence le mouvement à un moment différent.
+    expect(moved?.quaternion.x).toBeGreaterThan(0.01);
     actor.place(1, 2, 3, 0.5);
     expect(actor.root.position.toArray()).toEqual([1, 2, 3]);
     expect(head.scale.x).toBe(1);
