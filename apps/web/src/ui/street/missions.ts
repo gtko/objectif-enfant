@@ -8,6 +8,7 @@ export const NAMES = {
   baker: "Maître Froment", seller: "Capucine", smith: "Aldric le forgeron", lady: "Dame Isaure", weaver: "Blanche la tisserande", colin: "Petit Colin", lison: "Lison",
   hunter: "Gontran le chasseur", mage: "Mélusine", mayor: "Théodule le maire", gardener: "Margot la jardinière",
   captain: "Capitaine Bourrasque", miller: "Perrine la meunière", nino: "Nino le mousse",
+  woodman: "Gaspard le bûcheron", ranger: "Sylvette", mamie: "Mamie Luciole", lampist: "Firmin le lanternier", pipo: "Pipo",
 } as const;
 export type Npc = keyof typeof NAMES;
 
@@ -120,6 +121,11 @@ export const CHATTER: Readonly<Record<Npc, readonly [hello: string, again: strin
   captain: ["Ohé, moussaillon ! Le vent est bon aujourd'hui.", "Tu dérives un peu ! Reprends la barre, et essaie encore."],
   miller: ["Avec du bon blé et un peu de vent, on nourrit tout un royaume.", "Pas tout à fait. On remoud le problème, et on recommence !"],
   nino: ["Quand je serai grand, je serai pirate. Mais un pirate gentil !", "Raté ! Mais c'était presque ça. Essaie encore !"],
+  woodman: ["Un arbre coupé, deux arbres plantés. C'est la règle, ici.", "Non, petit. Mesure deux fois avant de couper !"],
+  ranger: ["Marche doucement. La forêt écoute.", "Pas encore. Respire, regarde bien, et recommence."],
+  mamie: ["Assieds-toi près du feu, mon petit. Tu as l'air fatigué.", "Presque, mon petit. Prends ton temps, on n'est pas pressés."],
+  lampist: ["Une lanterne, c'est un petit morceau de soleil dans une boîte.", "Ça ne s'allume pas ! Cherche encore un peu."],
+  pipo: ["Plus tard, je dompterai des araignées géantes !", "Non ! Essaie encore, moi aussi je me suis trompé."],
 };
 
 /** Les deux premières chasses, données par Gontran. */

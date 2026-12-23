@@ -8,13 +8,16 @@ import { resourceOf } from "../src/ui/street/recolte/catalogue";
 import { LEVELS } from "../src/ui/street/missions";
 import { goodOf } from "../src/ui/street/shop";
 import { QUESTS_2, SCENES_2 } from "../src/ui/street/tale/chapter2";
+import { QUESTS_3, SCENES_3 } from "../src/ui/street/tale/chapter3";
+import { QUESTS_4, SCENES_4 } from "../src/ui/street/tale/chapter4";
 import { CHAPTERS, ERRANDS, QUESTS } from "../src/ui/street/tale/chapters";
+import { ON_CHILD, ON_LEFT, ON_RIGHT, SEATS } from "../src/ui/street/tale/framing";
 import { defeat, isFull, land, reap } from "../src/ui/street/tale/gains";
 import { inClearing, PLACES, reached } from "../src/ui/street/tale/places";
 import { extraHearts, extraPower, levelOf, shareOf, STEPS, TOP, XP } from "../src/ui/street/tale/ranks";
 import { SCENES } from "../src/ui/street/tale/scenes";
 import { script } from "../src/ui/street/tale/script";
-import { achieve, act, advance, isChore, isGloomy, litFlames, meet, nextTrack, questNow, sailsTurn, sceneNow, stepNow } from "../src/ui/street/tale/story";
+import { achieve, act, advance, isChore, isGloomy, isNight, litFlames, lostChild, meet, nextTrack, questNow, sailsTurn, sceneNow, stepNow } from "../src/ui/street/tale/story";
 
 const den = { x: 0, z: 0, r: 12, boxes: [], floor: () => 0 };
 /** Écoute l'habitant jusqu'au bout, en répondant juste. */
@@ -90,7 +93,22 @@ describe("les chapitres", () => {
   it("le moulin reste bloqué jusqu'au pardon du roi des gelées", () => {
     const roi = QUESTS.findIndex((q) => q.id === "roi"), ami = QUESTS_2.find((q) => q.id === "roi")?.steps.findIndex((s) => s.do === "scene" && s.id === "ami") ?? 0, at = (tale: number, stage = 0): Save => ({ ...FRESH, tale, stage });
     expect([at(2), at(6), at(roi, ami), at(roi, ami + 1), at(roi + 1)].map(sailsTurn)).toEqual([true, false, false, true, true]);
-    expect(Object.keys(SCENES_2).every((id) => id in SCENES)).toBe(true);
+    expect(Object.keys({ ...SCENES_2, ...SCENES_3, ...SCENES_4 }).every((id) => id in SCENES)).toBe(true);
+  });
+  it("la forêt retrouve ses couleurs avec la Flamme de Lanterne-les-Bois", () => {
+    const done = QUESTS.indexOf(QUESTS_4.at(-1) as (typeof QUESTS)[number]) + 1, at = (tale: number): Save => ({ ...FRESH, tale });
+    expect([litFlames(at(done - 1)), litFlames(at(done))]).toEqual([["valdore", "mouette"], ["valdore", "mouette", "lanterne"]]);
+    expect([isGloomy(at(done - 1), PLACES.lanterne), isGloomy(at(done), PLACES.lanterne)]).toEqual([true, false]);
+  });
+  it("Pipo disparaît, la nuit tombe sur la forêt, puis tout revient", () => {
+    const at = (id: string): Save => ({ ...FRESH, tale: QUESTS.findIndex((q) => q.id === id) }), after: Save = { ...FRESH, tale: QUESTS.length };
+    expect([at("noir"), at("recherche"), at("reine"), after].map(lostChild)).toEqual(["pipo", "pipo", "pipo", null]);
+    expect([at("noir"), at("recherche"), at("reine"), after].map((save) => isNight(save, PLACES.lanterne))).toEqual([false, true, true, false]);
+    expect(isNight(at("recherche"), PLACES.port)).toBe(false);
+  });
+  it("Roussette guide sur la piste, et les gros plans visent bien les places", () => {
+    expect(QUESTS_3.flatMap((q) => q.steps).filter((s) => s.do === "go" && s.fox)).toHaveLength(3);
+    for (const [shot, seat] of [[ON_LEFT, SEATS.left], [ON_RIGHT, SEATS.right], [ON_CHILD, SEATS.child]] as const) expect([shot.from[3], shot.from[5]]).toEqual([...seat]);
   });
 });
 

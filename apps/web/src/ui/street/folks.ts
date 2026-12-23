@@ -37,10 +37,10 @@ export function gather(town: Town, folks: readonly Neighbour[], places: Readonly
 /** Au-delà, un habitant n'est ni dessiné ni animé. */
 const SEEN = 85;
 /** Celui qui parle s'arrête, se tourne vers le héros et bouge les lèvres. */
-export function liven(town: Town, folks: readonly Neighbour[], hero: Spot, talking: { who: Npc | null; dt: number }): void {
-  const { who, dt } = talking;
+export function liven(town: Town, folks: readonly Neighbour[], hero: Spot, talking: { who: Npc | null; dt: number; /** Celui qui a disparu. */ lost?: Npc | null }): void {
+  const { who, dt, lost = null } = talking;
   for (const n of folks) {
-    n.actor.root.visible = Math.hypot(n.walk.at.x - hero.x, n.walk.at.z - hero.z) < SEEN;
+    n.actor.root.visible = n.folk.id !== lost && Math.hypot(n.walk.at.x - hero.x, n.walk.at.z - hero.z) < SEEN;
     if (!n.actor.root.visible) continue;
     const speaks = n.folk.id === who, { walk, moving } = speaks ? { walk: { ...n.walk, heading: facing(n.walk.at, hero) }, moving: false } : stroll(n.folk, n.walk, hero, dt), pace = n.folk.pace ?? 1, runs = pace > 2;
     n.walk = walk;

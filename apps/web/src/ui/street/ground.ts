@@ -61,6 +61,12 @@ export function pushOut(boxes: readonly Box[], p: Spot, body = BODY): Spot {
   return out;
 }
 
+/** Personne ni rien à cet endroit : ni mur, ni arbre, ni eau. */
+export function isClear(town: Town, p: Spot): boolean {
+  const far = abroad(town, p);
+  return walkable(town, p) && pushOut(far ? far.near(p) : town.boxes, p) === p;
+}
+
 /** Un pas : tout droit, sinon en glissant le long de l'obstacle. */
 export function stepTo(town: Town, from: Spot, dx: number, dz: number): Spot {
   const far = abroad(town, from), boxes = far ? far.near(from) : town.boxes, high = far?.height(from) ?? 0;

@@ -30,6 +30,12 @@ export function isGloomy(save: Save, at: Spot): boolean {
 }
 /** Grandes Flammes allumées : toutes avant la nuit, celles que le héros a rallumées ensuite. */
 export const litFlames = (save: Save): readonly string[] | "all" => (isEarly(save) ? "all" : isDone(save, 1) ? ["valdore", ...GREAT.filter((t) => isDone(save, t.level)).map((t) => t.id)] : []);
+/** Pipo reste introuvable jusqu'à ce que la reine araignée le rende. */
+const FOUND = QUESTS.findIndex((q) => q.id === "reine") + 1;
+export const lostChild = (save: Save): Npc | null => (save.tale < FOUND ? "pipo" : null);
+/** La nuit des lanternes : dans la forêt, il fait noir dès que l'on cherche Pipo. */
+const NIGHTFALL = QUESTS.findIndex((q) => q.id === "recherche");
+export const isNight = (save: Save, at: Spot): boolean => save.tale >= NIGHTFALL && save.tale < FOUND && biomeAt(at) === "foret";
 /** Le moulin de Perrine est bloqué du début du chapitre 2 jusqu'au pardon du roi des gelées. */
 const FREED = { quest: QUESTS.findIndex((q) => q.id === "roi"), stage: QUESTS.find((q) => q.id === "roi")?.steps.findIndex((s) => s.do === "scene" && s.id === "ami") ?? 0 };
 export const sailsTurn = (save: Save): boolean => !isDone(save, 1) || save.tale > FREED.quest || (save.tale === FREED.quest && save.stage > FREED.stage);

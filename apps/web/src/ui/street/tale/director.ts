@@ -1,15 +1,15 @@
 /** Le lecteur de cinématiques : caméra, habitants convoqués, voix, dragon, chef et étincelle. */
-import { AdditiveBlending, Color, Group, type Material, Mesh, MeshBasicMaterial, type PerspectiveCamera, type Scene as World, SphereGeometry, Sprite, SpriteNodeMaterial } from "three/webgpu";
-import { float, uv, vec3 } from "three/tsl";
+import { Group, type Material, type Mesh, MeshBasicMaterial, type PerspectiveCamera, type Scene as World } from "three/webgpu";
 import { type BeastActor, castBestiary } from "../bestiaire/cast";
-import { type Beast, spawnBoss } from "../bestiaire/rules";
-import { bossOf } from "../bestiaire/species";
+import { type Beast, spawnBoss, spawnHerd } from "../bestiaire/rules";
+import { bossOf, type SpeciesId } from "../bestiaire/species";
 import type { Actor } from "../actor";
 import { gather, type Neighbour } from "../folks";
 import { floorAt, type Spot, type Town } from "../ground";
 import type { Matter } from "../matter";
 import type { Flames } from "../region/flames";
 import { hush, lengthOf, say, type Teller } from "../voice";
+import { castLanterns, sparkle } from "./lamp";
 import { PLACES } from "./places";
 import { type Effect, type SceneId, SCENES, sceneVoice, type Shot, type View } from "./scenes";
 
@@ -17,7 +17,7 @@ export interface Crew { town: Town; folks: readonly Neighbour[]; hero: Actor; ca
 export interface Director {
   start(id: SceneId): void;
   /** Avance ; rend le sous-titre et l'endroit filmé, ou `null` quand c'est fini. */
-  step(dt: number): { text: string; look: Spot; /** Part de gris voulue. */ grey: boolean | null } | null;
+  step(dt: number): { text: string; look: Spot; /** Part de gris voulue. */ grey: boolean | null; /** Il fait nuit. */ night: boolean } | null;
   /** Coupe la scène. */
   stop(): void;
   /** Où se retrouve le héros à la fin. */
@@ -35,17 +35,6 @@ function silhouette(models: Group, matter: Matter): BeastActor {
   actor.root.traverse((o) => { if ("isMesh" in o) { (o as Mesh).material = dark; o.castShadow = false; } });
   return actor;
 }
-/** L'étincelle : un petit cœur très clair dans un halo doré. */
-function sparkle(): Mesh {
-  const core = new Mesh(new SphereGeometry(0.035, 12, 8), new MeshBasicMaterial({ color: new Color(6, 4.6, 1.6) })), halo = new SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending });
-  halo.colorNode = vec3(3, 1.7, 0.35);
-  halo.opacityNode = float(1).sub(uv().sub(0.5).length().mul(2)).clamp(0, 1).pow(2.4);
-  // Rien sous ce seuil : sinon le calcul des ombres de contact dessine le carré du halo.
-  halo.alphaTest = 0.05;
-  const glow = new Sprite(halo);
-  glow.scale.setScalar(0.62);
-  return core.add(glow);
-}
 const still = (at: Spot, id: Beast["id"], boss?: string): Beast => ({ id, ...(boss ? { boss } : {}), at, home: at, y: 0, heading: 0, hp: 1, mode: "roam", t: 0, sore: 9, seed: 3, shot: null });
 
 interface Extras { root: Group; act(fx: Effect | undefined, k: number, dt: number): void }
@@ -54,10 +43,10 @@ const uses = (id: SceneId, fx: Effect): boolean => SCENES[id].shots.some((s) => 
 const AWAY = 2.6, FAST = 6;
 /** Le chef de la scène : il gronde, bondit de sa cachette ou s'enfuit. */
 function castChief(id: SceneId, { models, matter, town }: Crew, middle: Spot): { actor: BeastActor; act(fx: Effect | undefined, k: number, dt: number): Beast } | null {
-  const { beast } = SCENES[id], boss = beast && bossOf(beast[0]);
-  if (!beast || !boss) return null;
-  const actor = castBestiary(boss.kind, models, matter, boss.id), arena = { x: middle.x + beast[1], z: middle.z + beast[2], r: 20, boxes: [], floor: (p: Spot) => floorAt(town, p) };
-  let state: Beast = { ...spawnBoss(arena, boss), heading: 0.35 }, out = !uses(id, "sort");
+  const { beast } = SCENES[id];
+  if (!beast) return null;
+  const boss = bossOf(beast[0]), kind = boss?.kind ?? (beast[0] as SpeciesId), actor = castBestiary(kind, models, matter, boss?.id), arena = { x: middle.x + beast[1], z: middle.z + beast[2], r: 20, boxes: [], floor: (p: Spot) => floorAt(town, p) };
+  let state: Beast = { ...(boss ? spawnBoss(arena, boss) : spawnHerd(arena, kind, 1)[0] as Beast), at: { x: arena.x, z: arena.z }, heading: 0.35 }, out = !uses(id, "sort");
   const moodOf = (runs: boolean, fx: Effect | undefined): Beast["mode"] => (runs ? "flee" : fx === "coup" ? "aim" : "roam");
   return {
     actor,
@@ -73,10 +62,11 @@ function castChief(id: SceneId, { models, matter, town }: Crew, middle: Spot): {
 /** Le chef, le dragon, le roi et l'étincelle, seulement le temps d'une scène. */
 function castExtras(id: SceneId, crew: Crew, middle: Spot): Extras {
   const { models, matter, town } = crew, root = new Group(), ground = (p: Spot): number => floorAt(town, p), hand = SCENES[id].spark ?? [1.95, 1.28, 1.95];
-  const spark = sparkle(), shadow = uses(id, "ombre") ? silhouette(models, matter) : null, king = uses(id, "roi") ? castBestiary("feufollet", models, matter, "roi-oublie") : null, chief = castChief(id, crew, middle);
-  let clock = 0, fled = false;
+  const spark = sparkle(), shadow = uses(id, "ombre") ? silhouette(models, matter) : null, king = uses(id, "roi") ? castBestiary("feufollet", models, matter, "roi-oublie") : null, chief = castChief(id, crew, middle), lanterns = uses(id, "envol") ? castLanterns() : null;
+  let clock = 0, fled = false, flown = 0;
   spark.visible = false;
   root.add(spark, ...[shadow, king, chief?.actor].flatMap((a) => (a ? [a.root] : [])));
+  if (lanterns) { lanterns.root.position.set(middle.x, ground(middle), middle.z); root.add(lanterns.root); }
   const show = (actor: BeastActor, b: Beast, dt: number): void => { actor.show(b, dt); actor.root.position.y += ground(b.at); };
   return {
     root,
@@ -93,6 +83,7 @@ function castExtras(id: SceneId, crew: Crew, middle: Spot): Extras {
         shadow.root.visible = fx === "ombre";
       }
       if (king) { show(king, still({ x: -32, z: -258 }, "feufollet", "roi-oublie"), dt); king.root.visible = fx === "roi"; }
+      if (lanterns) { flown += fx === "envol" ? dt : 0; lanterns.root.visible = fx === "envol"; lanterns.rise(flown); }
       const [x, y, z] = fled ? [0, 0.8, 0] : hand;
       spark.visible = fx === "lueur" || fled;
       spark.position.set(middle.x + x, ground(middle) + y + Math.sin(clock * 3) * 0.06, middle.z + z);
@@ -148,7 +139,7 @@ export function createDirector(crew: Crew): Director {
       const who: Teller | null = shot.who ?? null;
       gather(crew.town, crew.folks, r.places, { middle: r.middle, who, dt });
       r.extras.act(shot.fx, r.t / secsOf(r.id, r.n), dt);
-      return { text: shot.text ?? "", look: film(r, shot), grey: r.grey };
+      return { text: shot.text ?? "", look: film(r, shot), grey: r.grey, night: shot.night ?? SCENES[r.id].night ?? false };
     },
   };
 }

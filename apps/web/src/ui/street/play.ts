@@ -3,7 +3,7 @@ import { pad } from "../scene/game";
 import { battle, gathering, shoreline } from "./battle";
 import { nearest } from "./crowd";
 import { liven } from "./folks";
-import { DULL, sink } from "./gloom";
+import { darken, DULL, sink } from "./gloom";
 import { floorAt, indoors, type Spot, toWorld } from "./ground";
 import { dropSpot, type Place, type Target, targetOf, wayTo, type World } from "./guide";
 import { DEPART, type Eye, EYE, motionOf, type Runner, shotOf, stepEye, stepRunner } from "./hero";
@@ -14,10 +14,12 @@ import { townAt } from "./region/land";
 import type { Cast, State } from "./roster";
 import { heartsOf } from "./shop";
 import type { Daylight } from "./sky";
-import { awayFrom as away, reached } from "./tale/places";
-import { advance, isGloomy, litFlames, sailsTurn, sceneNow, stepNow } from "./tale/story";
+import { awayFrom as away, PLACES, reached } from "./tale/places";
+import { advance, isGloomy, isNight, litFlames, lostChild, sailsTurn, sceneNow, stepNow } from "./tale/story";
 import { music, sfx } from "./voice";
 
+/** Force de la nuit : on doit toujours voir où l'on marche. */
+const DARK = 0.9;
 export interface Play { step(dt: number): void; put(runner: Partial<Runner>, eye?: Partial<Eye>): void }
 
 /** Dans la boulangerie, le ciel laisse la place à la lueur du four et des bougies. Un visage qui parle est mieux éclairé. */
@@ -89,7 +91,7 @@ function film(cast: Cast, state: State, dt: number): void {
   cast.hero.root.visible = away(state.view, runner.at) > 0.85;
 }
 
-const nearOf = (cast: Cast, hero: Spot): Near => nearest(cast.folks.map((n) => ({ id: n.folk.id, at: n.walk.at })), hero);
+const nearOf = (cast: Cast, hero: Spot): Near => nearest(cast.folks.filter((n) => n.actor.root.visible).map((n) => ({ id: n.folk.id, at: n.walk.at })), hero);
 /** Boussole, mini-carte et flèche au-dessus de l'objectif. */
 function guide(cast: Cast, state: State, dt: number): void {
   const { save, place } = streetNow(), { runner, eye } = state, { town, pack, wilds } = cast;
@@ -141,6 +143,9 @@ function cinema(cast: Cast, state: State, dt: number): boolean {
   hero.play("Idle_Loop");
   hero.place(runner.at.x, runner.y, runner.at.z, runner.heading);
   hero.update(dt);
+  darken(now.night ? DARK : 0, dt * 2);
+  cast.fox.step(runner.at, null, { shown: false, dt });
+  cast.lamp.follow(runner, now.night && isNight(streetNow().save, runner.at), dt);
   if (now.grey !== null) sink(now.grey ? DULL.scene : 0, dt * 2);
   region.follow(now.look, hud.tier, dt);
   cast.light.follow({ ...now.look, y: floorAt(cast.town, now.look) });
@@ -148,11 +153,19 @@ function cinema(cast: Cast, state: State, dt: number): boolean {
   mood(cast.light, { inside: false, talking: true, wild: true }, dt);
   return true;
 }
+/** Roussette guide pendant l'histoire ; une fois offerte, elle suit le héros. */
+function companion(cast: Cast, state: State, dt: number): void {
+  const { save } = streetNow(), step = stepNow(save), leads = save.track === "tale" && step?.do === "go" && step.fox === true;
+  cast.fox.step(state.runner.at, leads ? PLACES[step.place] : null, { shown: leads || save.worn.pet === "renardeau", dt });
+}
 /** Ce que l'histoire change dans le monde : Flammes, couleurs, lieux atteints. */
 function chronicle(cast: Cast, state: State, dt: number): void {
   const { save, line } = streetNow(), step = stepNow(save);
   cast.region.flames.light(litFlames(save));
   cast.region.sails(sailsTurn(save));
+  const night = isNight(save, state.runner.at);
+  darken(night ? DARK * 0.8 : 0, dt);
+  cast.lamp.follow(state.runner, night, dt);
   sink(isGloomy(save, state.runner.at) ? DULL.play : 0, dt);
   if (step?.do === "go" && !line && save.track === "tale" && reached(step.place, state.runner.at)) store(advance(save));
 }
@@ -182,7 +195,8 @@ export function createPlay(cast: Cast): Play {
     battle(cast, state, dt);
     gathering(cast, state, dt);
     shoreline(cast, state, dt);
-    liven(cast.town, cast.folks, state.runner.at, { who: streetNow().line?.who ?? null, dt });
+    liven(cast.town, cast.folks, state.runner.at, { who: streetNow().line?.who ?? null, dt, lost: lostChild(streetNow().save) });
+    companion(cast, state, dt);
     parcels(cast, state, dt);
     chronicle(cast, state, dt);
     rest();

@@ -18,7 +18,7 @@ import { script } from "../src/ui/street/tale/script";
 const layout = JSON.parse(readFileSync(new URL("../public/rue/layout.json", import.meta.url), "utf8")) as Layout;
 const [bx, bz, deg] = layout.bakery;
 const town: Town = { boxes: layout.solids.map(boxOf), bakery: { x: bx, z: bz, turn: (deg * Math.PI) / 180 } };
-const folks = folkOf(town).filter((f) => f.at.x > -50), here = { x: 0, z: 10 };
+const folks = folkOf(town).filter((f) => f.at.x > -50 && f.at.z < 200), here = { x: 0, z: 10 };
 const world = (more: Partial<World> = {}): World => ({ place: "town", folks, beasts: [], item: null, plant: () => ({ x: 40, z: 60 }), herd: () => ({ x: -30, z: 90 }), shore: () => ({ x: 80, z: 80 }), ...more });
 const den = { x: 300, z: 0, r: 16, boxes: [], floor: () => 0 };
 const going: Save = { ...FRESH, track: "mission" };
