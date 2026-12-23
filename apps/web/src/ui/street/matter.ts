@@ -1,6 +1,6 @@
 /** Matières de la rue, d'après le nom donné dans Blender. La lumière indirecte vient d'une image calculée par lancer de rayons. */
 import { Color, DataTexture, DoubleSide, EquirectangularReflectionMapping, FrontSide, LinearFilter, type Material, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, type Texture } from "three/webgpu";
-import { cameraViewMatrix, color, float, luminance, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture as sample, time, uv, vec2, vec3, vec4 } from "three/tsl";
+import { cameraViewMatrix, color, float, luminance, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture as sample, time, uv, vec2, vec3, vec4, vertexColor } from "three/tsl";
 import type { Assets } from "./assets";
 
 interface Look { map?: string; rough?: number; metal?: number; tint?: number; cut?: number; sway?: number; /** Couleur peinte sur les sommets. */ painted?: boolean; /** Lumière qui traverse les feuilles. */ glow?: number }
@@ -84,6 +84,13 @@ function glass(sky: Texture): Material {
   return m;
 }
 
+/** Yeux, runes et flammes des monstres : la couleur peinte brille, même à l'ombre. */
+function glow(): Material {
+  const m = new MeshBasicNodeMaterial();
+  m.colorNode = vertexColor().rgb.mul(1.25);
+  return m;
+}
+
 interface Palette { texture: Assets["texture"]; sky: Texture }
 /** Pose les images d'une matière : couleur, relief, teinture. */
 function drape(m: MeshStandardNodeMaterial, l: Look, { dye, tint, shade }: MatterOptions, texture: Assets["texture"]): void {
@@ -110,7 +117,7 @@ function dress(l: Look, options: MatterOptions, { texture, sky }: Palette): Mate
 /** Fabrique de matières ; chaque combinaison n'est créée qu'une fois. */
 export function matterOf(texture: Assets["texture"]): Matter {
   const cache = new Map<string, Material>(), sky = mirrorSky();
-  const special: Record<string, () => Material> = { MI_Water: water, MI_Fire: fire, MI_Grass: grass, MI_Jelly: () => jelly(sky), MI_WindowGlass: () => glass(sky), MI_Flame: flame };
+  const special: Record<string, () => Material> = { MI_Water: water, MI_Fire: fire, MI_Grass: grass, MI_Glow: glow, MI_Jelly: () => jelly(sky), MI_WindowGlass: () => glass(sky), MI_Flame: flame };
   const paint = (name: string, options: MatterOptions): Material => special[name]?.() ?? dress(LOOKS[name] ?? {}, options, { texture, sky });
   special.MI_WindowPane = () => new MeshStandardNodeMaterial({ color: 0x4b6274, roughness: 0.15, metalness: 0.3, envMap: sky });
   return (name, options = {}) => {
