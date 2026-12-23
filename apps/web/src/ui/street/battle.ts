@@ -6,6 +6,7 @@ import { floorAt } from "./ground";
 import { summit } from "./late/summit";
 import { DEPART, EYE } from "./hero";
 import { isBusy, orders, store, streetNow, tell } from "./link";
+import type { Save } from "./quest";
 import { resourceOf } from "./recolte/catalogue";
 import { climbs } from "./late/tower";
 import { biomeAt } from "./region/land";
@@ -17,6 +18,9 @@ import { advance, stepNow } from "./tale/story";
 import { sfx } from "./voice";
 import { castWay } from "./wild/shore";
 
+/** Après trois chutes de suite, Mélusine donne deux cœurs de plus, jusqu'à la prochaine victoire. */
+export const HELP = { falls: 3, hearts: 2 } as const;
+export const courage = ({ falls }: Pick<State, "falls">, save: Save): number => heartsOf(save) + (falls >= HELP.falls ? HELP.hearts : 0);
 /** À bout de forces, le héros se réveille dans la ville découverte la plus proche. */
 export function rescue(cast: Cast, state: State): void {
   const { save } = streetNow(), at = cast.wilds.landing(cast.wilds.haven(save.seen, state.runner.at));
@@ -24,7 +28,8 @@ export function rescue(cast: Cast, state: State): void {
   state.runner = { ...DEPART, at, y: floorAt(cast.town, at), heading: Math.PI };
   state.eye = { ...EYE, yaw: 0 };
   state.view = null;
-  tell({ hearts: heartsOf(save), foe: null, shout: "Tu es sonné ! Reprends des forces et retente ta chance" });
+  state.falls += 1;
+  tell({ hearts: courage(state, save), foe: null, shout: state.falls >= HELP.falls ? "Mélusine te donne du courage : 2 cœurs de plus !" : "Tu es sonné ! Reprends des forces et retente ta chance" });
 }
 /** Le chef attend dans sa tanière tant que l'histoire le demande. */
 function lair(cast: Cast, state: State, dt: number): void {
@@ -45,6 +50,7 @@ function swing(cast: Cast, state: State, dt: number): void {
   for (const beast of pack.hit(state.runner, powerOf(streetNow().save))) {
     store(defeat(streetNow().save, beast, Math.floor(state.runner.at.x * 7 + beast.seed * 13 + beast.at.z)));
     if (beast.boss && !climbs(streetNow().save)) state.won = 1.2;
+    if (beast.boss) state.falls = 0;
     tell({ shout: beast.boss ? "Victoire !" : `+${traitsOf(beast).coins} écus` });
   }
 }

@@ -8,12 +8,12 @@ import { liven, settle } from "../src/ui/street/folks";
 import { castGear, wearHat } from "../src/ui/street/gear";
 import { boxOf, type Town } from "../src/ui/street/ground";
 import { ARCH } from "../src/ui/street/guide";
-import { orders, endFishing, pick, radar, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
+import { orders, endFishing, pick, radar, replay, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
 import { castClouds } from "../src/ui/street/late/clouds";
 import { BREATH } from "../src/ui/street/late/summit";
 import { castMouth } from "../src/ui/street/mouth";
 import { createPlay, type Play } from "../src/ui/street/play";
-import { rescue } from "../src/ui/street/battle";
+import { courage, HELP, rescue } from "../src/ui/street/battle";
 import { DEPART, EYE } from "../src/ui/street/hero";
 import { castProp } from "../src/ui/street/props";
 import { TOWNS } from "../src/ui/street/region/atlas";
@@ -353,6 +353,26 @@ describe("partie complète", () => {
     store({ ...streetNow().save, track: "hunt" });
     run(1);
     expect(cast.pack.guards).toBeNull();
+  });
+  it("revoir une scène du livre ne fait pas avancer l'histoire et ramène le héros à sa place", () => {
+    play.put({ at: { x: 40, z: 90 } });
+    run(1);
+    const before = streetNow().save;
+    replay("aube");
+    run(2);
+    expect(streetNow().film).not.toBeNull();
+    skip();
+    expect([streetNow().film, streetNow().save.tale, streetNow().save.stage]).toEqual([null, before.tale, before.stage]);
+    run(1);
+    expect(radar.hero.x).toBeCloseTo(40, 0);
+  });
+  it("après trois chutes, deux cœurs de plus", () => {
+    const state = { runner: DEPART, eye: EYE, view: null, falls: 0 } as unknown as State;
+    for (let i = 1; i < HELP.falls; i++) rescue(cast, state);
+    expect(streetNow()).toMatchObject({ hearts: courage({ falls: 0 }, errand) });
+    rescue(cast, state);
+    expect(streetNow().hearts).toBe(courage({ falls: 0 }, errand) + HELP.hearts);
+    expect(streetNow().shout).toContain("Mélusine");
   });
   it("le moulin se bloque, le roi des gelées en sort et s'enfuit ; pardonné, il rend l'étincelle", () => {
     store({ ...FRESH, tale: 8, stage: 5 });

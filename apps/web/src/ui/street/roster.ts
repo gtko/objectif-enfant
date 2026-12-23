@@ -28,5 +28,5 @@ export interface State {
   runner: Runner; eye: Eye; item: Spot | null; /** Mission dont l'objet est posé. */ laid: number; stride: number; swing: number;
   /** Annonce affichée, et temps qu'il lui reste. */
   said: string | null; shout: number;
-  view: View | null; /** Chef vaincu : la suite arrive dans un instant. */ won: number; /** Répit avant l'étage suivant de la tour. */ breath: number; /** Temps avant de chercher l'eau à nouveau. */ look: number; /** Direction de l'eau. */ cast: number; /** Dernière ville traversée. */ town: string;
+  view: View | null; /** Chef vaincu : la suite arrive dans un instant. */ won: number; /** Répit avant l'étage suivant de la tour. */ breath: number; /** Où revenir après une scène revue. */ back: Runner | null; /** Chutes depuis la dernière victoire. */ falls: number; /** Temps avant de chercher l'eau à nouveau. */ look: number; /** Direction de l'eau. */ cast: number; /** Dernière ville traversée. */ town: string;
 }

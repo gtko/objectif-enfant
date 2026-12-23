@@ -15,6 +15,7 @@ import { heartsOf, sellAll, trade } from "./shop";
 import { isFull, land } from "./tale/gains";
 import { help, type Job, leaveCamp, openChest, type Prize } from "./tale/camp";
 import { levelOf } from "./tale/ranks";
+import type { SceneId } from "./tale/scenes";
 import { act, meet, questNow } from "./tale/story";
 import { hush, say, sfx } from "./voice";
 import type { Reach } from "./wild/harvest";
@@ -30,7 +31,7 @@ export interface StreetHud {
   near: Near; place: Place;
   save: Save; line: Line | null; shop: boolean;
   /** Écran ouvert par-dessus le jeu. */
-  panel: "bag" | "map" | "chest" | "stars" | null;
+  panel: "bag" | "map" | "chest" | "stars" | "book" | null;
   hearts: number;
   /** Vie de la bête combattue, de 0 à 1, et son nom ; `null` hors combat. */
   foe: number | null; foeName: string;
@@ -56,8 +57,8 @@ export function tell(next: Partial<StreetHud>): void {
   watchers.forEach((run) => run());
 }
 /** Demandes de l'écran, que le monde 3D lit à l'image suivante. */
-export const orders: { /** Coup de récolte, au bon moment ou non. */ cut: boolean | null; travel: TownId | null; skip: boolean; /** Ligne de pêche à montrer. */ line: Catch | null } = { cut: null, travel: null, skip: false, line: null };
-export function resetStreet(): void { Object.assign(orders, { cut: null, travel: null, skip: false, line: null }); tell(FRESH); }
+export const orders: { /** Coup de récolte, au bon moment ou non. */ cut: boolean | null; travel: TownId | null; skip: boolean; /** Cinématique à revoir. */ replay: SceneId | null; /** Ligne de pêche à montrer. */ line: Catch | null } = { cut: null, travel: null, skip: false, replay: null, line: null };
+export function resetStreet(): void { Object.assign(orders, { cut: null, travel: null, skip: false, replay: null, line: null }); tell(FRESH); }
 const watch = (run: () => void): (() => void) => { watchers.add(run); return () => { watchers.delete(run); }; };
 export const useStreet = (): StreetHud => useSyncExternalStore(watch, streetNow);
 /** Le héros est occupé : il ne marche pas. */
@@ -84,6 +85,8 @@ export const speakTo = (who: Npc): void => follow(meet(hud.save, who));
 export const pick = (what: Act): void => follow(act(hud.save, what));
 export const buy = (id: string): void => store(trade(hud.save, id));
 export const sellLoot = (): void => store(sellAll(hud.save));
+/** Revoir une cinématique du livre : l'histoire n'avance pas. */
+export function replay(id: SceneId): void { orders.replay = id; tell({ panel: null }); }
 /** Un coffre étoilé : ce qu'il contenait, ou rien si l'on ne peut pas l'ouvrir. */
 export function openSurprise(): Find | null {
   const { save, find } = openStarChest(hud.save, Math.random(), Math.random());

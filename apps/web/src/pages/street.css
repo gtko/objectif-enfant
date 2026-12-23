@@ -147,3 +147,7 @@
 .st-find.rare img { border-radius: 50%; background: radial-gradient(#ffe88a, #ffc93c 55%, transparent 72%); }
 @keyframes st-pop { from { transform: scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .st-rank i, .st-find { animation: none; } }
+.st-book ol { flex: 1; margin: 12px 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.st-book ol li { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; margin-bottom: 14px; padding: 0; text-align: left; border: 0; background: none; }
+.st-book h3 { flex: 1 0 100%; margin: 0; font: 700 22px/1.2 var(--font-title, serif); color: #8a3d16; }
+.st-shop.st-book ol .btn { width: auto; min-height: 48px; margin: 0; }
