@@ -1,11 +1,17 @@
-/** Les bêtes à l'écran. Chaque modèle de bestiaire.glb est un arbre de pièces nommées « espèce-pièce », articulées autour de leur origine. */
+/** Les bêtes à l'écran. Chaque modèle de bestiaire.glb est une peau d'un seul tenant sur un squelette, dont les os se nomment « espèce-os ». */
 import { type Color, Group, type Material, Mesh, MeshBasicMaterial, type Object3D, SphereGeometry } from "three/webgpu";
 import type { Matter } from "../matter";
-import { poseOf, tempoOf } from "./pose";
-import type { Beast, Shot } from "./rules";
-import { type Boss, bossOf, type SpeciesId } from "./species";
+import { bendTo, copyOf, type Skeleton, skeletonOf } from "./bones";
+import { cadence } from "./gait";
+import { ease, follow, type Motion, rest } from "./motion";
+import { dustOf, starsOf } from "./dust";
+import { fadeOf, POOF, poseOf, stepOf } from "./pose";
+import { castEffects } from "./puffs";
+import type { Beast, Mode, Shot } from "./rules";
+import { between, type Sheet } from "./sheet";
+import { type Boss, bossOf, type SpeciesId, speciesOf } from "./species";
 
-export interface BeastActor { root: Group; show(beast: Beast, dt: number): void }
+export interface BeastActor { root: Group; /** De combien son dos monte ou descend en ce moment, pour celui qui la monte. */ bob: number; show(beast: Beast, dt: number): void }
 /** Couleur de la boule lancée. */
 const BALLS: Partial<Readonly<Record<SpeciesId, number>>> = { champignon: 0xffc06a, araignee: 0xf4f0ff, feufollet: 0x7fe8ff, serpent: 0xa8f05a, cactus: 0xff8ac0, dragonnet: 0xff8a2a };
 /** Une seule forme pour toutes les boules, une seule matière par couleur. */
@@ -38,29 +44,19 @@ function dress(root: Object3D, matter: Matter, dye?: Dye): void {
     mesh.receiveShadow = true;
   });
 }
-const copyOf = (models: Group, name: string): Object3D => models.getObjectByName(name)?.clone(true) ?? new Group();
+const modelOf = (models: Group, name: string): Object3D => { const model = models.getObjectByName(name); return model ? copyOf(model) : new Group(); };
 
-/** Les pièces d'un modèle, par nom court : « head », « leg-fl »… */
-function partsOf(body: Object3D, model: string): Map<string, Object3D> {
-  const parts = new Map<string, Object3D>();
-  body.traverse((o) => { if (o.name.startsWith(`${model}-`) && !o.name.endsWith("-m")) parts.set(o.name.slice(model.length + 1), o); });
-  return parts;
-}
-function crown(boss: Boss, models: Group, matter: Matter, parts: Map<string, Object3D>): void {
-  const head = parts.get("head");
+function crown(boss: Boss, models: Group, matter: Matter, { joints }: Skeleton): void {
+  const head = joints.get("head");
   if (!boss.crown || !head) return;
-  const made = copyOf(models, "couronne"), [y, z, size] = boss.crown;
+  const made = modelOf(models, "couronne"), [y, z, size] = boss.crown;
   dress(made, matter);
   made.scale.setScalar(size);
   // La hauteur est donnée dans le repère du modèle ; la tête a sa propre origine.
-  made.position.set(0, y - head.position.y, z - head.position.z);
-  head.add(made);
+  made.position.set(-head.at.x, y - head.at.y, z - head.at.z);
+  head.node.add(made);
 }
 
-/** Une secousse courte quand la bête prend un coup. */
-const shake = (sore: number): number => (sore < 0.3 ? Math.sin(sore * 60) * (0.3 - sore) * 0.4 : 0);
-/** La bête vaincue rapetisse en tournant, puis disparaît. */
-const fade = (b: Beast): number => (b.mode === "gone" ? Math.max(0, 1 - b.t * 2.2) : 1);
 /** Place la boule, qui vit dans le monde, à l'intérieur du repère de la bête. */
 function throwBall(ball: Mesh, shot: Shot | null, b: Beast, scale: number): void {
   ball.visible = shot !== null;
@@ -73,29 +69,42 @@ function throwBall(ball: Mesh, shot: Shot | null, b: Beast, scale: number): void
 /** Se donne à la place d'un chef pour obtenir la version dorée. */
 export const GOLDEN = "doree";
 const GILT: Dye = [4.6, 2.5, 0.2];
+/** Un tour complet revient au même : on évite de le défaire pendant le fondu. */
+const unwind = (sheet: Sheet): Sheet => { const body = sheet.body; return body ? { ...sheet, body: [body[0], Math.atan2(Math.sin(body[1]), Math.cos(body[1])), body[2]] } : sheet; };
+
 /** Fabrique une bête : `models` est la scène de bestiaire.glb, `boss` l'identifiant d'un chef. */
 export function castBestiary(kind: SpeciesId, models: Group, matter: Matter, boss?: string): BeastActor {
-  const chief = bossOf(boss), model = chief?.model ?? kind, size = chief?.scale ?? 1, root = new Group(), whole = new Group(), body = copyOf(models, model), parts = partsOf(body, model);
+  const chief = bossOf(boss), model = chief?.model ?? kind, size = chief?.scale ?? 1, root = new Group(), whole = new Group(), body = modelOf(models, model), bones = skeletonOf(body, model), step = stepOf(chief?.gait ?? speciesOf(kind).gait, model), ball = ballOf(kind), effects = castEffects();
   dress(body, matter, boss === GOLDEN ? GILT : chief?.tint);
-  if (chief) crown(chief, models, matter, parts);
-  const ball = ballOf(kind);
-  root.add(whole.add(body), ball);
-  let stride = 0, clock = 0;
-  return {
-    root,
+  if (chief) crown(chief, models, matter, bones);
+  root.add(whole.add(body), ball, effects.root);
+  const peak = Math.max(0.5, ...[...bones.joints.values()].map(({ at }) => at.y)) + 0.4, pace = (speed: number, spin: number): number => cadence(step, bones.build.hip, speed, spin);
+  let motion: Motion | null = null, now: Sheet = {}, from: Sheet = {}, mode: Mode | null = null, t = 0, blend = 1;
+  const actor: BeastActor = {
+    root, bob: 0,
     show: (b, dt) => {
-      clock += dt;
-      stride += (dt * tempoOf(b)) / Math.sqrt(size);
-      const pose = poseOf(b, { stride, clock: clock + b.seed * 1.7 }), left = fade(b), wide = 1 / Math.sqrt(pose.tall);
-      root.position.set(b.at.x + shake(b.sore) + (b.mode === "aim" ? Math.sin(clock * 70) * 0.012 : 0), b.y, b.at.z);
+      motion = follow(motion ?? rest(b.seed), b, { dt, size, cadence: pace });
+      if (mode !== null && b.mode !== mode) { from = unwind(now); blend = 0; }
+      effects.add(dustOf(b, { mode: mode ?? b.mode, t: b.mode === mode ? t : mode === null ? b.t : 0 }, size));
+      mode = b.mode;
+      t = b.t;
+      blend = Math.min(1, blend + dt / fadeOf(b.mode));
+      now = between(from, poseOf(b, motion, bones.build), ease(blend));
+      const [lift, roll] = now.whole ?? [0, 0, 0], [tall, wide, left] = now.shape ?? [0, 0, 0], full = Math.max(0, 1 + left);
+      root.position.set(b.at.x, b.y, b.at.z);
       root.rotation.y = b.heading;
       root.scale.setScalar(size);
-      root.visible = left > 0.02;
-      whole.position.y = pose.lift;
-      whole.rotation.set(pose.lean, (1 - left) * 5, pose.roll);
-      whole.scale.set(left * wide, left * pose.tall, left * wide);
-      for (const [name, turn] of Object.entries(pose.parts)) parts.get(name)?.rotation.set(...turn);
+      root.visible = b.mode !== "gone" || b.t < POOF + 0.8;
+      whole.visible = full > 0.02;
+      whole.position.y = lift;
+      whole.rotation.z = roll;
+      whole.scale.set(full * (1 + wide), full * (1 + tall), full * (1 + wide));
+      bendTo(bones, now, motion, { top: body, step });
+      actor.bob = (now.move?.[1] ?? 0) * size;
+      effects.daze(starsOf(b), peak + lift, motion.clock);
+      effects.step(dt, { x: b.at.x, y: b.y, z: b.at.z, heading: b.heading, size });
       throwBall(ball, b.shot, b, size);
     },
   };
+  return actor;
 }

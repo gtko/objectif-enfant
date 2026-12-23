@@ -75,7 +75,7 @@ function castExtras(id: SceneId, crew: Crew, middle: Spot): Extras {
       if (fx === "fuite") fled = true;
       if (chief) show(chief.actor, chief.act(fx, k, dt), dt);
       if (shadow) {
-        show(shadow, { ...still(middle, "dragonnet"), heading: -Math.PI / 2, mode: "chase", t: clock }, dt);
+        show(shadow, { ...still(middle, "dragonnet"), y: 13, heading: -Math.PI / 2, mode: "chase", t: clock }, dt);
         shadow.root.scale.setScalar(5);
         shadow.root.position.set(middle.x + 30 - k * 60, 13 + Math.sin(k * 5) * 2, middle.z - 19);
         // Couché dans le vent, ailes ouvertes.

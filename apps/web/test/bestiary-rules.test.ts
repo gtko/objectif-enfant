@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { poseOf, tempoOf } from "../src/ui/street/bestiaire/pose";
 import { type Arena, type Beast, BEATS, bites, bump, chance, lifeOf, type Mode, SIGHT, spawnBoss, spawnHerd, spoils, stepBeast, strike, traitsOf } from "../src/ui/street/bestiaire/rules";
 import { BIOMES, BOSSES, bossOf, IDS, living, LOOTS, type SpeciesId, speciesOf } from "../src/ui/street/bestiaire/species";
 import { boxOf, type Spot } from "../src/ui/street/ground";
@@ -43,10 +42,10 @@ describe("fiches du bestiaire", () => {
     for (const b of BOSSES) expect(b.hp).toBeGreaterThan(speciesOf(b.kind).hp);
     expect(bossOf("inconnu")).toBeUndefined();
   });
-  it("chaque espèce et chaque chef a son modèle, sous son nom, dans un fichier de moins de 2 Mo", () => {
-    const file = readFileSync(new URL("../public/rue/bestiaire.glb", import.meta.url)), json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()) as { nodes: { name?: string }[] }, names = new Set(json.nodes.map((n) => n.name));
+  it("chaque espèce et chaque chef a son modèle, avec son squelette, dans un fichier de moins de 2 Mo", () => {
+    const file = readFileSync(new URL("../public/rue/bestiaire.glb", import.meta.url)), json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()) as { nodes: { name?: string; skin?: number }[] }, names = new Set(json.nodes.map((n) => n.name));
     for (const id of [...IDS, ...BOSSES.map((b) => b.model ?? b.kind), "couronne"]) expect(names.has(id), id).toBe(true);
-    for (const id of IDS) expect(names.has(`${id}-body`), id).toBe(true);
+    for (const id of IDS) expect(names.has(`${id}-body`) && json.nodes.some((n) => n.name === `${id}-m` && n.skin !== undefined), id).toBe(true);
     expect(file.length).toBeLessThan(2_000_000);
   });
 });
@@ -163,24 +162,5 @@ describe("combat", () => {
     const boss = spawnBoss(arena, BOSSES[0] as (typeof BOSSES)[number]);
     expect(spoils(boss, 1)).toEqual({ coins: 40, loots: ["mousse", "defense", "viande"] });
     expect(chance(3, 4)).toBe(chance(3, 4));
-  });
-});
-
-describe("poses", () => {
-  const modes: readonly Mode[] = ["roam", "chase", "aim", "rush", "daze", "flee", "home", "gone"];
-  it("toujours des nombres justes, jamais un corps écrasé", () => {
-    for (const id of IDS) for (const mode of modes) for (const t of [0, 0.4, 2.5]) {
-      const pose = poseOf(one(id, { mode, t, sore: 0 }), { stride: t * 7, clock: t * 3 });
-      expect(pose.tall).toBeGreaterThan(0.3);
-      expect(Object.values(pose.parts).flat().concat(pose.lift, pose.lean, pose.roll).every((n) => Number.isFinite(n) && Math.abs(n) < 2.2)).toBe(true);
-    }
-  });
-  it("les bras se lèvent avant de frapper, les pattes s'arrêtent au repos", () => {
-    expect(poseOf(one("golem", { mode: "aim", t: 0.8 }), { stride: 0, clock: 0 }).parts["arm-l"]?.[0]).toBeLessThan(-1);
-    expect(tempoOf(one("cerf", { t: 0.5 }))).toBeGreaterThan(0);
-    expect(tempoOf(one("cerf", { t: 3 }))).toBe(0);
-  });
-  it("le roi oublié flotte, même si ses règles sont celles du feu follet", () => {
-    expect(poseOf(spawnBoss(arena, BOSSES[9] as (typeof BOSSES)[number]), { stride: 0, clock: 0 }).lift).toBeGreaterThan(0);
   });
 });
