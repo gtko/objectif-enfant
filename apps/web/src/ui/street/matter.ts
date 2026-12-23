@@ -88,7 +88,7 @@ function drape(m: MeshStandardNodeMaterial, l: Look, { dye, tint, shade }: Matte
   const image = texture(l.map);
   m.map = image;
   if (!FLAT.has(l.map)) m.normalMap = texture(`${l.map}-n`);
-  if (dye !== undefined) m.colorNode = l.map.startsWith("Hair") ? dyed(image, dye, 0.94) : dyed(image, dye);
+  if (dye !== undefined) m.colorNode = l.map.startsWith("Skin") ? skinned(image, dye) : l.map === "Eye" ? iris(image, dye) : l.map.startsWith("Hair") ? dyed(image, dye, 0.94) : dyed(image, dye);
   if (tint !== undefined) m.colorNode = dyed(image, tint, 1);
   if (l.glow) m.emissiveNode = sample(image, uv()).rgb.mul(uniform(m.color)).mul(uniform(l.glow));
   // L'herbe de la campagne prend la lumière du sol qui la porte : sinon elle paraît noire.
@@ -136,6 +136,16 @@ function decode(image: Texture) {
 function dyed(image: Texture, dye: number, share = 0.72) {
   const raw = sample(image, uv()).rgb;
   return mix(raw, uniform(new Color(dye)).mul(luminance(raw).mul(3.2)), uniform(share));
+}
+/** Couleur de peau : l'image garde ses ombres, ses joues et ses lèvres. */
+function skinned(image: Texture, tone: number) {
+  const raw = sample(image, uv()).rgb, light = luminance(raw).div(0.24), warm = raw.div(luminance(raw).max(0.02)).div(vec3(1.75, 0.87, 0.42));
+  return uniform(new Color(tone)).mul(light.pow(0.85)).mul(mix(vec3(1), warm, 0.55));
+}
+/** Couleur des yeux : seul l'iris change ; la pupille reste noire et le reflet blanc. */
+function iris(image: Texture, tone: number) {
+  const raw = sample(image, uv()).rgb, inside = smoothstep(0.115, 0.095, uv().sub(vec2(0.5, 0.49)).length()), tinted = uniform(new Color(tone)).mul(luminance(raw).mul(9).min(1.6));
+  return mix(raw, tinted, inside.mul(smoothstep(0.55, 0.3, luminance(raw))));
 }
 /** Vent léger, plus fort en hauteur. */
 function breeze(force: number, planted: boolean) {

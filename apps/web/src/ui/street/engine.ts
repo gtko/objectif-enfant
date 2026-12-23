@@ -4,7 +4,7 @@ import { ao } from "three/addons/tsl/display/GTAONode.js";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { denoise } from "three/addons/tsl/display/DenoiseNode.js";
 import { luminance, mix, mrt, normalView, output, pass, saturation, smoothstep, vec3, vec4 } from "three/tsl";
-import { TIERS, type Tier } from "./gauge";
+import { ratioOf, TIERS, type Tier } from "./gauge";
 import { dusk, gloom } from "./gloom";
 
 export interface Engine {
@@ -36,9 +36,9 @@ function finish(renderer: WebGPURenderer, scene: Scene, camera: Camera, tier: Ti
   return pipeline;
 }
 
-interface Backend { createRenderPipeline?(target: unknown, promises: Promise<unknown>[] | null): void }
+export interface Backend { createRenderPipeline?(target: unknown, promises: Promise<unknown>[] | null): void }
 /** Prépare les programmes graphiques en parallèle, sans jamais bloquer une image : un objet se montre quand le sien est prêt. */
-function compileAside(backend: Backend): { left: number } {
+export function compileAside(backend: Backend): { left: number } {
   const count = { left: 0 }, make = backend.createRenderPipeline?.bind(backend);
   if (make) backend.createRenderPipeline = (target, promises) => {
     const own = promises ?? [], before = own.length;
@@ -57,13 +57,15 @@ export async function startEngine(canvas: HTMLCanvasElement, scene: Scene, camer
   await renderer.init();
   const programs = compileAside(renderer.backend as Backend);
   let pipeline = finish(renderer, scene, camera, options.tier), next: { pipeline: RenderPipeline; frames: number } | null = null;
-  const setRatio = (tier: Tier): void => renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIERS[tier].ratio));
-  setRatio(options.tier);
+  let area = 1, { tier } = options;
+  const setRatio = (): void => renderer.setPixelRatio(ratioOf(tier, window.devicePixelRatio || 1, area));
+  setRatio();
   return {
     api: "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL 2",
-    resize: (width, height) => renderer.setSize(width, height, false),
-    setTier: (tier) => {
-      setRatio(tier);
+    resize: (width, height) => { area = width * height; setRatio(); renderer.setSize(width, height, false); },
+    setTier: (wanted) => {
+      tier = wanted;
+      setRatio();
       next?.pipeline.dispose();
       next = { pipeline: finish(renderer, scene, camera, tier), frames: 0 };
     },

@@ -5,6 +5,8 @@ import type { Assets } from "./assets";
 import { type Folk, facing, folkOf, stroll, type Walk } from "./crowd";
 import { wearHat } from "./gear";
 import { floorAt, type Spot, type Town } from "./ground";
+import { castKid } from "./kid/body";
+import { FIRST_LOOK } from "./kid/look";
 import type { Matter } from "./matter";
 import type { Npc } from "./missions";
 import { castMouth, type Mouth } from "./mouth";
@@ -12,9 +14,15 @@ import { lipsOf } from "./voice";
 
 export interface Neighbour { folk: Folk; walk: Walk; actor: Actor; mouth: Mouth; /** De 0 (loin, pas dessiné) à 1 : il grandit en arrivant. */ here: number }
 
+/** Gontran le chasseur porte la tenue d'aventure et la capuche. */
+function ranger(assets: Assets, matter: Matter, folk: Folk): Actor {
+  const kid = castKid({ people: assets.people, moves: assets.moves, matter }, FIRST_LOOK, folk);
+  kid.wear(FIRST_LOOK, folk.cloth);
+  return kid;
+}
 export function settle(parent: Group, town: Town, assets: Assets, matter: Matter): Neighbour[] {
   return folkOf(town).map((folk) => {
-    const actor = castActor(assets.people[folk.body], assets.moves[folk.body], matter, folk), head = actor.root.getObjectByName("Head");
+    const actor = folk.body === "boy" ? ranger(assets, matter, folk) : castActor(assets.people[folk.body], assets.moves[folk.body], matter, folk), head = actor.root.getObjectByName("Head");
     actor.play(folk.move);
     actor.place(folk.at.x, floorAt(town, folk.at), folk.at.z, folk.heading);
     if (folk.hat) wearHat(head, assets.beasts, matter, { name: folk.hat, hooded: false });

@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Guide } from "../src/ui/street/GuideHud";
 import { buy, drink, pick, radar, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
+import { FIRST_LOOK } from "../src/ui/street/kid/look";
 import { FRESH, type Save } from "../src/ui/street/quest";
 import { hasSave, keepSave, readSave } from "../src/ui/street/save";
 import { Shop } from "../src/ui/street/ShopPanel";
@@ -110,6 +111,7 @@ describe("dialogue et boutique", () => {
 describe("accueil", () => {
   it("l'épée se remplit, puis on choisit sa classe et on joue", () => {
     vi.useFakeTimers();
+    keepSave({ ...FRESH, look: FIRST_LOOK });
     const { rerender } = render(<Welcome part={0.3} ready={false} save={FRESH} />);
     expect(screen.getByRole("progressbar").getAttribute("value")).toBe("30");
     const tip = document.querySelector(".st-tip")?.textContent;

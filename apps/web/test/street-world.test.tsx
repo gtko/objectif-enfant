@@ -1,13 +1,14 @@
 import { AnimationClip, Bone, BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene, Texture } from "three/webgpu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pad, resetPad } from "../src/ui/scene/game";
-import { castActor } from "../src/ui/street/actor";
 import type { Assets } from "../src/ui/street/assets";
 import { castBeacon, castParcel } from "../src/ui/street/beacon";
 import { liven, settle } from "../src/ui/street/folks";
 import { castGear, wearHat } from "../src/ui/street/gear";
 import { boxOf, type Town } from "../src/ui/street/ground";
 import { ARCH, goalText } from "../src/ui/street/guide";
+import { castKid } from "../src/ui/street/kid/body";
+import { FIRST_LOOK } from "../src/ui/street/kid/look";
 import { orders, endFishing, pick, radar, replay, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
 import { powerOf } from "../src/ui/street/shop";
 import { castBurst } from "../src/ui/street/skills/burst";
@@ -51,7 +52,7 @@ const body = (): Group => {
 };
 const beasts = named("slime", "slime-face", "hat-crown", "hat-mage", "boar-body", "boar-head", "boar-fl", "boar-fr", "boar-bl", "boar-br"), props = named("sword", "axe", "shield", "it-loaf", "it-coin", "g-Fern_1");
 const moves = ["Idle_Loop", "Walk_Loop", "Jog_Fwd_Loop", "Sword_Attack", "Hit_Chest", "Idle_Talking_Loop", "Interact"].map((n) => new AnimationClip(n, 1, []));
-const assets: Assets = { street: new Group(), back: new Group(), rest: async () => undefined, bestiary: new Group(), harvest: new Group(), plants: named("P_Pine_5"), region: new Group(), props, beasts, moves: { hero: moves, baker: moves, seller: moves, walker: moves, smith: moves }, layout: { plants: [], solids: [], bakery: [-9.6, 8.4, 88], houses: [], towers: [] }, people: { hero: body(), baker: body(), seller: body(), walker: body(), smith: body() }, texture: () => new Texture(), settled: async () => [] };
+const assets: Assets = { street: new Group(), back: new Group(), rest: async () => undefined, bestiary: new Group(), harvest: new Group(), plants: named("P_Pine_5"), region: new Group(), props, beasts, moves: { boy: moves, girl: moves, baker: moves, seller: moves, walker: moves, smith: moves }, layout: { plants: [], solids: [], bakery: [-9.6, 8.4, 88], houses: [], towers: [] }, people: { boy: body(), girl: body(), baker: body(), seller: body(), walker: body(), smith: body() }, texture: () => new Texture(), settled: async () => [] };
 const faces = (o: { root: Group }): number[] => { let found: number[] = []; o.root.traverse((c) => { const m = c as Mesh; if (m.morphTargetInfluences?.length === 3) found = m.morphTargetInfluences; }); return found; };
 const town: Town = { boxes: [boxOf([0, -24, 2, 2, 0])], bakery: { x: -9.6, z: 8.4, turn: 1.53 } };
 
@@ -93,11 +94,11 @@ describe("objets et bouches", () => {
 
 describe("équipement", () => {
   it("porte ce qui est acheté, et l'arme seulement dans la clairière", () => {
-    const scene = new Scene(), hero = castActor(assets.people.hero, moves, matter, { size: 1, head: 1 }), gear = castGear(scene, hero, { props, beasts, matter }), dye = vi.spyOn(hero, "dye");
+    const scene = new Scene(), hero = castKid({ ...assets, matter }, FIRST_LOOK), gear = castGear(scene, hero, { props, beasts, matter }), wear = vi.spyOn(hero, "wear");
     const at = (name: string): number => hero.root.getObjectByName(name)?.children.length ?? -1, worn = { hat: "hat-crown", weapon: "axe", shield: "shield", pet: "slime", cloth: "red" };
     gear.sync({ ...FRESH, worn, step: "carry" }, true);
     expect([at("Head"), at("hand_r"), at("lowerarm_l")]).toEqual([1, 1, 1]);
-    expect(dye).toHaveBeenCalledWith(0xc8323c);
+    expect(wear).toHaveBeenLastCalledWith(FIRST_LOOK, 0xc8323c);
     gear.sync({ ...FRESH, step: "carry" }, false);
     expect([at("Head"), at("hand_r"), at("lowerarm_l")]).toEqual([0, 0, 0]);
     const pet = scene.children[0] as Group;
@@ -106,6 +107,8 @@ describe("équipement", () => {
     gear.step({ x: 53, y: 0, z: 0 }, 0.1);
     gear.step({ x: pet.position.x, y: 0, z: pet.position.z }, 0.1);
     expect(pet.position.y).toBe(0);
+    gear.leave();
+    expect(scene.children).not.toContain(pet);
     expect(wearHat(undefined, beasts, matter, { name: "hat-mage", hooded: false }).children).toHaveLength(1);
   });
 });
@@ -116,14 +119,14 @@ describe("partie complète", () => {
   const open: Town = { ...town, wide: { inside: (p) => p.z < 26 && Math.abs(p.x) < 19, height: () => 0, open: () => true, near: () => [], water: (p) => (p.x > 200 ? 5 : -9) } };
   const run = (n: number, dt = 0.05): void => { for (let i = 0; i < n; i++) play.step(dt); };
   beforeEach(() => {
-    const scene = new Scene(), streets = new Group(), hero = castActor(assets.people.hero, moves, matter, { size: 1, head: 1 }), models = new Group();
+    const scene = new Scene(), streets = new Group(), hero = castKid({ ...assets, matter }, FIRST_LOOK), models = new Group();
     const light = { ambient: { color: { r: 0, g: 0, b: 0 }, intensity: 1 }, sun: { updateMatrixWorld: vi.fn() }, follow: vi.fn() } as unknown as Cast["light"];
     const camera = { position: { set: vi.fn() }, lookAt: vi.fn() } as unknown as Cast["camera"], flames = { root: new Group(), light: vi.fn(), step: vi.fn() }, sails = vi.fn(), bridge = vi.fn(), city = vi.fn(), fresco = vi.fn(), folks = settle(streets, town, assets, matter);
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
       whole: true, town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
       pack: openPack(scene, { herds, models, matter, noise: vi.fn(), luck: () => 1, den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), burst: castBurst(), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
-      director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails, bridge, city, fresco }),
+      director: createDirector({ town: open, folks, camera, scene, models, matter, flames, sails, bridge, city, fresco }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
     };
     play = createPlay(cast);

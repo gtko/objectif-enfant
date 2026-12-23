@@ -6,6 +6,7 @@ import { orders, resetStreet, streetNow, tell } from "../src/ui/street/link";
 import { Cinema } from "../src/ui/street/Cinema";
 import { Rank } from "../src/ui/street/Rank";
 import { pinAt } from "../src/ui/street/MapPanel";
+import { FIRST_LOOK } from "../src/ui/street/kid/look";
 import { FRESH, type Save } from "../src/ui/street/quest";
 import { keepSave } from "../src/ui/street/save";
 
@@ -14,7 +15,7 @@ const voice = vi.hoisted(() => ({ say: vi.fn(), hush: vi.fn(), sfx: vi.fn(), mus
 vi.mock("../src/ui/street/voice", () => voice);
 vi.mock("../src/ui/street/stage", () => ({ startStreet: stage.start }));
 
-const errand: Save = { ...FRESH, tale: 99, track: "mission" };
+const errand: Save = { ...FRESH, look: FIRST_LOOK, tale: 99, track: "mission" };
 describe("<Street>", () => {
   beforeEach(() => { localStorage.clear(); stage.stop.mockClear(); stage.start.mockReset().mockResolvedValue({ stop: stage.stop }); resetStreet(); });
   afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });

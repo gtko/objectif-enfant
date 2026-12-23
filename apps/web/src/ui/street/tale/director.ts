@@ -13,7 +13,7 @@ import { castLanterns, sparkle } from "./lamp";
 import { PLACES } from "./places";
 import { type Effect, type SceneId, SCENES, sceneVoice, type Shot, type View } from "./scenes";
 
-export interface Crew { town: Town; folks: readonly Neighbour[]; hero: Actor; camera: PerspectiveCamera; scene: World; models: Group; matter: Matter; flames: Flames; sails(turn: boolean): void; bridge(up: boolean): void; city(up: boolean): void; fresco(lit: boolean): void }
+export interface Crew { town: Town; folks: readonly Neighbour[]; camera: PerspectiveCamera; scene: World; models: Group; matter: Matter; flames: Flames; sails(turn: boolean): void; bridge(up: boolean): void; city(up: boolean): void; fresco(lit: boolean): void }
 export interface Director {
   start(id: SceneId): void;
   /** Avance ; rend le sous-titre et l'endroit filmé, ou `null` quand c'est fini. */

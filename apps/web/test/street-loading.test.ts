@@ -3,6 +3,8 @@ import { Group, Mesh, type MeshStandardNodeMaterial, Texture } from "three/webgp
 import { uniform, vec2 } from "three/tsl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readPack } from "../src/data/pack";
+import { openBar } from "../src/ui/street/bar";
+import { ratioOf } from "../src/ui/street/gauge";
 import { matterOf } from "../src/ui/street/matter";
 import { BAND, farMask, nearMask } from "../src/ui/street/region/mist";
 import { openReveal } from "../src/ui/street/reveal";
@@ -57,5 +59,21 @@ describe("apparaître en douceur", () => {
     const matter = matterOf(() => new Texture()), faded = matter("Leaves", { shade: true, fade: true }) as MeshStandardNodeMaterial;
     expect(faded).not.toBe(matter("Leaves", { shade: true }));
     expect(faded.maskNode).not.toBeNull();
+  });
+});
+
+describe("la barre de chargement", () => {
+  it("avance avec les fichiers, puis le décor, sans reculer, et finit quand tout se voit", () => {
+    const seen: number[] = [], bar = openBar((part) => seen.push(Math.round(part * 100)));
+    bar.at("files", 0.5);
+    bar.at("files", 1);
+    bar.at("files", 0.3);
+    bar.at("paint", 1);
+    for (const left of [80, 160, 40, 90, 0]) bar.left(left);
+    expect(seen).toEqual([23, 45, 55, 89, 100]);
+  });
+  it("sur un écran 4K, le dessin est limité ; ailleurs, l'écran décide", () => {
+    expect(3072 * 1728 * ratioOf("high", 1.25, 3072 * 1728) ** 2).toBeCloseTo(3_700_000, 0);
+    expect([ratioOf("high", 2, 1440 * 900), ratioOf("medium", 1, 1200 * 800)]).toEqual([1.5, 1]);
   });
 });
