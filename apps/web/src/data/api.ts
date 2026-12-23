@@ -1,5 +1,5 @@
 /** Seul point d'accès réseau du front. */
-import type { Behavior, Child, Claim, Family, KidHome, Me, Mission, PointEvent, Pot, Redemption, Reward } from "./types";
+import type { Behavior, Child, Claim, Family, Hero, KidHome, Me, Mission, PointEvent, Pot, Redemption, Reward } from "./types";
 
 const TOKEN_KEY = "oe.token";
 /** Vide sur le web (même origine) ; URL du Worker dans l'app Tauri. */
@@ -105,5 +105,10 @@ export const api = {
   claimMission: (behaviorId: string) => request<{ missions: Mission[] }>("/kid/claims", { body: { behaviorId } }),
   cancelClaim: (id: string) => request<{ missions: Mission[] }>(`/kid/claims/${id}`, { method: "DELETE" }),
   buy: (rewardId: string) => request<{ child: Child }>(`/kid/buy/${rewardId}`, { body: {} }),
+  chooseHero: (kind: Hero["kind"], name: string) => request<{ hero: Hero }>("/kid/hero", { body: { kind, name } }),
+  heroFeed: () => request<{ hero: Hero }>("/kid/hero/feed", { body: {} }),
+  heroSleep: () => request<{ hero: Hero }>("/kid/hero/sleep", { body: {} }),
+  heroWake: () => request<{ hero: Hero }>("/kid/hero/wake", { body: {} }),
+  heroWin: (rank: number) => request<{ hero: Hero }>("/kid/hero/win", { body: { rank } }),
   setTarget: (rewardId: string | null) => request<{ ok: true }>("/kid/target", { body: { rewardId } }),
 };

@@ -106,6 +106,19 @@ try {
     await tablet.getByLabel('10 sur 10').waitFor();
     await tablet.getByLabel('Ma cagnotte : 59 points').waitFor();
   });
+  await check('l’enfant choisit son héros, le nourrit et gagne son premier combat', async () => {
+    await tablet.getByRole('navigation', { name: 'Navigation enfant' }).getByRole('button', { name: 'Héros' }).click();
+    await tablet.getByRole('radio', { name: /Ninja/ }).click();
+    await tablet.getByLabel('Son nom').fill('Kaze');
+    await tablet.getByRole('button', { name: "Commencer l'aventure" }).click();
+    await tablet.getByRole('button', { name: 'Donner à manger' }).click();
+    await tablet.getByRole('meter', { name: 'Repas' }).getByText(/8[45] %/).waitFor();
+    await tablet.getByRole('button', { name: 'Combattre' }).click();
+    const attack = tablet.getByRole('button', { name: 'Attaquer !' });
+    for (let i = 0; i < 18 && (await attack.isEnabled()); i++) await attack.click();
+    await tablet.getByText('1 monstre battu', { exact: false }).waitFor();
+    await tablet.getByLabel('Ma cagnotte : 59 points').waitFor();
+  });
 } finally {
   await browser?.close();
   server.stop();
