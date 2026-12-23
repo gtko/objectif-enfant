@@ -2,6 +2,7 @@
 import { Color, DataTexture, DoubleSide, EquirectangularReflectionMapping, FrontSide, LinearFilter, type Material, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, type Texture } from "three/webgpu";
 import { cameraViewMatrix, color, float, luminance, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture as sample, time, uv, vec2, vec3, vec4, vertexColor } from "three/tsl";
 import type { Assets } from "./assets";
+import { ember, flame, spark } from "./fire";
 
 interface Look { map?: string; rough?: number; metal?: number; tint?: number; cut?: number; sway?: number; /** Couleur peinte sur les sommets. */ painted?: boolean; /** Lumière qui traverse les feuilles. */ glow?: number }
 const LOOKS: Readonly<Record<string, Look>> = {
@@ -66,18 +67,6 @@ function jelly(sky: Texture): Material {
   m.opacityNode = rim.mul(0.4).add(0.72).min(0.97);
   return m;
 }
-function fire(): Material {
-  const m = new MeshBasicNodeMaterial();
-  m.colorNode = mix(color(0xff4a08), color(0xffd35a), smoothstep(0, 0.3, positionLocal.y.sub(1.1))).mul(float(2.4).add(sin(time.mul(11)).mul(0.35)).add(sin(time.mul(17.3)).mul(0.25)));
-  return m;
-}
-/** Grande flamme des villes : jaune au cœur, orange à la pointe, qui danse. */
-function flame(): Material {
-  const m = new MeshBasicNodeMaterial(), high = positionGeometry.y.mul(0.5).add(0.5).clamp(0, 1);
-  m.colorNode = mix(color(0xffe27a), color(0xff5a10), smoothstep(0.1, 0.8, high)).mul(float(2.2).add(sin(time.mul(9)).mul(0.25)));
-  m.positionNode = positionLocal.add(vec3(sin(time.mul(7).add(high.mul(6))).mul(high).mul(0.22), sin(time.mul(12)).mul(high).mul(0.14), sin(time.mul(8.3).add(high.mul(5))).mul(high).mul(0.18)));
-  return m;
-}
 function glass(sky: Texture): Material {
   const m = new MeshStandardNodeMaterial({ color: 0x54606a, roughness: 0.12, metalness: 0.6, transparent: true, opacity: 0.62, envMap: sky });
   m.depthWrite = false;
@@ -98,11 +87,16 @@ function drape(m: MeshStandardNodeMaterial, l: Look, { dye, tint, shade }: Matte
   const image = texture(l.map);
   m.map = image;
   if (!FLAT.has(l.map)) m.normalMap = texture(`${l.map}-n`);
-  if (dye !== undefined) m.colorNode = dyed(image, dye);
+  if (dye !== undefined) m.colorNode = l.map.startsWith("Hair") ? dyed(image, dye, 0.94) : dyed(image, dye);
   if (tint !== undefined) m.colorNode = dyed(image, tint, 1);
   if (l.glow) m.emissiveNode = sample(image, uv()).rgb.mul(color(m.color)).mul(l.glow);
   // L'herbe de la campagne prend la lumière du sol qui la porte : sinon elle paraît noire.
-  if (shade && l.cut) { m.normalNode = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz; m.colorNode = sample(image, uv()).mul(vec4(color(m.color), 1)).mul(vec4(1.75, 1.75, 1.6, 1)); }
+  if (shade && l.cut) { m.normalNode = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz; m.colorNode = lush(image).mul(vec4(color(m.color), 1)).mul(vec4(1.75, 1.75, 1.6, 1)); }
+}
+/** Le pied des herbes est presque noir dans l'image : on le ramène au vert du pré. */
+function lush(image: Texture) {
+  const raw = sample(image, uv());
+  return vec4(mix(color(0x466f20), raw.rgb, smoothstep(0.015, 0.14, luminance(raw.rgb))), raw.a);
 }
 function dress(l: Look, options: MatterOptions, { texture, sky }: Palette): Material {
   const { light, shade } = options, { tint = 0xffffff, rough = 0.8, metal = 0, cut = 0, sway } = l;
@@ -117,7 +111,7 @@ function dress(l: Look, options: MatterOptions, { texture, sky }: Palette): Mate
 /** Fabrique de matières ; chaque combinaison n'est créée qu'une fois. */
 export function matterOf(texture: Assets["texture"]): Matter {
   const cache = new Map<string, Material>(), sky = mirrorSky();
-  const special: Record<string, () => Material> = { MI_Water: water, MI_Fire: fire, MI_Grass: grass, MI_Glow: glow, MI_Jelly: () => jelly(sky), MI_WindowGlass: () => glass(sky), MI_Flame: flame };
+  const special: Record<string, () => Material> = { MI_Water: water, MI_Grass: grass, MI_Glow: glow, MI_Jelly: () => jelly(sky), MI_WindowGlass: () => glass(sky), MI_Flame: flame, MI_Ember: ember, MI_Spark: spark };
   const paint = (name: string, options: MatterOptions): Material => special[name]?.() ?? dress(LOOKS[name] ?? {}, options, { texture, sky });
   special.MI_WindowPane = () => new MeshStandardNodeMaterial({ color: 0x4b6274, roughness: 0.15, metalness: 0.3, envMap: sky });
   return (name, options = {}) => {
@@ -131,7 +125,8 @@ export function matterOf(texture: Assets["texture"]): Matter {
 }
 function decode(image: Texture) {
   const raw = sample(image, uv(1)).rgb;
-  const lit = raw.mul(raw).mul(LIGHT_RANGE * LIFT);
+  // Au ras d'un feu, la lumière est adoucie : la pierre garde sa couleur au lieu de devenir blanche.
+  const strong = raw.mul(raw).mul(LIGHT_RANGE * LIFT), lit = strong.mul(1.12).div(strong.mul(0.16).add(1));
   // Un peu moins de couleur dans la lumière : les bougies restent chaudes sans tout peindre en orange.
   return mix(vec3(luminance(lit)), lit, 0.78);
 }

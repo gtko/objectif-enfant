@@ -81,7 +81,7 @@ export async function startStreet(canvas: HTMLCanvasElement, options: StageOptio
   const tier = options.tier ?? "high", scene = new Scene(), camera = new PerspectiveCamera(52, 16 / 9, 0.12, 1300);
   const assets = await loadAssets((part) => tell({ part })), matter = matterOf(assets.texture), region = buildRegion(assets, matter), town = { ...townOf(assets), wide: region.ground }, light = daylight(scene, TIERS[tier].shadow);
   const streets = buildTown(assets, matter, light.sun), stock = { props: assets.props, beasts: assets.beasts, matter };
-  const hero = castActor(assets.people.hero, assets.moves, matter, { size: 0.76, head: 1.4, cloth: 0x4a5ea8, hair: 0x3a2618 }), beacon = castBeacon(), lamp = castLamp(), clouds = castClouds(floorAt(town, PLACES.trone)), burst = castBurst(), folks = settle(streets, town, assets, matter);
+  const hero = castActor(assets.people.hero, assets.moves.hero, matter, { size: 0.76, head: 1.4, cloth: 0x4a5ea8, hair: 0x3a2618 }), beacon = castBeacon(), lamp = castLamp(), clouds = castClouds(floorAt(town, PLACES.trone)), burst = castBurst(), folks = settle(streets, town, assets, matter);
   scene.add(streets, region.root, hero.root, beacon.root, lamp.root, clouds.root, burst.root);
   const cast: Cast = {
     town, region, folks, hero, beacon, lamp, clouds, burst, camera, light,

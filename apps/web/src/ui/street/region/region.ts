@@ -28,7 +28,7 @@ export function shelf(assets: Pick<Assets, "plants" | "props" | "region">): Part
 export function buildRegion(assets: Assets, matter: Matter): Region {
   const land = raiseLand(), garden = new Garden(land), parts = shelf(assets), root = new Group();
   const hamlets = buildHamlets(land, parts, matter), flora = buildFlora(garden, parts, { matter, atlas: assets.texture("far") });
-  const flames = castFlames(land, parts, matter), crossing = { up: false, city: false };
+  const flames = castFlames(land, matter), crossing = { up: false, city: false };
   root.add(buildTerrain(land, grain()), hamlets.root, flora.root, flames.root);
   return {
     root, land, flames, sails: hamlets.sails, fresco: hamlets.fresco, ground: footing(land, garden, crossing),

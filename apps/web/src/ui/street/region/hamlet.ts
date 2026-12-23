@@ -1,5 +1,6 @@
 /** Les villes et les lieux remarquables à l'écran : pièces répétées, moulins qui tournent, Flammes et feux de camp. */
 import { BoxGeometry, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicMaterial, Object3D } from "three/webgpu";
+import { FIERY, fireParts } from "../fire";
 import type { Box, Spot } from "../ground";
 import type { Matter } from "../matter";
 import { TOWNS } from "./atlas";
@@ -9,12 +10,12 @@ import type { Land } from "./land";
 import { BRIDGE, CITY, everyPiece, type Piece, solidOf } from "./villages";
 
 export type PartsOf = (model: string) => Mesh[];
-/** Feu animé et vitres opaques : de dehors, on ne doit pas voir la maison vide. */
-const STAND_IN: Readonly<Record<string, string>> = { MI_Fire: "MI_Flame", MI_WindowGlass: "MI_WindowPane" };
+/** Vitres opaques : de dehors, on ne doit pas voir la maison vide. */
+const STAND_IN: Readonly<Record<string, string>> = { MI_WindowGlass: "MI_WindowPane" };
 const TINTED = /RoundTiles|Plaster|Brick/;
 /** Couleur propre à la ville : toits d'un côté, murs de l'autre. */
 const tintOf = (kind: string, p: Piece): number | undefined => (!TINTED.test(kind) ? undefined : /Tiles/.test(kind) ? p.roof : p.wall);
-const SPIN = "mill-sails", FIRES: Readonly<Record<string, readonly [lift: number, scale: number]>> = { campfire: [0.1, 0.9] };
+const SPIN = "mill-sails", FIRE = "flame", FIRES: Readonly<Record<string, readonly [lift: number, scale: number]>> = { campfire: [0.1, 0.9] };
 
 /** Une barque flotte ; le reste est posé par terre. */
 const footOf = (land: Land, p: Piece): number => (p.model === SPIN ? land.height({ x: -196, z: 62 }) : p.model === "boat" ? Math.max(land.height(p), land.water(p)) : land.height(p));
@@ -38,10 +39,10 @@ export function castHamlet(land: Land, pieces: readonly Piece[], parts: PartsOf,
   const root = new Group(), peg = new Object3D(), kinds = new Map<string, Piece[]>(), spinners: Object3D[] = [];
   for (const p of pieces) { const key = `${p.model}|${p.roof ?? ""}`; kinds.set(key, [...(kinds.get(key) ?? []), p]); }
   const lay = (model: string, places: readonly Matrix4[], first: Piece): void => {
-    for (const part of parts(model)) {
+    for (const part of model === FIRE ? fireParts() : parts(model)) {
       const named = (part.material as Material).name, kind = STAND_IN[named] ?? named, tint = tintOf(kind, first), many = new InstancedMesh(part.geometry, matter(kind, tint === undefined ? { shade: true } : { shade: true, tint }), places.length);
       places.forEach((m, i) => many.setMatrixAt(i, m.clone().multiply(part.matrixWorld)));
-      many.castShadow = kind !== "MI_Flame";
+      many.castShadow = !FIERY.has(kind);
       many.receiveShadow = true;
       many.computeBoundingSphere();
       root.add(many);
@@ -56,7 +57,7 @@ export function castHamlet(land: Land, pieces: readonly Piece[], parts: PartsOf,
     lay(first.model, list.map((p) => matrixOf(land, p, peg)), first);
     if (first.model.startsWith("house")) root.add(...list.flatMap((p) => solidOf(p).map((b) => castDark(b, land.height(p)))));
     const fire = FIRES[first.model];
-    if (fire) lay("flame", list.map((p) => matrixOf(land, { ...p, lift: fire[0] * p.scale, scale: fire[1] * p.scale }, peg)), first);
+    if (fire) lay(FIRE, list.map((p) => matrixOf(land, { ...p, lift: fire[0] * p.scale, scale: fire[1] * p.scale }, peg)), first);
   }
   return { root, spinners };
 }

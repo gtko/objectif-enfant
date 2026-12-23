@@ -1,17 +1,17 @@
 /** Les Flammes du royaume : chacune s'éteint et se rallume avec l'histoire. */
-import { Group, Mesh } from "three/webgpu";
+import { Group, type Material, Mesh } from "three/webgpu";
+import { fireParts } from "../fire";
 import type { Matter } from "../matter";
 import { PLACES } from "../tale/places";
 import { TOWNS } from "./atlas";
-import type { PartsOf } from "./hamlet";
 import type { Land } from "./land";
 
 export interface Flames { root: Group; /** Flammes allumées, par nom de ville. */ light(lit: readonly string[] | "all"): void; step(dt: number): void }
 const LIFT = 2.05, SIZE = 2.6;
-export function castFlames(land: Land, parts: PartsOf, matter: Matter): Flames {
+export function castFlames(land: Land, matter: Matter): Flames {
   const root = new Group(), fires = [{ id: "valdore", at: PLACES.flamme as { x: number; z: number } }, ...TOWNS.filter((t) => t.houses.length && t.level % 2 === 0).map((t) => ({ id: t.id as string, at: t.at }))].map(({ id, at }) => {
     const fire = new Group();
-    for (const part of parts("flame")) { const m = new Mesh(part.geometry, matter("MI_Flame", { shade: true })); m.applyMatrix4(part.matrixWorld); fire.add(m); }
+    fire.add(...fireParts().map((part) => new Mesh(part.geometry, matter((part.material as Material).name))));
     fire.position.set(at.x, land.height(at) + LIFT, at.z);
     root.add(fire);
     return { id, fire, size: 1 };
