@@ -4,7 +4,7 @@ import { sell } from "./recolte/bag";
 import { fishOf } from "./recolte/catalogue";
 import { extraHearts, extraPower, levelOf } from "./tale/ranks";
 
-export type Slot = "hat" | "cloth" | "weapon" | "shield" | "pet" | "potion";
+export type Slot = "hat" | "cloth" | "weapon" | "shield" | "pet" | "mount" | "potion";
 export interface Good { id: string; slot: Slot; name: string; note: string; price: number; /** Couleur de l'étoffe. */ dye?: number; /** Offert par l'histoire, jamais vendu. */ gift?: boolean }
 export const GOODS: readonly Good[] = [
   { id: "potion", slot: "potion", name: "Potion de cœur", note: "Rend 2 cœurs pendant la chasse", price: 5 },
@@ -25,6 +25,9 @@ export const GOODS: readonly Good[] = [
   { id: "rose", slot: "cloth", name: "Tenue des roses", note: "Cousue par tout le village de Roseline", price: 0, dye: 0xe0608f, gift: true },
   { id: "sables", slot: "cloth", name: "Tenue des sables", note: "Légère comme le vent, offerte par Zahra", price: 0, dye: 0xe89a4a, gift: true },
   { id: "soleil", slot: "cloth", name: "Tenue du soleil", note: "Celle des savants de Soleilune", price: 0, dye: 0xf6d23c, gift: true },
+  { id: "laine", slot: "cloth", name: "Manteau de laine", note: "Tricoté par Anselme, chaud comme un câlin", price: 0, dye: 0xf2ece0, gift: true },
+  { id: "flocon", slot: "mount", name: "Flocon", note: "Le petit bouquetin te porte au galop dans la campagne", price: 0, gift: true },
+  { id: "royale", slot: "cloth", name: "Tenue royale", note: "Le cadeau du roi Aurèle, retrouvé et invité", price: 0, dye: 0x6a3ad0, gift: true },
 ];
 export const POTIONS_MAX = 5;
 export const goodOf = (id: string | undefined): Good | undefined => GOODS.find((g) => g.id === id);

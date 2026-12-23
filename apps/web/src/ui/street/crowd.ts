@@ -26,9 +26,9 @@ export interface Folk {
 const RAD = Math.PI / 180;
 const ring = (r: number, turns: number, { x, z }: Spot = { x: 0, z: -24 }): Spot[] => Array.from({ length: turns }, (_, i) => ({ x: x + Math.sin((i / turns) * 2 * Math.PI) * r, z: z + Math.cos((i / turns) * 2 * Math.PI) * r }));
 
-/** Ceux qui vivent loin de Valdoré : sur le port et au moulin, puis dans la forêt, dans le marais et dans le désert. */
+/** Ceux qui vivent loin de Valdoré : sur le port et au moulin, puis dans la forêt, dans le marais, dans le désert et dans la montagne. */
 function farFolk(): Folk[] {
-  const port = townOf("mouette").at, { moulin, chenevert, lanterne, pontbrume, roseline, hutte, oasis, campement, soleilune } = PLACES;
+  const port = townOf("mouette").at, { moulin, chenevert, lanterne, pontbrume, roseline, hutte, oasis, campement, soleilune, caillou, givre } = PLACES;
   return [
     { id: "captain", body: "smith", at: { x: port.x - 3.6, z: port.z + 5.6 }, heading: 150 * RAD, move: "Idle_Loop", size: 1.06, head: 1.12, cloth: 0x2f62b0, hair: 0xf0ece6 },
     { id: "miller", body: "seller", at: { x: moulin.x + 1.6, z: moulin.z - 1.4 }, heading: 20 * RAD, move: "Idle_Loop", size: 0.96, head: 1.16, cloth: 0xfff0cc, hair: 0xb8501e },
@@ -48,6 +48,10 @@ function farFolk(): Folk[] {
     { id: "tarek", body: "baker", at: { x: campement.x - 1.9, z: campement.z + 1.6 }, heading: 150 * RAD, move: "Idle_Loop", size: 1.05, head: 1.12, cloth: 0x4a5ac8, hair: 0x2a1c14 },
     { id: "idris", body: "baker", at: { x: soleilune.x - 4.6, z: soleilune.z + 4.4 }, heading: 140 * RAD, move: "Interact", size: 0.95, head: 1.18, cloth: 0xe8d8a8, hair: 0xe8e8ec },
     { id: "noor", body: "walker", at: { x: soleilune.x + 4.8, z: soleilune.z + 3.6 }, heading: -120 * RAD, move: "Idle_Loop", size: 0.96, head: 1.16, cloth: 0x4a4ab8, hair: 0x181420 },
+    { id: "berta", body: "seller", at: { x: caillou.x - 4.6, z: caillou.z + 4.4 }, heading: 140 * RAD, move: "Interact", size: 1.08, head: 1.1, cloth: 0xc0583a, hair: 0xc84a28 },
+    { id: "anselme", body: "baker", at: { x: caillou.x + 4.8, z: caillou.z + 3.6 }, heading: -120 * RAD, move: "Idle_Loop", size: 0.98, head: 1.15, cloth: 0xd8cdb4, hair: 0x9a8468 },
+    { id: "olga", body: "walker", at: { x: givre.x - 4.6, z: givre.z + 4.4 }, heading: 140 * RAD, move: "Idle_Loop", size: 1.04, head: 1.12, cloth: 0xd84a5a, hair: 0xf0dca0 },
+    { id: "titouan", body: "smith", at: { x: givre.x + 5, z: givre.z }, heading: 0, move: "Idle_Loop", size: 0.6, head: 1.42, cloth: 0x4a8ae0, hair: 0xe07a30, pace: 2, path: ring(5, 16, givre) },
   ];
 }
 /** Tous les habitants. Les corps sont partagés : tenue, cheveux, taille et couleurs changent. */

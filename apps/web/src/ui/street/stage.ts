@@ -21,6 +21,7 @@ import { castLamp } from "./tale/lamp";
 import { buildTown } from "./town";
 import { sfx } from "./voice";
 import { openAngler } from "./wild/angler";
+import { openMount } from "./wild/mount";
 import { openFox } from "./wild/fox";
 import { openHarvest } from "./wild/harvest";
 import { openPack } from "./wild/pack";
@@ -66,11 +67,11 @@ function drive(canvas: HTMLCanvasElement, { engine, camera, step, fixed }: Drive
 }
 
 /** Tout ce qui vit hors des murs : troupeaux, plantes, pêche. */
-function wildlife(scene: Scene, town: Town, region: Region, { assets, matter }: { assets: Assets; matter: Matter }): Pick<Cast, "pack" | "harvest" | "angler" | "wilds" | "fox"> {
+function wildlife(scene: Scene, town: Town, region: Region, { assets, matter }: { assets: Assets; matter: Matter }): Pick<Cast, "pack" | "harvest" | "angler" | "wilds" | "fox" | "mount"> {
   const busy = { of: (_key: string): boolean => false }, wilds = openAtlas(region.land, (key) => busy.of(key)), { bestiary, harvest: models } = assets;
   const pack = openPack(scene, { herds: wilds.herds, models: bestiary, matter, noise: sfx, den: (at, r) => ({ ...at, r, boxes: region.ground.near(at), floor: (p) => floorAt(town, p) }) }), harvest = openHarvest(scene, { patches: wilds.patches, models, matter });
   busy.of = (key) => pack.resting(key) || harvest.resting(key);
-  return { pack, harvest, wilds, angler: openAngler(scene, models, matter), fox: openFox(scene, bestiary, matter, { floor: (p) => floorAt(town, p), free: (p) => isClear(town, p) }) };
+  return { pack, harvest, wilds, mount: openMount(scene, bestiary, matter), angler: openAngler(scene, models, matter), fox: openFox(scene, bestiary, matter, { floor: (p) => floorAt(town, p), free: (p) => isClear(town, p) }) };
 }
 
 export async function startStreet(canvas: HTMLCanvasElement, options: StageOptions = {}): Promise<Stage> {

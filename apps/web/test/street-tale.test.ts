@@ -14,6 +14,10 @@ import { QUESTS_5, SCENES_5 } from "../src/ui/street/tale/chapter5";
 import { QUESTS_6, SCENES_6 } from "../src/ui/street/tale/chapter6";
 import { QUESTS_7, SCENES_7 } from "../src/ui/street/tale/chapter7";
 import { QUESTS_8, SCENES_8 } from "../src/ui/street/tale/chapter8";
+import { QUESTS_9, SCENES_9 } from "../src/ui/street/tale/chapter9";
+import { QUESTS_10, SCENES_10 } from "../src/ui/street/tale/chapter10";
+import { rides, steedOf } from "../src/ui/street/wild/mount";
+import { DEPART } from "../src/ui/street/hero";
 import { CHAPTERS, ERRANDS, QUESTS } from "../src/ui/street/tale/chapters";
 import { ON_CHILD, ON_LEFT, ON_RIGHT, SEATS } from "../src/ui/street/tale/framing";
 import { defeat, isFull, land, reap } from "../src/ui/street/tale/gains";
@@ -52,7 +56,7 @@ describe("les chapitres", () => {
     for (const level of LEVELS) {
       let save: Save = { ...FRESH, level };
       const met = new Set<string>();
-      for (let i = 0; i < 400 && questNow(save); i++) {
+      for (let i = 0; i < 700 && questNow(save); i++) {
         const step = stepNow(save), scene = sceneNow(save);
         if (scene) met.add(scene);
         if (step?.do === "gather") expect(canGather(resourceOf(step.id) as NonNullable<ReturnType<typeof resourceOf>>, levelOf(save.xp)), step.id).toBe(true);
@@ -125,6 +129,19 @@ describe("les chapitres", () => {
   it("la fresque du temple reste pâle jusqu'au clair de lune", () => {
     const tale = QUESTS.findIndex((q) => q.id === "souvenir");
     expect([tale, tale + 1].map((t) => frescoShines({ ...FRESH, tale: t }))).toEqual([false, true]);
+  });
+  it("la dernière Flamme rallumée rend ses couleurs à tout le royaume, et le roi vient à la fête", () => {
+    const over: Save = { ...FRESH, tale: QUESTS.length };
+    expect(Object.values(PLACES).filter((p) => isGloomy(over, p))).toEqual([]);
+    expect(litFlames(over)).toEqual(["valdore", "mouette", "lanterne", "roseline", "soleilune", "givre"]);
+    expect([QUESTS_9.length, QUESTS_10.at(-1)?.steps.at(-1)]).toEqual([4, { do: "scene", id: "fete" }]);
+    expect(Object.keys({ ...SCENES_9, ...SCENES_10 }).every((id) => id in SCENES)).toBe(true);
+    expect(SCENES_10.fete.beast[0]).toBe("aurele");
+  });
+  it("Flocon porte le héros dehors, mais jamais pendant un combat ou une conversation", () => {
+    const save: Save = { ...FRESH, worn: { mount: "flocon" } }, free = { wild: true, fighting: false, busy: false };
+    expect([rides(save, free), rides(FRESH, free), rides(save, { ...free, wild: false }), rides(save, { ...free, fighting: true }), rides(save, { ...free, busy: true })]).toEqual([true, false, false, false, false]);
+    expect([0, 2, 9].map((speed) => steedOf({ ...DEPART, speed }).mode)).toEqual(["daze", "chase", "flee"]);
   });
   it("le désert retrouve ses couleurs avec la Flamme de Soleilune", () => {
     const done = QUESTS.findIndex((q) => q.id === "gardien") + 1, at = (tale: number): Save => ({ ...FRESH, tale });

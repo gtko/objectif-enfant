@@ -10,6 +10,7 @@ import type { Region } from "./region/region";
 import type { Daylight } from "./sky";
 import type { Director } from "./tale/director";
 import type { Angler } from "./wild/angler";
+import type { Mount } from "./wild/mount";
 import type { Fox } from "./wild/fox";
 import type { Lamp } from "./tale/lamp";
 import type { Harvest } from "./wild/harvest";
@@ -19,7 +20,7 @@ import type { Atlas } from "./wild/wilds";
 export interface Cast {
   town: Town; region: Pick<Region, "follow" | "flames" | "sails" | "bridge" | "city" | "fresco">;
   folks: readonly Neighbour[]; hero: Actor; gear: Gear; beacon: Beacon; parcel: Parcel; camera: PerspectiveCamera; light: Daylight;
-  pack: Pack; harvest: Harvest; angler: Angler; fox: Fox; /** Lanterne portée la nuit. */ lamp: Lamp; director: Director; wilds: Atlas;
+  pack: Pack; harvest: Harvest; angler: Angler; fox: Fox; mount: Mount; /** Lanterne portée la nuit. */ lamp: Lamp; director: Director; wilds: Atlas;
 }
 export interface View { x: number; y: number; z: number; lx: number; ly: number; lz: number }
 export interface State {

@@ -102,7 +102,13 @@ export const BOSSES: readonly Boss[] = [
   { id: "geant-glace", name: "Le géant de glace", biome: "montagne", level: 9, kind: "golem", model: "geant", scale: 1.6, hp: 108, coins: 120 },
   { id: "roi-oublie", name: "Le roi oublié", biome: "montagne", level: 10, kind: "feufollet", model: "roi", gait: "float", scale: 1.5, hp: 125, coins: 150 },
 ];
-export const bossOf = (id: string | undefined): Boss | undefined => BOSSES.find((b) => b.id === id);
+/** Des amis qu'on ne combat jamais : le vieux dragon, le roi qui a retrouvé ses couleurs et le bouquetin que l'on monte. */
+export const FRIENDS: readonly Boss[] = [
+  { id: "braise", name: "Braise", biome: "montagne", level: 10, kind: "dragonnet", scale: 4, hp: 1, coins: 0, tint: [1.5, 0.75, 0.6] },
+  { id: "aurele", name: "Le roi Aurèle", biome: "montagne", level: 10, kind: "feufollet", model: "roi", gait: "float", scale: 1.3, hp: 1, coins: 0, tint: [1.7, 1.3, 1.45] },
+  { id: "flocon", name: "Flocon", biome: "montagne", level: 9, kind: "bouquetin", scale: 1.25, hp: 1, coins: 0, tint: [2.3, 2.6, 3.2] },
+];
+export const bossOf = (id: string | undefined): Boss | undefined => [...BOSSES, ...FRIENDS].find((b) => b.id === id);
 
 /** Les espèces d'un biome, de la plus facile à la plus forte. */
 export const living = (biome: Biome, animals: boolean): SpeciesId[] => IDS.filter((id) => speciesOf(id).biomes.includes(biome) && speciesOf(id).animal === animals).sort((a, b) => speciesOf(a).level - speciesOf(b).level);

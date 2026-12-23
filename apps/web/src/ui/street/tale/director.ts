@@ -62,7 +62,7 @@ function castChief(id: SceneId, { models, matter, town }: Crew, middle: Spot): {
 /** Le chef, le dragon, le roi et l'étincelle, seulement le temps d'une scène. */
 function castExtras(id: SceneId, crew: Crew, middle: Spot): Extras {
   const { models, matter, town } = crew, root = new Group(), ground = (p: Spot): number => floorAt(town, p), hand = SCENES[id].spark ?? [1.95, 1.28, 1.95];
-  const spark = sparkle(), shadow = uses(id, "ombre") ? silhouette(models, matter) : null, king = uses(id, "roi") ? castBestiary("feufollet", models, matter, "roi-oublie") : null, chief = castChief(id, crew, middle), lanterns = uses(id, "envol") ? castLanterns() : null;
+  const spark = sparkle(), shadow = uses(id, "ombre") ? silhouette(models, matter) : uses(id, "vol") ? castBestiary("dragonnet", models, matter, "braise") : null, king = uses(id, "roi") ? castBestiary("feufollet", models, matter, "roi-oublie") : null, chief = castChief(id, crew, middle), lanterns = uses(id, "envol") ? castLanterns() : null;
   let clock = 0, fled = false, flown = 0;
   spark.visible = false;
   root.add(spark, ...[shadow, king, chief?.actor].flatMap((a) => (a ? [a.root] : [])));
@@ -80,7 +80,7 @@ function castExtras(id: SceneId, crew: Crew, middle: Spot): Extras {
         shadow.root.position.set(middle.x + 30 - k * 60, 13 + Math.sin(k * 5) * 2, middle.z - 19);
         // Couché dans le vent, ailes ouvertes.
         shadow.root.rotation.set(Math.sin(clock * 3) * 0.12, -Math.PI / 2, 0.95 + Math.sin(clock * 2) * 0.08, "ZYX");
-        shadow.root.visible = fx === "ombre";
+        shadow.root.visible = fx === "ombre" || fx === "vol";
       }
       if (king) { show(king, still({ x: -32, z: -258 }, "feufollet", "roi-oublie"), dt); king.root.visible = fx === "roi"; }
       if (lanterns) { flown += fx === "envol" ? dt : 0; lanterns.root.visible = fx === "envol"; lanterns.rise(flown); }
