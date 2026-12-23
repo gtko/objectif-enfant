@@ -19,7 +19,7 @@ export const VIEWS: Readonly<Record<Place, { from: Vec; to: Vec }>> = {
   world: { from: [5.7, 5, 7], to: [5.4, 3.4, 1.2] },
   kid: { from: [-9, 9.5, 26], to: [2.6, 20, -27] },
   shop: { from: [-8.5, 5.4, 16], to: [-13.4, 5.2, 1] },
-  history: { from: [9, 7, 13], to: [17, 5, -4] },
+  history: { from: [12.6, 6.2, 7.5], to: [17, 5, -4] },
   hero: { from: [-9, 9.5, 26], to: [2.6, 16, -27] },
   parent: { from: [-19, 21, 30], to: [2, 14, -26] },
 };
