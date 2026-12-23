@@ -2,7 +2,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CampPanel } from "../src/ui/street/CampPanel";
 import { resetStreet, streetNow, tell } from "../src/ui/street/link";
+import { FIRST_LOOK } from "../src/ui/street/kid/look";
 import { FRESH, type Save } from "../src/ui/street/quest";
+import { keepSave } from "../src/ui/street/save";
 import { ROOM } from "../src/ui/street/recolte/bag";
 import { resourceOf } from "../src/ui/street/recolte/catalogue";
 import { campIn, CHEST, FIND_MS, findsAt, help, JOBS, leaveCamp, NEW_CAMP, openChest, PEP, PEP_MS, pepAt, TAPS } from "../src/ui/street/tale/camp";
@@ -69,7 +71,8 @@ describe("le camp à l'écran", () => {
     expect(screen.getByText("Écus")).toBeTruthy();
   });
   it("à l'accueil, le camp s'ouvre sans attendre la 3D ; en jouant, les trouvailles vont dans le sac", () => {
-    const save = away();
+    const save = away({ look: FIRST_LOOK });
+    keepSave(save);
     tell({ save });
     const { rerender } = render(<Welcome part={0.2} ready={false} save={save} />);
     fireEvent.click(screen.getByRole("button", { name: "Le camp : 3 trouvailles" }));
@@ -86,6 +89,7 @@ describe("le camp à l'écran", () => {
     fireEvent.click(screen.getByRole("button", { name: /Ouvrir le coffre/ }));
     expect(screen.getByText(/Ton sac est plein/)).toBeTruthy();
     cleanup();
+    keepSave({ ...FRESH, look: FIRST_LOOK });
     render(<Welcome part={1} ready save={FRESH} />);
     expect(screen.queryByRole("button", { name: /Le camp/ })).toBeNull();
   });

@@ -3,6 +3,7 @@ import { Color, DataTexture, DoubleSide, EquirectangularReflectionMapping, Front
 import { cameraViewMatrix, color, float, luminance, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture as sample, time, uniform, uv, vec2, vec3, vec4, vertexColor } from "three/tsl";
 import type { Assets } from "./assets";
 import { ember, flame, spark } from "./fire";
+import { nearMask } from "./region/mist";
 
 interface Look { map?: string; rough?: number; metal?: number; tint?: number; cut?: number; sway?: number; /** Couleur peinte sur les sommets. */ painted?: boolean; /** Lumière qui traverse les feuilles. */ glow?: number }
 const LOOKS: Readonly<Record<string, Look>> = {
@@ -45,7 +46,7 @@ export function mirrorSky(): Texture {
   return t;
 }
 
-export interface MatterOptions { /** Image de lumière à poser. */ light?: "near" | "far"; /** Teinture d'une tenue : l'étoffe prend cette couleur et garde ses plis. */ dye?: number; /** Ombres douces peintes sur les sommets : bâtiments et plantes de la région. */ shade?: boolean; /** Couleur propre à une ville. */ tint?: number }
+export interface MatterOptions { /** Image de lumière à poser. */ light?: "near" | "far"; /** Teinture d'une tenue : l'étoffe prend cette couleur et garde ses plis. */ dye?: number; /** Ombres douces peintes sur les sommets : bâtiments et plantes de la région. */ shade?: boolean; /** Couleur propre à une ville. */ tint?: number; /** Se fond au bord de sa portée (`userData.reach`). */ fade?: boolean }
 export type Matter = (name: string, options?: MatterOptions) => Material;
 
 function water(): Material {
@@ -87,7 +88,7 @@ function drape(m: MeshStandardNodeMaterial, l: Look, { dye, tint, shade }: Matte
   const image = texture(l.map);
   m.map = image;
   if (!FLAT.has(l.map)) m.normalMap = texture(`${l.map}-n`);
-  if (dye !== undefined) m.colorNode = l.map.startsWith("Hair") ? dyed(image, dye, 0.94) : dyed(image, dye);
+  if (dye !== undefined) m.colorNode = l.map.startsWith("Skin") ? skinned(image, dye) : l.map === "Eye" ? iris(image, dye) : l.map.startsWith("Hair") ? dyed(image, dye, 0.94) : dyed(image, dye);
   if (tint !== undefined) m.colorNode = dyed(image, tint, 1);
   if (l.glow) m.emissiveNode = sample(image, uv()).rgb.mul(uniform(m.color)).mul(uniform(l.glow));
   // L'herbe de la campagne prend la lumière du sol qui la porte : sinon elle paraît noire.
@@ -104,6 +105,7 @@ function dress(l: Look, options: MatterOptions, { texture, sky }: Palette): Mate
   drape(m, l, options, texture);
   if (metal) m.envMap = sky;
   if (light) m.lightMapNode = decode(texture(`light-${light}`));
+  if (options.fade) m.maskNode = nearMask();
   if (sway) m.positionNode = positionLocal.add(breeze(sway, Boolean(shade)));
   return m;
 }
@@ -115,7 +117,7 @@ export function matterOf(texture: Assets["texture"]): Matter {
   const paint = (name: string, options: MatterOptions): Material => special[name]?.() ?? dress(LOOKS[name] ?? {}, options, { texture, sky });
   special.MI_WindowPane = () => new MeshStandardNodeMaterial({ color: 0x4b6274, roughness: 0.15, metalness: 0.3, envMap: sky });
   return (name, options = {}) => {
-    const key = `${name}|${options.light ?? ""}|${options.dye ?? ""}|${options.shade ? "s" : ""}|${options.tint ?? ""}`, known = cache.get(key);
+    const key = `${name}|${options.light ?? ""}|${options.dye ?? ""}|${options.shade ? "s" : ""}${options.fade ? "f" : ""}|${options.tint ?? ""}`, known = cache.get(key);
     if (known) return known;
     const made = paint(name, options);
     made.name = key;
@@ -134,6 +136,16 @@ function decode(image: Texture) {
 function dyed(image: Texture, dye: number, share = 0.72) {
   const raw = sample(image, uv()).rgb;
   return mix(raw, uniform(new Color(dye)).mul(luminance(raw).mul(3.2)), uniform(share));
+}
+/** Couleur de peau : l'image garde ses ombres, ses joues et ses lèvres. */
+function skinned(image: Texture, tone: number) {
+  const raw = sample(image, uv()).rgb, light = luminance(raw).div(0.24), warm = raw.div(luminance(raw).max(0.02)).div(vec3(1.75, 0.87, 0.42));
+  return uniform(new Color(tone)).mul(light.pow(0.85)).mul(mix(vec3(1), warm, 0.55));
+}
+/** Couleur des yeux : seul l'iris change ; la pupille reste noire et le reflet blanc. */
+function iris(image: Texture, tone: number) {
+  const raw = sample(image, uv()).rgb, inside = smoothstep(0.115, 0.095, uv().sub(vec2(0.5, 0.49)).length()), tinted = uniform(new Color(tone)).mul(luminance(raw).mul(9).min(1.6));
+  return mix(raw, tinted, inside.mul(smoothstep(0.55, 0.3, luminance(raw))));
 }
 /** Vent léger, plus fort en hauteur. */
 function breeze(force: number, planted: boolean) {

@@ -35,7 +35,7 @@ describe("moteur de la rue", () => {
     engine.resize(800, 600);
     engine.render();
     engine.setTier("low");
-    expect(calls).toMatchObject({ ratio: [1.5, 0.8], size: [[800, 600, false]], renders: 1 });
+    expect(calls).toMatchObject({ ratio: [1.5, 1.5, 0.8], size: [[800, 600, false]], renders: 1 });
     expect(calls.outputs).toHaveLength(2);
     engine.dispose();
     expect(calls.freed).toBe(3);

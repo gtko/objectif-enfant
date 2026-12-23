@@ -27,13 +27,13 @@ export function daylight(scene: Scene, shadow: number): Daylight {
   sun.color.setRGB(1, 0.83, 0.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadow, shadow);
-  Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 110 });
-  sun.shadow.normalBias = 0.04;
+  Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 1, far: 110 });
+  sun.shadow.normalBias = 0.075;
   sun.shadow.radius = 3;
   const ambient = new HemisphereLight(0xa9c8ff, 0x9a8a62, 1.5);
   group.add(sky, sun, sun.target, ambient);
   scene.background = new Color(HAZE);
-  scene.fog = new FogExp2(HAZE, 0.0034);
+  scene.fog = new FogExp2(HAZE, 0.0042);
   scene.add(group);
   /** Déplacement par pas : sinon le bord des ombres tremble quand on marche. */
   const snap = (v: number): number => Math.round(v / 4) * 4;

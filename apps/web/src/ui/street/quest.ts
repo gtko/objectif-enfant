@@ -1,6 +1,7 @@
 /** Déroulé du jeu : livraisons, énigmes, chasses, récompenses. Règles pures : ni affichage, ni son. */
 import { IDS, type SpeciesId, speciesOf } from "./bestiaire/species";
 import type { Beaten } from "./late/book";
+import type { Look } from "./kid/look";
 import { NO_PICKS, type Picks } from "./late/stars";
 import { CHATTER, HUNTS, type Level, type Mission, MISSIONS, type Npc, PROPS, type Riddle } from "./missions";
 import type { Album, Bag } from "./recolte/bag";
@@ -35,6 +36,8 @@ export interface Save {
   golds: Beaten; giant: number;
   /** Technique choisie pour le bouton. */
   skill: SkillId | null;
+  /** Apparence choisie par l'enfant ; `null` tant qu'il n'a pas créé son héros. */
+  look: Look | null;
   /** Outils prêtés par la forge. */
   tools: readonly ToolId[];
   /** Villes découvertes. */
@@ -42,7 +45,7 @@ export interface Save {
 }
 export const FRESH: Save = {
   level: "cp", coins: 0, owned: [], worn: {}, potions: 0, mission: 0, step: "ask", missed: false, chore: 0, hunt: 0, prey: "ask", kills: 0, track: "tale",
-  tale: 0, stage: 0, tally: 0, slip: false, xp: 0, bag: {}, album: {}, loots: {}, camp: { job: "recolte", since: 0, taps: 0, pep: 60, at: 0 }, seen: ["valdore"], tower: 0, picks: NO_PICKS, dust: 0, dry: 0, beaten: {}, golds: {}, giant: 0, skill: null, tools: [],
+  tale: 0, stage: 0, tally: 0, slip: false, xp: 0, bag: {}, album: {}, loots: {}, camp: { job: "recolte", since: 0, taps: 0, pep: 60, at: 0 }, seen: ["valdore"], tower: 0, picks: NO_PICKS, dust: 0, dry: 0, beaten: {}, golds: {}, giant: 0, skill: null, look: null, tools: [],
 };
 /** Écus d'une livraison : énigme trouvée du premier coup, ou après un essai. */
 export const PAY = { first: 10, later: 6 } as const;

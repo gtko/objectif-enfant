@@ -10,8 +10,6 @@ export interface Actor {
   play(name: string, speed?: number): void;
   /** Joue un geste une seule fois, par-dessus le reste. */
   once(name: string, speed?: number): void;
-  /** Change la couleur de la tenue. */
-  dye(cloth: number): void;
   update(dt: number): void;
   place(x: number, y: number, z: number, heading: number): void;
 }
@@ -69,12 +67,11 @@ export function halfOf(clip: AnimationClip, half: "legs" | "chest"): AnimationCl
 }
 
 export function castActor(model: Group, moves: readonly AnimationClip[], matter: Matter, shape: Shape): Actor {
-  const root = new Group(), body = clone(model) as Group, mixer = new AnimationMixer(body), cloths: { mesh: Mesh; name: string }[] = [];
+  const root = new Group(), body = clone(model) as Group, mixer = new AnimationMixer(body);
   body.traverse((o) => {
     if (o.name === "Head") o.scale.setScalar(shape.head);
     if (!("isMesh" in o)) return;
     const mesh = o as Mesh, name = (mesh.material as Material).name, dye = dyeOf(name, shape);
-    if (/Ranger|Peasant/.test(name)) cloths.push({ mesh, name });
     mesh.material = matter(name, dye === undefined ? {} : { dye });
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -99,7 +96,6 @@ export function castActor(model: Group, moves: readonly AnimationClip[], matter:
       if (standing) legs.once(name, speed);
       busy = long * 0.8;
     },
-    dye: (cloth) => { for (const { mesh, name } of cloths) mesh.material = matter(name, { dye: cloth }); },
     update: (dt) => { busy -= dt; mixer.update(dt); },
     place: (x, y, z, heading) => { root.position.set(x, y, z); root.rotation.y = heading; spot.position.y = 0.02; },
   };

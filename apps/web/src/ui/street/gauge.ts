@@ -3,15 +3,19 @@ export type Tier = "high" | "medium" | "low";
 export interface TierSpec {
   /** Définition maximale, en pixels d'écran par pixel CSS. */
   ratio: number;
+  /** Pixels dessinés au plus : sur un écran 4K, on dessine un peu moins fin plutôt que de ralentir. */
+  pixels: number;
   /** Coins assombris (occlusion ambiante) et halos. */
   ao: boolean; bloom: boolean;
   shadow: number;
 }
 export const TIERS: Readonly<Record<Tier, TierSpec>> = {
-  high: { ratio: 1.5, ao: true, bloom: true, shadow: 2048 },
-  medium: { ratio: 1.1, ao: true, bloom: false, shadow: 2048 },
-  low: { ratio: 0.8, ao: false, bloom: false, shadow: 1024 },
+  high: { ratio: 1.5, pixels: 3_700_000, ao: true, bloom: true, shadow: 2048 },
+  medium: { ratio: 1.1, pixels: 2_100_000, ao: true, bloom: false, shadow: 2048 },
+  low: { ratio: 0.8, pixels: 1_100_000, ao: false, bloom: false, shadow: 1024 },
 };
+/** Finesse du dessin pour cette qualité, cet écran et cette taille d'image. */
+export const ratioOf = (tier: Tier, screen: number, area: number): number => Math.min(screen, TIERS[tier].ratio, Math.sqrt(TIERS[tier].pixels / Math.max(1, area)));
 const DOWN: Readonly<Record<Tier, Tier>> = { high: "medium", medium: "low", low: "low" };
 
 /** Objectif du plan : au moins 30 images par seconde sur la tablette des enfants. */

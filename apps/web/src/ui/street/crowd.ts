@@ -62,7 +62,7 @@ export function folkOf(town: Town): Folk[] {
     { id: "seller", body: "seller", at: spot(3.7, 6.1), heading: -80 * RAD, move: "Idle_Loop", size: 0.94, head: 1.16, cloth: 0xffd0c0, hair: 0xd9803a },
     { id: "smith", body: "smith", at: spot(3.7, -1.3), heading: 105 * RAD, move: "Interact", size: 1.04, head: 1.1, cloth: 0xb9c4d8, hair: 0x3a2c26 },
     { id: "mage", body: "walker", at: spot(-3.2, -2.1), heading: 85 * RAD, move: "Idle_Loop", size: 0.98, head: 1.15, cloth: 0x8a5ae0, hair: 0xd8dcf0, hat: "hat-mage" },
-    { id: "hunter", body: "hero", at: spot(-2.9, 20.4), heading: 150 * RAD, move: "Idle_Loop", size: 1.05, head: 1.1, cloth: 0x5f7a34, hair: 0x4a2f1c },
+    { id: "hunter", body: "boy", at: spot(-2.9, 20.4), heading: 150 * RAD, move: "Idle_Loop", size: 1.05, head: 1.1, cloth: 0x5f7a34, hair: 0x4a2f1c },
     { id: "mayor", body: "baker", at: spot(-2.4, -28.6), heading: 5 * RAD, move: "Idle_Talking_Loop", size: 0.98, head: 1.18, cloth: 0xd8455a, hair: 0xe8e4e0 },
     { id: "gardener", body: "seller", at: spot(4.1, -26.4), heading: -40 * RAD, move: "Idle_Loop", size: 0.93, head: 1.16, cloth: 0x9ade6a, hair: 0x6a3a1c },
     { id: "lady", body: "walker", at: spot(-1.8, 14), heading: 0, move: "Idle_Loop", size: 0.95, head: 1.15, cloth: 0xc4b0ff, hair: 0x5a3320, pace: 1.1, path: [spot(-1.9, 16), spot(-1.9, 2), spot(-2.2, -11), spot(-1.4, 2), spot(-1.2, 14)] },

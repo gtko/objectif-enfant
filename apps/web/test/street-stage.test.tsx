@@ -2,15 +2,17 @@ import { AnimationClip, Bone, BufferGeometry, Color, Float32BufferAttribute, Gro
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pad, resetPad } from "../src/ui/scene/game";
 import { loadAssets, PEOPLE } from "../src/ui/street/assets";
-import { resetStreet, streetNow } from "../src/ui/street/link";
+import { FIRST_LOOK } from "../src/ui/street/kid/look";
+import { resetStreet, streetNow, tell } from "../src/ui/street/link";
+import { FRESH } from "../src/ui/street/quest";
 import { matterOf } from "../src/ui/street/matter";
 import { startStreet } from "../src/ui/street/stage";
 import { buildTown, roofShape, shadowBlocks } from "../src/ui/street/town";
 import { daylight } from "../src/ui/street/sky";
 import { Scene } from "three/webgpu";
 
-const engine = vi.hoisted(() => ({ api: "WebGL 2", pending: 0, resize: vi.fn(), setTier: vi.fn(), render: vi.fn(), dispose: vi.fn() }));
-vi.mock("../src/ui/street/engine", () => ({ startEngine: async () => engine }));
+const engine = vi.hoisted(() => ({ scene: null as { children: unknown[] } | null, api: "WebGL 2", pending: 0, resize: vi.fn(), setTier: vi.fn(), render: vi.fn(), dispose: vi.fn() }));
+vi.mock("../src/ui/street/engine", () => ({ startEngine: async (_canvas: unknown, scene: { children: unknown[] }) => { engine.scene = scene; return engine; } }));
 
 const mesh = (name: string, kind: string): Mesh => {
   const shape = new BufferGeometry().setAttribute("position", new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)), made = new Mesh(shape, new MeshBasicMaterial({ name: kind }));
@@ -65,6 +67,19 @@ async function open(options?: Parameters<typeof startStreet>[1]): ReturnType<typ
 }
 const play = (count: number, gap: number, from = 0): void => { for (let i = 1; i <= count; i++) frames.at(-1)?.(from + i * gap); };
 
+// En premier : ensuite, les fichiers sont gardés et ne se redemandent plus.
+describe("premier chargement", () => {
+  it("on joue en ville tout de suite ; le reste du royaume arrive après, même si le réseau hésite", async () => {
+    network.down = 1;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const stage = await open();
+    for (let i = 0; i < 20 && !streetNow().shout; i++) await new Promise((go) => { setTimeout(go, 0); });
+    expect(streetNow().shout).toBe("Le reste du royaume arrive bientôt");
+    stage.stop();
+    vi.useRealTimers();
+  });
+});
+
 describe("décor de la rue", () => {
   it("chaque image n'est demandée qu'une fois, le relief reste en valeurs brutes", async () => {
     const assets = await loadAssets(() => undefined);
@@ -91,6 +106,16 @@ describe("décor de la rue", () => {
 });
 
 describe("vie de la rue", () => {
+  it("l'enfant change de héros en route : le corps change sans recharger", async () => {
+    const stage = await open(), before = [...(engine.scene?.children ?? [])], put = (body: "girl" | "boy"): void => { tell({ save: { ...FRESH, look: { ...FIRST_LOOK, body } } }); play(2, 50); };
+    put("boy");
+    expect(engine.scene?.children).toEqual(before);
+    put("girl");
+    // Le héros et son compagnon laissent la place à deux autres.
+    expect(engine.scene?.children).toHaveLength(before.length);
+    expect(before.filter((o) => !engine.scene?.children.includes(o))).toHaveLength(2);
+    stage.stop();
+  });
   it("avance avec la manette, mesure la fluidité et baisse la qualité si besoin", async () => {
     const stage = await open();
     expect(streetNow()).toMatchObject({ status: "ready", api: "WebGL 2", tier: "high" });
@@ -106,15 +131,6 @@ describe("vie de la rue", () => {
     expect([engine.render.mock.calls.length, streetNow().fps]).toEqual([drawn + 1, measured]);
     stage.stop();
     expect(engine.dispose).toHaveBeenCalled();
-  });
-  it("on joue en ville tout de suite ; le reste du royaume arrive après, même si le réseau hésite", async () => {
-    network.down = 1;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    const stage = await open();
-    for (let i = 0; i < 20 && !streetNow().shout; i++) await new Promise((go) => { setTimeout(go, 0); });
-    expect(streetNow().shout).toBe("Le reste du royaume arrive bientôt");
-    stage.stop();
-    vi.useRealTimers();
   });
   it("garde la qualité demandée, et propose de parler au boulanger dans la boutique", async () => {
     const stage = await open({ tier: "low" });

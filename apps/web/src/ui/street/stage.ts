@@ -2,13 +2,15 @@
 import { PerspectiveCamera, Scene } from "three/webgpu";
 import { pad } from "../scene/game";
 import { type Assets, loadAssets } from "./assets";
+import { openBar, type Phase } from "./bar";
 import { castBeacon, castParcel } from "./beacon";
 import { type Engine, startEngine } from "./engine";
 import { Gauge, nextTier, TIERS, type Tier } from "./gauge";
 import { castGear } from "./gear";
 import { boxOf, floorAt, isClear, type Town } from "./ground";
 import { type Eye, type Runner } from "./hero";
-import { castActor } from "./actor";
+import { castKid } from "./kid/body";
+import { FIRST_LOOK } from "./kid/look";
 import { radar, streetNow, tell } from "./link";
 import { castBurst } from "./skills/burst";
 import { castClouds } from "./late/clouds";
@@ -37,9 +39,9 @@ export interface Stage { step(dt: number): void; render(): void; stop(): void; /
 
 const townOf = ({ layout }: Assets): Town => ({ boxes: layout.solids.filter((s) => s[2] !== 30).map(boxOf), bakery: { x: layout.bakery[0], z: layout.bakery[1], turn: (layout.bakery[2] * Math.PI) / 180 } });
 
-interface Drive { engine: Engine; camera: PerspectiveCamera; step(dt: number): void; /** Décor qui se montre peu à peu ; rend ce qu'il reste. */ reveal(): number; /** Qualité imposée dans l'adresse. */ fixed: Tier | undefined }
+interface Drive { engine: Engine; camera: PerspectiveCamera; step(dt: number): void; /** Décor qui se montre peu à peu ; rend ce qu'il reste. */ reveal(): number; /** Ce qu'il reste à préparer avant que tout se voie. */ onLeft(count: number): void; /** Qualité imposée dans l'adresse. */ fixed: Tier | undefined }
 /** Boucle d'images : taille de l'écran, pas de temps, mesure de fluidité. `calm` attend que tout ce qui a été ajouté se voie. */
-function drive(canvas: HTMLCanvasElement, { engine, camera, step, reveal, fixed }: Drive): { halt(): void; calm(): Promise<void> } {
+function drive(canvas: HTMLCanvasElement, { engine, camera, step, reveal, onLeft, fixed }: Drive): { halt(): void; calm(): Promise<void> } {
   const gauge = new Gauge(40);
   let last = 0, frame = 0, size = "", quiet = 0, waiting: (() => void)[] = [];
   const fit = (): void => {
@@ -53,7 +55,9 @@ function drive(canvas: HTMLCanvasElement, { engine, camera, step, reveal, fixed 
   };
   /** Pendant une arrivée, l'image saccade un peu : on ne juge pas la tablette là-dessus. */
   const settling = (): boolean => {
-    quiet = reveal() + engine.pending > 0 ? 0 : quiet + 1;
+    const left = reveal() + engine.pending;
+    onLeft(left);
+    quiet = left > 0 ? 0 : quiet + 1;
     if (quiet < 3) { gauge.reset(); return true; }
     const done = waiting;
     waiting = [];
@@ -94,18 +98,30 @@ function wildlife(scene: Scene, town: Town, region: Region, { assets, matter }: 
 /** Images de décor montrées d'un coup : beaucoup derrière l'écran d'attente, peu quand on joue. */
 const RUSH = 24, CALM = 4;
 /** La ville et ses habitants : tout ce qu'il faut pour commencer à jouer. */
-function openTown(assets: Assets, { scene, camera, tier }: { scene: Scene; camera: PerspectiveCamera; tier: Tier }): { cast: Cast; region: Region; matter: Matter; town: Town } {
+function openTown(assets: Assets, { scene, camera, tier }: { scene: Scene; camera: PerspectiveCamera; tier: Tier }): { cast: Cast; embody(): void; region: Region; matter: Matter; town: Town } {
   const matter = matterOf(assets.texture), region = buildRegion(assets, matter), town = { ...townOf(assets), wide: region.ground }, light = daylight(scene, TIERS[tier].shadow);
   const streets = buildTown(assets, matter, light.sun), stock = { props: assets.props, beasts: assets.beasts, matter };
-  const hero = castActor(assets.people.hero, assets.moves.hero, matter, { size: 0.76, head: 1.4, cloth: 0x4a5ea8, hair: 0x3a2618 }), beacon = castBeacon(), lamp = castLamp(), clouds = castClouds(floorAt(town, PLACES.trone)), burst = castBurst(), folks = settle(streets, town, assets, matter);
+  const hero = castKid({ ...assets, matter }, streetNow().save.look ?? FIRST_LOOK), beacon = castBeacon(), lamp = castLamp(), clouds = castClouds(floorAt(town, PLACES.trone)), burst = castBurst(), folks = settle(streets, town, assets, matter);
   scene.add(streets, region.root, hero.root, beacon.root, lamp.root, clouds.root, burst.root);
   const cast: Cast = {
     whole: false, town, region, folks, hero, beacon, lamp, clouds, burst, camera, light, ...QUIET, wilds: openAtlas(region.land, () => false),
     parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock),
-    director: createDirector({ town, folks, hero, camera, scene, models: assets.bestiary, matter, flames: region.flames, sails: region.sails, bridge: region.bridge, city: region.city, fresco: region.fresco }),
+    director: createDirector({ town, folks, camera, scene, models: assets.bestiary, matter, flames: region.flames, sails: region.sails, bridge: region.bridge, city: region.city, fresco: region.fresco }),
   };
   radar.houses = assets.layout.houses;
-  return { cast, region, matter, town };
+  let body = (streetNow().save.look ?? FIRST_LOOK).body;
+  /** L'enfant a choisi une fille ou un garçon : le héros change de corps, sans recharger. */
+  const embody = (): void => {
+    const look = streetNow().save.look ?? FIRST_LOOK;
+    if (look.body === body) return;
+    ({ body } = look);
+    cast.gear.leave();
+    cast.hero.root.removeFromParent();
+    cast.hero = castKid({ ...assets, matter }, look);
+    cast.gear = castGear(scene, cast.hero, stock);
+    scene.add(cast.hero.root);
+  };
+  return { embody, cast, region, matter, town };
 }
 
 /** Le reste du royaume : sur une mauvaise connexion, on réessaie tant que le jeu est ouvert. */
@@ -118,13 +134,16 @@ async function fetchRest(assets: Assets, gone: () => boolean): Promise<void> {
 
 export async function startStreet(canvas: HTMLCanvasElement, options: StageOptions = {}): Promise<Stage> {
   const tier = options.tier ?? "high", scene = new Scene(), camera = new PerspectiveCamera(52, 16 / 9, 0.12, 1300);
-  const assets = await loadAssets((part) => tell({ part })), { cast, region, matter, town } = openTown(assets, { scene, camera, tier }), play = createPlay(cast);
+  const bar = openBar((part) => tell({ part }));
+  let gone = false, held = false, phase: Phase = "files";
+  const assets = await loadAssets((part) => bar.at(phase, part));
+  phase = "paint";
+  const { cast, embody, region, matter, town } = openTown(assets, { scene, camera, tier }), play = createPlay(cast);
   play.step(0.001);
   await assets.settled();
   const engine = await startEngine(canvas, scene, camera, { tier, webgl: options.webgl ?? false }), rush = openReveal(RUSH), trickle = openReveal(CALM);
-  let gone = false;
   rush.add(scene);
-  const { halt, calm } = drive(canvas, { engine, camera, step: play.step, reveal: () => rush.step() + trickle.step(), fixed: options.tier });
+  const { halt, calm } = drive(canvas, { engine, camera, step: (dt) => { embody(); play.step(dt); }, reveal: () => rush.step() + (held ? 0 : trickle.step()), onLeft: bar.left, fixed: options.tier });
   await calm();
   tell({ status: "ready", api: engine.api, tier });
   Object.assign(pad, { hit: false, jump: false });
@@ -132,8 +151,10 @@ export async function startStreet(canvas: HTMLCanvasElement, options: StageOptio
     await fetchRest(assets, () => gone);
     if (gone) return;
     const life = wildlife(scene, town, region, { assets, matter }), fresh = region.settle();
-    await assets.settled();
+    // Caché tout de suite, montré quand ses images sont là : jamais tout d'un coup.
+    held = true;
     for (const root of fresh) trickle.add(root);
+    await assets.settled().finally(() => { held = false; });
     Object.assign(cast, life, { whole: true });
   };
   void settleRealm();
