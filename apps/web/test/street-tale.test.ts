@@ -10,6 +10,8 @@ import { goodOf } from "../src/ui/street/shop";
 import { QUESTS_2, SCENES_2 } from "../src/ui/street/tale/chapter2";
 import { QUESTS_3, SCENES_3 } from "../src/ui/street/tale/chapter3";
 import { QUESTS_4, SCENES_4 } from "../src/ui/street/tale/chapter4";
+import { QUESTS_5, SCENES_5 } from "../src/ui/street/tale/chapter5";
+import { QUESTS_6, SCENES_6 } from "../src/ui/street/tale/chapter6";
 import { CHAPTERS, ERRANDS, QUESTS } from "../src/ui/street/tale/chapters";
 import { ON_CHILD, ON_LEFT, ON_RIGHT, SEATS } from "../src/ui/street/tale/framing";
 import { defeat, isFull, land, reap } from "../src/ui/street/tale/gains";
@@ -17,7 +19,7 @@ import { inClearing, PLACES, reached } from "../src/ui/street/tale/places";
 import { extraHearts, extraPower, levelOf, shareOf, STEPS, TOP, XP } from "../src/ui/street/tale/ranks";
 import { SCENES } from "../src/ui/street/tale/scenes";
 import { script } from "../src/ui/street/tale/script";
-import { achieve, act, advance, isChore, isGloomy, isNight, litFlames, lostChild, meet, nextTrack, questNow, sailsTurn, sceneNow, stepNow } from "../src/ui/street/tale/story";
+import { achieve, act, advance, bridgeStands, isChore, isGloomy, isNight, litFlames, lostChild, meet, nextTrack, questNow, sailsTurn, sceneNow, stepNow } from "../src/ui/street/tale/story";
 
 const den = { x: 0, z: 0, r: 12, boxes: [], floor: () => 0 };
 /** Écoute l'habitant jusqu'au bout, en répondant juste. */
@@ -99,6 +101,18 @@ describe("les chapitres", () => {
     const done = QUESTS.indexOf(QUESTS_4.at(-1) as (typeof QUESTS)[number]) + 1, at = (tale: number): Save => ({ ...FRESH, tale });
     expect([litFlames(at(done - 1)), litFlames(at(done))]).toEqual([["valdore", "mouette"], ["valdore", "mouette", "lanterne"]]);
     expect([isGloomy(at(done - 1), PLACES.lanterne), isGloomy(at(done), PLACES.lanterne)]).toEqual([true, false]);
+  });
+  it("le pont coulé ne se relève qu'à la fin de la mission des planches", () => {
+    const planks = QUESTS.findIndex((q) => q.id === "planches"), at = (tale: number): Save => ({ ...FRESH, tale });
+    expect([at(0), at(planks), at(planks + 1), at(QUESTS.length)].map(bridgeStands)).toEqual([false, false, true, true]);
+    expect(QUESTS_5.map((q) => q.id)).toEqual(["marais", "filets", "planches", "grenouille"]);
+    expect(Object.keys({ ...SCENES_5, ...SCENES_6 }).every((id) => id in SCENES)).toBe(true);
+  });
+  it("le marais retrouve ses couleurs quand Roseline demande pardon à Ortie", () => {
+    const done = QUESTS.indexOf(QUESTS_6.at(-1) as (typeof QUESTS)[number]) + 1, at = (tale: number): Save => ({ ...FRESH, tale });
+    expect([litFlames(at(done - 1)), litFlames(at(done))].map((lit) => lit.includes("roseline"))).toEqual([false, true]);
+    expect([isGloomy(at(done - 1), PLACES.roseline), isGloomy(at(done), PLACES.roseline)]).toEqual([true, false]);
+    expect([isGloomy(at(done - 1), PLACES.pontbrume), isGloomy(at(done), PLACES.pontbrume)]).toEqual([true, false]);
   });
   it("Pipo disparaît, la nuit tombe sur la forêt, puis tout revient", () => {
     const at = (id: string): Save => ({ ...FRESH, tale: QUESTS.findIndex((q) => q.id === id) }), after: Save = { ...FRESH, tale: QUESTS.length };

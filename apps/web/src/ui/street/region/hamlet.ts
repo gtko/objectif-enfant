@@ -5,7 +5,7 @@ import type { Matter } from "../matter";
 import { TOWNS } from "./atlas";
 import { RAMPART } from "./footing";
 import type { Land } from "./land";
-import { everyPiece, type Piece, solidOf } from "./villages";
+import { BRIDGE, everyPiece, type Piece, solidOf } from "./villages";
 
 export type PartsOf = (model: string) => Mesh[];
 /** Feu animé et vitres opaques : de dehors, on ne doit pas voir la maison vide. */
@@ -88,18 +88,36 @@ export function castRampart(parts: PartsOf, matter: Matter): Group {
   return root;
 }
 
-export interface Hamlets { root: Group; /** Les ailes des moulins tournent, ou sont bloquées. */ sails(turn: boolean): void; follow(at: Spot, dt: number): void }
+export interface Hamlets { root: Group; /** Les ailes des moulins tournent, ou sont bloquées. */ sails(turn: boolean): void; /** Le vieux pont est remonté, ou coulé. */ bridge(up: boolean): void; follow(at: Spot, dt: number): void }
+/** Le pont coulé : enfoncé, penché, un bout qui dépasse encore de l'eau. */
+function castBridge(parts: PartsOf, matter: Matter): { root: Group; lift(up: boolean, dt: number): void } {
+  const root = new Group();
+  for (const part of parts("bridge")) { const m = new Mesh(part.geometry, matter("MI_Painted", { shade: true })); m.applyMatrix4(part.matrixWorld); m.castShadow = m.receiveShadow = true; root.add(m); }
+  root.scale.setScalar(BRIDGE.scale);
+  let high = 0;
+  return {
+    root,
+    lift: (up, dt) => {
+      high += Math.max(-dt * 0.3, Math.min(dt * 0.3, Number(up) - high));
+      const down = 1 - high, shake = Math.sin(high * 60) * 0.012 * Math.sin(high * Math.PI);
+      root.position.set(BRIDGE.x, BRIDGE.foot - down * 3.3, BRIDGE.z);
+      root.rotation.set(down * 0.2, BRIDGE.turn, down * 0.34 + shake);
+    },
+  };
+}
 /** Une ville lointaine n'est pas dessinée. */
 const SEEN = 270;
 export function buildHamlets(land: Land, parts: PartsOf, matter: Matter): Hamlets {
-  const root = new Group(), towns = everyPiece(land).map((pieces) => castHamlet(land, pieces, parts, matter)), wheels = towns.flatMap((t) => t.spinners);
-  let pull = 0.5, pace = 0.5;
-  root.add(...towns.map((t) => t.root), castRampart(parts, matter));
+  const root = new Group(), towns = everyPiece(land).map((pieces) => castHamlet(land, pieces, parts, matter)), wheels = towns.flatMap((t) => t.spinners), span = castBridge(parts, matter);
+  let pull = 0.5, pace = 0.5, up = false;
+  root.add(...towns.map((t) => t.root), castRampart(parts, matter), span.root);
   return {
     root,
     sails: (turn) => { pull = turn ? 0.5 : 0; },
+    bridge: (raised) => { up = raised; },
     follow: (at, dt) => {
       towns.forEach((t, i) => { const site = TOWNS[i]; t.root.visible = i === 0 || (site !== undefined && Math.hypot(site.at.x - at.x, site.at.z - at.z) < SEEN); });
+      span.lift(up, dt);
       pace += (pull - pace) * Math.min(1, dt * 2.5);
       for (const wheel of wheels) wheel.rotation.z += dt * pace;
     },

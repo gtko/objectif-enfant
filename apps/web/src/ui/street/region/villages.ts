@@ -64,6 +64,10 @@ export const SIGHTS: readonly Piece[] = [
 ];
 /** Pontons où l'on marche au-dessus de l'eau. */
 export const DECKS: readonly Box[] = SIGHTS.filter((s) => s.model === "pier").map((s) => ({ x: s.x + Math.sin(s.turn) * 6, z: s.z + Math.cos(s.turn) * 6, hw: 1.15, hd: 6, turn: s.turn }));
+/** Le vieux pont de Pontbrume, de la rive à l'îlot. */
+export const BRIDGE = { x: 300, z: 481, turn: 0, scale: 1.25, hw: 2, hd: 8.75, /** Hauteur de ses deux bouts. */ foot: -1.62 } as const;
+/** Dessus du pont, en arc, à cette distance de son milieu ; le premier mètre de chaque bout monte sans marche. */
+export const archOf = (along: number): number => BRIDGE.foot + (1.5 * Math.sin(Math.PI * Math.min(1, Math.max(0, (along / BRIDGE.hd + 1) / 2))) + 0.2 * Math.min(1, Math.max(0, BRIDGE.hd - Math.abs(along)))) * BRIDGE.scale;
 /** Dessus du ponton, par rapport au sol où il commence. */
 export const DECK = 0.72;
 export const everyPiece = (land: Land): Piece[][] => [SIGHTS.slice(), ...TOWNS.slice(1).map((t) => planOf(land, t))];

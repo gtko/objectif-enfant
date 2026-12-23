@@ -3,7 +3,7 @@ import { type Box, type Ground, type Spot, toLocal } from "../ground";
 import { WALLS } from "./atlas";
 import type { Land } from "./land";
 import type { Garden } from "./sow";
-import { DECK, DECKS, everyPiece, solidOf } from "./villages";
+import { archOf, BRIDGE, DECK, DECKS, everyPiece, solidOf } from "./villages";
 
 /** On a pied jusqu'à la taille ; plus loin, l'eau arrête le héros. */
 export const WADE = 0.85;
@@ -16,7 +16,11 @@ export const RAMPART: readonly Box[] = [
 export const inWalls = (p: Spot): boolean => Math.abs(p.x) < side && p.z > north && p.z < south + 0.6;
 const onDeck = (p: Spot): Box | undefined => DECKS.find((d) => { const l = toLocal(d, p); return Math.abs(l.x) < d.hw && Math.abs(l.z) < d.hd; });
 
-export function footing(land: Land, garden: Garden): Ground {
+/** L'arche du vieux pont : une fois remonté, on y marche ; avant, il est sous l'eau. */
+export interface Crossing { up: boolean }
+const alongBridge = (p: Spot): number | null => { const l = toLocal(BRIDGE, p); return Math.abs(l.x) < BRIDGE.hw && Math.abs(l.z) < BRIDGE.hd ? l.z : null; };
+
+export function footing(land: Land, garden: Garden, crossing: Crossing = { up: false }): Ground {
   const cases = new Map<string, Box[]>(), key = (x: number, z: number): string => `${Math.floor(x / 24)},${Math.floor(z / 24)}`;
   const file = (b: Box): void => {
     const r = Math.hypot(b.hw, b.hd) + 2, seen = new Set<string>();
@@ -28,11 +32,13 @@ export function footing(land: Land, garden: Garden): Ground {
   return {
     inside: inWalls,
     height: (p) => {
+      const along = crossing.up ? alongBridge(p) : null;
+      if (along !== null) return Math.max(archOf(along), land.height(p));
       const deck = onDeck(p), start = deck && { x: deck.x - Math.sin(deck.turn) * deck.hd, z: deck.z - Math.cos(deck.turn) * deck.hd };
       return start ? land.height(start) + DECK : land.height(p);
     },
     water: (p) => land.water(p),
-    open: (p) => onDeck(p) !== undefined || land.water(p) - land.height(p) < WADE,
+    open: (p) => onDeck(p) !== undefined || (crossing.up && alongBridge(p) !== null) || land.water(p) - land.height(p) < WADE,
     near: (p) => {
       // Les troncs ne changent pas à chaque pas : on refait la liste tous les 3 mètres.
       if (!last || Math.hypot(p.x - last.at.x, p.z - last.at.z) > 3) last = { at: p, list: [...(cases.get(key(p.x, p.z)) ?? []), ...garden.solids(p)] };

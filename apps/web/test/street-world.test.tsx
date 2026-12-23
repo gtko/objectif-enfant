@@ -109,12 +109,12 @@ describe("partie complète", () => {
   beforeEach(() => {
     const scene = new Scene(), streets = new Group(), hero = castActor(assets.people.hero, moves, matter, { size: 1, head: 1 }), models = new Group();
     const light = { ambient: { color: { r: 0, g: 0, b: 0 }, intensity: 1 }, sun: { updateMatrixWorld: vi.fn() }, follow: vi.fn() } as unknown as Cast["light"];
-    const camera = { position: { set: vi.fn() }, lookAt: vi.fn() } as unknown as Cast["camera"], flames = { root: new Group(), light: vi.fn(), step: vi.fn() }, sails = vi.fn(), folks = settle(streets, town, assets, matter);
+    const camera = { position: { set: vi.fn() }, lookAt: vi.fn() } as unknown as Cast["camera"], flames = { root: new Group(), light: vi.fn(), step: vi.fn() }, sails = vi.fn(), bridge = vi.fn(), folks = settle(streets, town, assets, matter);
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
-      town: open, region: { follow: vi.fn(), flames, sails }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
+      town: open, region: { follow: vi.fn(), flames, sails, bridge }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
       pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
-      director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails }),
+      director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails, bridge }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
     };
     play = createPlay(cast);
@@ -286,6 +286,15 @@ describe("partie complète", () => {
     skip();
     expect(streetNow().save.tale).toBe(6);
     expect(cast.region.flames.light).toHaveBeenLastCalledWith(["valdore"]);
+  });
+  it("Barnabé remonte le vieux pont, et il reste debout", () => {
+    const tale = QUESTS.findIndex((q) => q.id === "planches"), stage = QUESTS[tale]?.steps.findIndex((s) => s.do === "scene" && s.id === "pont") ?? 0;
+    store({ ...FRESH, tale, stage });
+    run(1);
+    expect(cast.region.bridge).not.toHaveBeenLastCalledWith(true);
+    run(Math.ceil(SCENES.pont.shots.reduce((sum, _, n) => sum + secsOf("pont", n), 0) * 20) + 6);
+    expect(cast.region.bridge).toHaveBeenLastCalledWith(true);
+    expect(streetNow().save.tale).toBe(tale + 1);
   });
   it("le moulin se bloque, le roi des gelées en sort et s'enfuit ; pardonné, il rend l'étincelle", () => {
     store({ ...FRESH, tale: 8, stage: 5 });

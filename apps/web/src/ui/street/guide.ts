@@ -20,7 +20,7 @@ export interface World {
 }
 export interface Target { kind: "npc" | "item" | "place" | "beast"; at: Spot; /** Hauteur de la flèche. */ top: number }
 
-const TOPS: Readonly<Partial<Record<Npc, number>>> = { colin: 1.7, lison: 1.7, nino: 1.7, pipo: 1.65, mage: 2.65, hunter: 2.35 };
+const TOPS: Readonly<Partial<Record<Npc, number>>> = { colin: 1.7, lison: 1.7, nino: 1.7, pipo: 1.65, basile: 1.6, witch: 2.6, mage: 2.65, hunter: 2.35 };
 const personOf = (world: World, id: Npc): Target | null => {
   const folk = world.folks.find((f) => f.id === id);
   return folk ? { kind: "npc", at: folk.at, top: TOPS[id] ?? 2.25 } : null;

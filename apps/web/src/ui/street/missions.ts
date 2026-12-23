@@ -8,6 +8,7 @@ export const NAMES = {
   baker: "Maître Froment", seller: "Capucine", smith: "Aldric le forgeron", lady: "Dame Isaure", weaver: "Blanche la tisserande", colin: "Petit Colin", lison: "Lison",
   hunter: "Gontran le chasseur", mage: "Mélusine", mayor: "Théodule le maire", gardener: "Margot la jardinière",
   captain: "Capitaine Bourrasque", miller: "Perrine la meunière", nino: "Nino le mousse",
+  keeper: "Barnabé le passeur", ondine: "Ondine", rosalie: "Dame Rosalie", basile: "Basile", witch: "Ortie la sorcière",
   woodman: "Gaspard le bûcheron", ranger: "Sylvette", mamie: "Mamie Luciole", lampist: "Firmin le lanternier", pipo: "Pipo",
 } as const;
 export type Npc = keyof typeof NAMES;
@@ -126,6 +127,11 @@ export const CHATTER: Readonly<Record<Npc, readonly [hello: string, again: strin
   mamie: ["Assieds-toi près du feu, mon petit. Tu as l'air fatigué.", "Presque, mon petit. Prends ton temps, on n'est pas pressés."],
   lampist: ["Une lanterne, c'est un petit morceau de soleil dans une boîte.", "Ça ne s'allume pas ! Cherche encore un peu."],
   pipo: ["Plus tard, je dompterai des araignées géantes !", "Non ! Essaie encore, moi aussi je me suis trompé."],
+  keeper: ["Ici, l'eau passe partout. Et moi, je passe sur l'eau.", "Tu prends l'eau, là ! Écope un peu, et recommence."],
+  ondine: ["Chut, tu fais peur aux poissons ! Mais non, je rigole.", "Raté, il s'est échappé ! Relance ta ligne."],
+  rosalie: ["Bienvenue à Roseline. Essuie tes pieds, s'il te plaît.", "Non, ce n'est pas cela. Reprends calmement."],
+  basile: ["Quand je serai grand, j'aurai un chaudron !", "Perdu ! Moi non plus, je ne savais pas."],
+  witch: ["Un peu de mousse, beaucoup de patience. Voilà le secret.", "Plouf, raté ! Ce n'est pas grave, on touille et on recommence."],
 };
 
 /** Les deux premières chasses, données par Gontran. */

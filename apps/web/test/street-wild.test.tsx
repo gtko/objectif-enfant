@@ -64,6 +64,12 @@ describe("au bord de l'eau", () => {
     expect(castWay(pond, { x: -90, z: 0 }, 0)).toBeNull();
     expect(castWay(pond, { x: 9, z: 0 }, 0)).toBeNull();
   });
+  it("à Pontbrume, on pêche dans la baie du vieux pont", () => {
+    const land = raiseLand(), shore = nearestShore(PLACES.pontbrume);
+    expect(awayFrom(shore, PLACES.pontbrume)).toBeLessThan(90);
+    expect(land.height(shore) - land.water(shore)).toBeGreaterThan(-0.85);
+    expect(castWay(land, shore, 0)).not.toBeNull();
+  });
   it("la canne apparaît le temps de la pêche", () => {
     const scene = new Scene(), angler = openAngler(scene, models, matter), foot = { x: 1, y: 2, z: 3, heading: 1, drop: 0.5 };
     angler.show(null, null, 0.1);

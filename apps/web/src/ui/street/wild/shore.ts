@@ -15,8 +15,10 @@ export function castWay(ground: Water, at: Spot, heading: number): number | null
   }
   return null;
 }
+/** Les eaux où l'on pêche : les lacs, et la baie devant Pontbrume. */
+const WATERS = [...LAKES, { x: 330, z: 520, r: 53 }];
 /** La rive du lac le plus proche, du côté du héros. */
 export function nearestShore(from: Spot): Spot {
-  const [lake = { x: 0, z: 0, r: 0 }] = [...LAKES].sort((a, b) => awayFrom(a, from) - a.r - awayFrom(b, from) + b.r), far = Math.max(0.1, awayFrom(lake, from)), k = (lake.r + 1) / far;
+  const [lake = { x: 0, z: 0, r: 0 }] = [...WATERS].sort((a, b) => awayFrom(a, from) - a.r - awayFrom(b, from) + b.r), far = Math.max(0.1, awayFrom(lake, from)), k = (lake.r + 1) / far;
   return k >= 1 ? from : { x: lake.x + (from.x - lake.x) * k, z: lake.z + (from.z - lake.z) * k };
 }
