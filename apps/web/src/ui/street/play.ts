@@ -15,7 +15,7 @@ import type { Cast, State } from "./roster";
 import { heartsOf } from "./shop";
 import type { Daylight } from "./sky";
 import { awayFrom as away, reached } from "./tale/places";
-import { advance, isGloomy, litFlames, sceneNow, stepNow } from "./tale/story";
+import { advance, isGloomy, litFlames, sailsTurn, sceneNow, stepNow } from "./tale/story";
 import { music, sfx } from "./voice";
 
 export interface Play { step(dt: number): void; put(runner: Partial<Runner>, eye?: Partial<Eye>): void }
@@ -152,7 +152,8 @@ function cinema(cast: Cast, state: State, dt: number): boolean {
 function chronicle(cast: Cast, state: State, dt: number): void {
   const { save, line } = streetNow(), step = stepNow(save);
   cast.region.flames.light(litFlames(save));
-  sink(isGloomy(save) ? DULL.play : 0, dt);
+  cast.region.sails(sailsTurn(save));
+  sink(isGloomy(save, state.runner.at) ? DULL.play : 0, dt);
   if (step?.do === "go" && !line && save.track === "tale" && reached(step.place, state.runner.at)) store(advance(save));
 }
 /** Le héros à l'écran, son équipement, la lumière et le décor qui le suivent. */
@@ -181,7 +182,7 @@ export function createPlay(cast: Cast): Play {
     battle(cast, state, dt);
     gathering(cast, state, dt);
     shoreline(cast, state, dt);
-    if (state.runner.at.z < 90) liven(cast.town, cast.folks, state.runner.at, { who: streetNow().line?.who ?? null, dt });
+    liven(cast.town, cast.folks, state.runner.at, { who: streetNow().line?.who ?? null, dt });
     parcels(cast, state, dt);
     chronicle(cast, state, dt);
     rest();

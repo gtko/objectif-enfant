@@ -7,12 +7,12 @@ import type { Matter } from "../matter";
 import { buildFlora, REACH } from "./flora";
 import { type Flames, castFlames } from "./flames";
 import { footing } from "./footing";
-import { buildHamlets, type PartsOf } from "./hamlet";
+import { buildHamlets, type Hamlets, type PartsOf } from "./hamlet";
 import { type Land, raiseLand } from "./land";
 import { Garden } from "./sow";
 import { buildTerrain, grain } from "./terrain";
 
-export interface Region { root: Group; ground: Ground; land: Land; flames: Flames; follow(at: Spot, tier: Tier, dt: number): void }
+export interface Region { root: Group; ground: Ground; land: Land; flames: Flames; sails: Hamlets["sails"]; follow(at: Spot, tier: Tier, dt: number): void }
 
 /** Retrouve un modèle par son nom dans les trois fichiers de décor. */
 export function shelf(assets: Pick<Assets, "plants" | "props" | "region">): PartsOf {
@@ -31,7 +31,7 @@ export function buildRegion(assets: Assets, matter: Matter): Region {
   const flames = castFlames(land, parts, matter);
   root.add(buildTerrain(land, grain()), hamlets.root, flora.root, flames.root);
   return {
-    root, land, flames, ground: footing(land, garden),
+    root, land, flames, sails: hamlets.sails, ground: footing(land, garden),
     follow: (at, tier, dt) => { hamlets.follow(at, dt); flames.step(dt); flora.follow(at, REACH[tier]); },
   };
 }

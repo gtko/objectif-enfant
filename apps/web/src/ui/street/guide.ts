@@ -1,6 +1,6 @@
 /** Aide à l'orientation : où aller, dans quelle direction, à quelle distance. Aucun affichage ici. */
 import { type Beast, traitsOf } from "./bestiaire/rules";
-import { type SpeciesId, speciesOf } from "./bestiaire/species";
+import { bossOf, type SpeciesId, speciesOf } from "./bestiaire/species";
 import { indoors, pushOut, type Spot, toWorld, type Town, walkable } from "./ground";
 import { NAMES, type Npc } from "./missions";
 import { errandOf, huntOf, missionOf, progressOf, type Save } from "./quest";
@@ -20,7 +20,7 @@ export interface World {
 }
 export interface Target { kind: "npc" | "item" | "place" | "beast"; at: Spot; /** Hauteur de la flèche. */ top: number }
 
-const TOPS: Readonly<Partial<Record<Npc, number>>> = { colin: 1.7, lison: 1.7, mage: 2.65, hunter: 2.35 };
+const TOPS: Readonly<Partial<Record<Npc, number>>> = { colin: 1.7, lison: 1.7, nino: 1.7, mage: 2.65, hunter: 2.35 };
 const personOf = (world: World, id: Npc): Target | null => {
   const folk = world.folks.find((f) => f.id === id);
   return folk ? { kind: "npc", at: folk.at, top: TOPS[id] ?? 2.25 } : null;
@@ -41,7 +41,7 @@ function taleSpot(save: Save, world: World, hero: Spot): Target | null {
   if (!step || step.do === "scene") return null;
   if (step.do === "talk") return personOf(world, step.who);
   if (step.do === "go") return spotOf(PLACES[step.place], "place", 4.6);
-  return isChore(step) ? choreSpot(step, world, hero) : preyOf(world, hero, (b) => b.boss !== undefined) ?? spotOf(PLACES.taniere, "place", 3);
+  return isChore(step) ? choreSpot(step, world, hero) : preyOf(world, hero, (b) => b.boss !== undefined) ?? spotOf(PLACES[step.place], "place", 3);
 }
 export const huntChore = (save: Save): Chore => { const { beast, count } = huntOf(save); return { do: "beat", id: beast, count }; };
 export function targetOf(save: Save, world: World, hero: Spot): Target | null {
@@ -76,7 +76,7 @@ function taleText(save: Save): string {
   if (!step || step.do === "scene") return "";
   if (step.do === "talk") return `Va parler à ${NAMES[step.who]}`;
   if (step.do === "go") return `Va jusqu'à ${PLACE_NAMES[step.place]}`;
-  return isChore(step) ? choreText(step, save.tally, save) : "Bats le grand sanglier de mousse";
+  return isChore(step) ? choreText(step, save.tally, save) : `Bats ${(bossOf(step.id)?.name ?? "").replace(/^L/, "l")}`;
 }
 export function goalText(save: Save, place: Place): string {
   const mission = missionOf(save);

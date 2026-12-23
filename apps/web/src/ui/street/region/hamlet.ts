@@ -15,8 +15,10 @@ const TINTED = /RoundTiles|Plaster|Brick/;
 const tintOf = (kind: string, p: Piece): number | undefined => (!TINTED.test(kind) ? undefined : /Tiles/.test(kind) ? p.roof : p.wall);
 const SPIN = "mill-sails", FIRES: Readonly<Record<string, readonly [lift: number, scale: number]>> = { campfire: [0.1, 0.9] };
 
+/** Une barque flotte ; le reste est posé par terre. */
+const footOf = (land: Land, p: Piece): number => (p.model === SPIN ? land.height({ x: -196, z: 62 }) : p.model === "boat" ? Math.max(land.height(p), land.water(p)) : land.height(p));
 function matrixOf(land: Land, p: Piece, peg: Object3D): Matrix4 {
-  peg.position.set(p.x, (p.model === SPIN ? land.height({ x: -196, z: 62 }) : land.height(p)) + (p.lift ?? 0), p.z);
+  peg.position.set(p.x, footOf(land, p) + (p.lift ?? 0), p.z);
   peg.rotation.set(0, p.turn, 0);
   peg.scale.setScalar(p.scale);
   peg.updateMatrix();
@@ -86,17 +88,20 @@ export function castRampart(parts: PartsOf, matter: Matter): Group {
   return root;
 }
 
-export interface Hamlets { root: Group; follow(at: Spot, dt: number): void }
+export interface Hamlets { root: Group; /** Les ailes des moulins tournent, ou sont bloquées. */ sails(turn: boolean): void; follow(at: Spot, dt: number): void }
 /** Une ville lointaine n'est pas dessinée. */
 const SEEN = 270;
 export function buildHamlets(land: Land, parts: PartsOf, matter: Matter): Hamlets {
   const root = new Group(), towns = everyPiece(land).map((pieces) => castHamlet(land, pieces, parts, matter)), wheels = towns.flatMap((t) => t.spinners);
+  let pull = 0.5, pace = 0.5;
   root.add(...towns.map((t) => t.root), castRampart(parts, matter));
   return {
     root,
+    sails: (turn) => { pull = turn ? 0.5 : 0; },
     follow: (at, dt) => {
       towns.forEach((t, i) => { const site = TOWNS[i]; t.root.visible = i === 0 || (site !== undefined && Math.hypot(site.at.x - at.x, site.at.z - at.z) < SEEN); });
-      for (const wheel of wheels) wheel.rotation.z += dt * 0.5;
+      pace += (pull - pace) * Math.min(1, dt * 2.5);
+      for (const wheel of wheels) wheel.rotation.z += dt * pace;
     },
   };
 }

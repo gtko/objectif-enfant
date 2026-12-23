@@ -13,7 +13,7 @@ import { hush, lengthOf, say, type Teller } from "../voice";
 import { PLACES } from "./places";
 import { type Effect, type SceneId, SCENES, sceneVoice, type Shot, type View } from "./scenes";
 
-export interface Crew { town: Town; folks: readonly Neighbour[]; hero: Actor; camera: PerspectiveCamera; scene: World; models: Group; matter: Matter; flames: Flames }
+export interface Crew { town: Town; folks: readonly Neighbour[]; hero: Actor; camera: PerspectiveCamera; scene: World; models: Group; matter: Matter; flames: Flames; sails(turn: boolean): void }
 export interface Director {
   start(id: SceneId): void;
   /** Avance ; rend le sous-titre et l'endroit filmé, ou `null` quand c'est fini. */
@@ -49,25 +49,41 @@ function sparkle(): Mesh {
 const still = (at: Spot, id: Beast["id"], boss?: string): Beast => ({ id, ...(boss ? { boss } : {}), at, home: at, y: 0, heading: 0, hp: 1, mode: "roam", t: 0, sore: 9, seed: 3, shot: null });
 
 interface Extras { root: Group; act(fx: Effect | undefined, k: number, dt: number): void }
+const uses = (id: SceneId, fx: Effect): boolean => SCENES[id].shots.some((s) => s.fx === fx);
+/** Direction prise par une bête qui s'en va, et son allure. */
+const AWAY = 2.6, FAST = 6;
+/** Le chef de la scène : il gronde, bondit de sa cachette ou s'enfuit. */
+function castChief(id: SceneId, { models, matter, town }: Crew, middle: Spot): { actor: BeastActor; act(fx: Effect | undefined, k: number, dt: number): Beast } | null {
+  const { beast } = SCENES[id], boss = beast && bossOf(beast[0]);
+  if (!beast || !boss) return null;
+  const actor = castBestiary(boss.kind, models, matter, boss.id), arena = { x: middle.x + beast[1], z: middle.z + beast[2], r: 20, boxes: [], floor: (p: Spot) => floorAt(town, p) };
+  let state: Beast = { ...spawnBoss(arena, boss), heading: 0.35 }, out = !uses(id, "sort");
+  const moodOf = (runs: boolean, fx: Effect | undefined): Beast["mode"] => (runs ? "flee" : fx === "coup" ? "aim" : "roam");
+  return {
+    actor,
+    act: (fx, k, dt) => {
+      const runs = (fx === "fuite" || fx === "file") && k > 0.15, hops = fx === "sort" || (fx === "file" && runs), t = state.t + dt;
+      out ||= fx === "sort";
+      state = { ...state, t, mode: moodOf(runs, fx), y: hops ? Math.abs(Math.sin(t * 4.5)) * 1.1 : 0, heading: runs ? AWAY : state.heading, at: runs ? { x: state.at.x + Math.sin(AWAY) * FAST * dt, z: state.at.z + Math.cos(AWAY) * FAST * dt } : state.at };
+      // Caché : assez petit pour ne pas se voir.
+      return out ? state : { ...state, mode: "gone", t: 9 };
+    },
+  };
+}
 /** Le chef, le dragon, le roi et l'étincelle, seulement le temps d'une scène. */
 function castExtras(id: SceneId, crew: Crew, middle: Spot): Extras {
-  const { models, matter, town } = crew, { beast } = SCENES[id], root = new Group(), ground = (p: Spot): number => floorAt(town, p);
-  const spark = sparkle(), shadow = id === "nuit" ? silhouette(models, matter) : null, king = id === "aube" ? castBestiary("feufollet", models, matter, "roi-oublie") : null;
-  const boss = beast && bossOf(beast[0]), chief = boss ? castBestiary(boss.kind, models, matter, boss.id) : null;
-  let state = boss && beast ? { ...spawnBoss({ x: middle.x + beast[1], z: middle.z + beast[2], r: 20, boxes: [], floor: ground }, boss), heading: 0.35 } : null, clock = 0, fled = false;
+  const { models, matter, town } = crew, root = new Group(), ground = (p: Spot): number => floorAt(town, p), hand = SCENES[id].spark ?? [1.95, 1.28, 1.95];
+  const spark = sparkle(), shadow = uses(id, "ombre") ? silhouette(models, matter) : null, king = uses(id, "roi") ? castBestiary("feufollet", models, matter, "roi-oublie") : null, chief = castChief(id, crew, middle);
+  let clock = 0, fled = false;
   spark.visible = false;
-  root.add(spark, ...[shadow, king, chief].flatMap((a) => (a ? [a.root] : [])));
+  root.add(spark, ...[shadow, king, chief?.actor].flatMap((a) => (a ? [a.root] : [])));
   const show = (actor: BeastActor, b: Beast, dt: number): void => { actor.show(b, dt); actor.root.position.y += ground(b.at); };
   return {
     root,
     act: (fx, k, dt) => {
       clock += dt;
       if (fx === "fuite") fled = true;
-      if (chief && state) {
-        const runs = fx === "fuite" && k > 0.15;
-        state = { ...state, t: state.t + dt, mode: runs ? "flee" : fx === "coup" ? "aim" : "roam", heading: runs ? 2.6 : state.heading, at: runs ? { x: state.at.x + Math.sin(2.6) * 6 * dt, z: state.at.z + Math.cos(2.6) * 6 * dt } : state.at };
-        show(chief, state, dt);
-      }
+      if (chief) show(chief.actor, chief.act(fx, k, dt), dt);
       if (shadow) {
         show(shadow, { ...still(middle, "dragonnet"), heading: -Math.PI / 2, mode: "chase", t: clock }, dt);
         shadow.root.scale.setScalar(5);
@@ -77,16 +93,18 @@ function castExtras(id: SceneId, crew: Crew, middle: Spot): Extras {
         shadow.root.visible = fx === "ombre";
       }
       if (king) { show(king, still({ x: -32, z: -258 }, "feufollet", "roi-oublie"), dt); king.root.visible = fx === "roi"; }
+      const [x, y, z] = fled ? [0, 0.8, 0] : hand;
       spark.visible = fx === "lueur" || fled;
-      spark.position.set(middle.x + (fled ? 0 : 1.95), ground(middle) + (fled ? 0.8 : 1.28) + Math.sin(clock * 3) * 0.06, middle.z + (fled ? 0 : 1.95));
+      spark.position.set(middle.x + x, ground(middle) + y + Math.sin(clock * 3) * 0.06, middle.z + z);
       spark.scale.setScalar(1 + Math.sin(clock * 11) * 0.18);
     },
   };
 }
-/** La Flamme pendant la scène ; `null` : comme dans le jeu. */
-function burn(flames: Flames, fx: Effect | undefined): void {
+/** La Flamme et le moulin pendant la scène. */
+function burn({ flames, sails }: Crew, id: SceneId, fx: Effect | undefined): void {
   if (fx === "off") flames.light([]);
-  if (fx === "on") flames.light(["valdore"]);
+  if (fx === "on") flames.light(["valdore", SCENES[id].flame ?? "valdore"]);
+  if (fx === "ailes" || fx === "coince") sails(fx === "ailes");
 }
 
 interface Reel { id: SceneId; n: number; t: number; middle: Spot; places: Map<string, Spot>; extras: Extras; grey: boolean | null }
@@ -98,7 +116,7 @@ export function createDirector(crew: Crew): Director {
     const shot = SCENES[r.id].shots[r.n];
     r.t = 0;
     if (!shot) return;
-    burn(crew.flames, shot.fx);
+    burn(crew, r.id, shot.fx);
     if (shot.fx === "off") r.grey = true;
     if (shot.fx === "on") r.grey = false;
     if (shot.text && shot.who) say(sceneVoice(r.id, r.n), shot.who);

@@ -18,7 +18,7 @@ import { script } from "../src/ui/street/tale/script";
 const layout = JSON.parse(readFileSync(new URL("../public/rue/layout.json", import.meta.url), "utf8")) as Layout;
 const [bx, bz, deg] = layout.bakery;
 const town: Town = { boxes: layout.solids.map(boxOf), bakery: { x: bx, z: bz, turn: (deg * Math.PI) / 180 } };
-const folks = folkOf(town), here = { x: 0, z: 10 };
+const folks = folkOf(town).filter((f) => f.at.x > -50), here = { x: 0, z: 10 };
 const world = (more: Partial<World> = {}): World => ({ place: "town", folks, beasts: [], item: null, plant: () => ({ x: 40, z: 60 }), herd: () => ({ x: -30, z: 90 }), shore: () => ({ x: 80, z: 80 }), ...more });
 const den = { x: 300, z: 0, r: 16, boxes: [], floor: () => 0 };
 const going: Save = { ...FRESH, track: "mission" };
@@ -197,7 +197,9 @@ describe("guidage", () => {
     const chief = spawnBoss({ ...den, ...PLACES.taniere }, boss);
     expect(targetOf(tale(5, 3), world({ beasts: [chief] }), here)).toMatchObject({ kind: "beast", at: chief.at });
     expect([tale(0, 1), tale(0, 2), tale(1, 2), tale(2, 1), tale(3, 0), tale(5, 3)].map((s) => goalText(s, "wild"))).toEqual(["Va parler à Maître Froment", "Récolte des épis de blé : 0 sur 6", "Chasse, Taupe casquée : 0 sur 3", "Pêche au bord de l'eau : 0 sur 2", "Va jusqu'à la Flamme de Valdoré", "Bats le grand sanglier de mousse"]);
-    expect(targetOf(tale(6, 0), world(), here)?.at).toEqual(whoAt("baker"));
+    expect(targetOf(tale(10, 3), world(), here)?.at).toBe(PLACES.pre);
+    expect([goalText(tale(10, 3), "wild"), goalText(tale(6, 2), "wild")]).toEqual(["Bats le roi des gelées", "Va jusqu'à la place de Port-Mouette"]);
+    expect(targetOf(tale(99, 0), world(), here)?.at).toEqual(whoAt("baker"));
   });
   it("le but est dit en clair à chaque étape", () => {
     const said = (more: Partial<Save>, place: Place = "town"): string => goalText({ ...going, ...more }, place);

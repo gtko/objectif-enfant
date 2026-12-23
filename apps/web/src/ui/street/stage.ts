@@ -80,7 +80,7 @@ export async function startStreet(canvas: HTMLCanvasElement, options: StageOptio
   const cast: Cast = {
     town, region, folks, hero, beacon, camera, light,
     parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock), ...wildlife(scene, town, region, { assets, matter }),
-    director: createDirector({ town, folks, hero, camera, scene, models: assets.bestiary, matter, flames: region.flames }),
+    director: createDirector({ town, folks, hero, camera, scene, models: assets.bestiary, matter, flames: region.flames, sails: region.sails }),
   };
   radar.houses = assets.layout.houses;
   const play = createPlay(cast);
