@@ -1,5 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { pointsPerWeek, validatedEarly } from "@objectif-enfant/core";
+import { dayClosed, pointsPerWeek } from "@objectif-enfant/core";
 import { api, assetUrl, type SettledChild } from "../data/api";
 import type { Child, PointEvent, Reward } from "../data/types";
 import { artValue } from "../ui/art";
@@ -12,6 +12,7 @@ import { claimsOf } from "./Claims";
 import type { ParentCtx } from "./ParentApp";
 import { JokerPill, KidPanel } from "./KidPanel";
 import { isPaused, PresenceToggle } from "./Presence";
+import { ReopenDay } from "./ReopenDay";
 
 interface KidsTabProps { ctx: ParentCtx; parentName?: string; onShop?: () => void }
 
@@ -62,8 +63,10 @@ function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
   const { family } = ctx.data;
   const words = rhythmWords(family);
   const said = methodWords(family);
-  // Rythme quotidien : une fois la journée validée avant l'heure, plus rien à valider avant le lendemain.
-  const validated = words.daily && weeks.length > 0 && weeks.every((w) => validatedEarly(w.endAt, Date.now(), { timeZone: family.timezone, days: family.settleDays, hour: family.settleHour }));
+  // Rythme quotidien : une fois la journée validée, plus rien à valider avant le lendemain matin (la nuit compte avec la veille).
+  const calendar = { timeZone: family.timezone, days: family.settleDays, hour: family.settleHour };
+  const open = ctx.data.children.flatMap((c) => (c.week ? [{ open: c.week.endAt, last: c.lastWeek?.endAt ?? null }] : []));
+  const validated = words.daily && open.length > 0 && open.every((ends) => dayClosed(ends, Date.now(), calendar));
   const title = validated ? "Journée validée, à demain !" : `Bilan de la ${words.period} dans ${countdown(endAt ?? 0)}`;
   return (
     <section className="p-hero">
@@ -71,8 +74,9 @@ function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
       <div className="p-hero-text">
         <span className="p-eyebrow">Bonjour {parentName}</span>
         <h1>{endAt === null ? `Votre ${words.period} commence` : title}</h1>
-        <p>{validated ? "Les points sont dans les cagnottes, une nouvelle journée a commencé." : `Pépite versera les ${said.atBilan} dans les cagnottes.`}</p>
+        <p>{validated ? "Les points sont dans les cagnottes, une nouvelle journée a commencé. Un oubli ? Rouvre la journée, puis valide-la de nouveau." : `Pépite versera les ${said.atBilan} dans les cagnottes.`}</p>
         {words.daily && weeks.length > 0 && !validated && <ValidateDay ctx={ctx} />}
+        {validated && <ReopenDay ctx={ctx} />}
       </div>
       <div className="p-stats">
         {max > 0 && <div className="p-stat"><b>{kept} / {max}</b><span>{said.kept}</span></div>}

@@ -2,6 +2,12 @@
 
 Toutes les nouveautés d'Objectif Enfant, version par version.
 
+## [À venir]
+
+### Valider après minuit
+- Une journée va maintenant **jusqu'au matin (6 h)** : valider à minuit et demi ou à 1 h 30 compte pour la veille, et le soir suivant se valide normalement.
+- Nouveau bouton **« Rouvrir la journée »** une fois la journée validée : les points versés sont repris, vous corrigez un oubli, puis vous validez de nouveau. Si l'enfant a déjà dépensé ces points, sa journée reste validée.
+
 ## [0.7.0] - 2026-12-23
 
 L'aventure commence : chaque enfant a son héros en 3D, et toute l'app passe en heroic fantasy.

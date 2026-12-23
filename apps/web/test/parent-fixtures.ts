@@ -59,6 +59,6 @@ export function apiMock() {
   return {
     family: vi.fn(), children: vi.fn(), behaviors: vi.fn(), rewards: vi.fn(), redemptions: vi.fn(),
     child: vi.fn(), tap: vi.fn(), undo: vi.fn(), addChild: vi.fn(), pairingCode: vi.fn(), adjust: vi.fn(),
-    updateChild: vi.fn(), removeChild: vi.fn(), upload: vi.fn(), settleNow: vi.fn(), clearHistory: vi.fn(), setPresence: vi.fn(), surprise: vi.fn(), claims: vi.fn(), approveClaim: vi.fn(), refuseClaim: vi.fn(), pot: vi.fn(), createPot: vi.fn(), finishPot: vi.fn(), cancelPot: vi.fn(),
+    updateChild: vi.fn(), removeChild: vi.fn(), upload: vi.fn(), settleNow: vi.fn(), reopenDay: vi.fn(), clearHistory: vi.fn(), setPresence: vi.fn(), surprise: vi.fn(), claims: vi.fn(), approveClaim: vi.fn(), refuseClaim: vi.fn(), pot: vi.fn(), createPot: vi.fn(), finishPot: vi.fn(), cancelPot: vi.fn(),
   };
 }

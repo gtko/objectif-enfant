@@ -59,6 +59,7 @@ export const api = {
   addParent: (b: { name: string; email: string; password: string }) => request<{ parent: { id: string } }>("/family/parents", { body: b }),
   resetParentPassword: (id: string, password: string) => request<{ ok: true }>(`/family/parents/${id}/password`, { body: { password } }),
   removeParent: (id: string) => request<{ ok: true }>(`/family/parents/${id}`, { method: "DELETE" }),
+  reopenDay: () => request<{ reopened: string[]; spent: string[] }>("/family/reopen-day", { body: {} }),
   settleNow: () => request<{ settled: number; results: SettledChild[] }>("/family/settle-now", { body: {} }),
 
   children: () => request<{ children: Child[] }>("/children"),
