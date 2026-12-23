@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Street } from "../src/pages/Street";
 import { pad } from "../src/ui/scene/game";
-import { resetStreet, tell, wish } from "../src/ui/street/link";
+import { resetStreet, tell } from "../src/ui/street/link";
 import { FRESH } from "../src/ui/street/quest";
 
 const stage = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
@@ -11,7 +11,7 @@ vi.mock("../src/ui/street/voice", () => voice);
 vi.mock("../src/ui/street/stage", () => ({ startStreet: stage.start }));
 
 describe("<Street>", () => {
-  beforeEach(() => { localStorage.clear(); wish.travel = false; stage.stop.mockClear(); stage.start.mockReset().mockResolvedValue({ stop: stage.stop }); resetStreet(); });
+  beforeEach(() => { localStorage.clear(); stage.stop.mockClear(); stage.start.mockReset().mockResolvedValue({ stop: stage.stop }); resetStreet(); });
   afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
   it("montre le chargement, puis la mission jusqu'au bout", async () => {
     window.history.replaceState(null, "", "/rue?qualite=low&webgpu");
@@ -30,13 +30,11 @@ describe("<Street>", () => {
     unmount();
     await vi.waitFor(() => expect(stage.stop).toHaveBeenCalled());
   });
-  it("la chasse : passage, cœurs, vie du sanglier, potion, épée", () => {
+  it("la chasse : cœurs, vie du sanglier, potion, épée", () => {
     render(<Street />);
-    act(() => tell({ status: "ready", playing: true, near: "gate" }));
-    fireEvent.click(screen.getByRole("button", { name: "Vers la clairière" }));
-    expect(wish.travel).toBe(true);
-    act(() => tell({ place: "glade", foe: 0.4, hearts: 1, shout: "Bien joué !", save: { ...FRESH, potions: 1 } }));
-    expect(screen.getByRole("button", { name: "Rentrer en ville" })).toBeTruthy();
+    act(() => tell({ status: "ready", playing: true }));
+    expect(screen.queryByRole("button", { name: "Frapper" })).toBeNull();
+    act(() => tell({ place: "wild", foe: 0.4, hearts: 1, shout: "Bien joué !", save: { ...FRESH, potions: 1 } }));
     expect(screen.getByRole("progressbar", { name: "Vie du sanglier" }).getAttribute("value")).toBe("0.4");
     expect(screen.getByText("Bien joué !")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Boire une potion/ }));
@@ -54,7 +52,7 @@ describe("<Street>", () => {
     act(() => tell({ status: "ready", playing: true }));
     fireEvent.click(screen.getByRole("button", { name: "Son" }));
     expect(voice.music).toHaveBeenLastCalledWith(null);
-    act(() => tell({ place: "glade" }));
+    act(() => tell({ place: "wild" }));
     fireEvent.click(screen.getByRole("button", { name: "Son coupé" }));
     expect(voice.music).toHaveBeenLastCalledWith("chasse");
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);

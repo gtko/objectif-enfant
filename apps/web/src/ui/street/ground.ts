@@ -1,7 +1,19 @@
 /** Où l'on peut marcher dans la rue : obstacles en boîtes tournées, place ronde, intérieur de la boulangerie. Aucun rendu ici. */
 export interface Box { x: number; z: number; hw: number; hd: number; turn: number }
 export interface Spot { x: number; z: number }
-export interface Town { boxes: readonly Box[]; bakery: { x: number; z: number; turn: number }; /** Clairière : un simple rond, sans maison. */ round?: { x: number; z: number; r: number } }
+/** La campagne autour de la ville. */
+export interface Ground {
+  /** Vrai dans l'enceinte de Valdoré, où ce sont les règles de la ville qui comptent. */
+  inside(p: Spot): boolean;
+  height(p: Spot): number;
+  open(p: Spot): boolean;
+  /** Obstacles proches. */
+  near(p: Spot): readonly Box[];
+}
+export interface Town { boxes: readonly Box[]; bakery: { x: number; z: number; turn: number }; wide?: Ground }
+/** Trop raide pour grimper : le héros glisse le long de la pente. */
+const CLIMB = 1.15;
+const abroad = (town: Town, p: Spot): Ground | null => (town.wide && !town.wide.inside(p) ? town.wide : null);
 
 const RAD = Math.PI / 180;
 /** Rayon du héros, vu du dessus. */
@@ -21,7 +33,6 @@ export function toWorld(frame: { x: number; z: number; turn: number }, p: Spot):
 }
 
 export function indoors(town: Town, p: Spot): boolean {
-  if (town.round) return false;
   const l = toLocal(town.bakery, p);
   return Math.abs(l.x) < 3.62 && l.z > -3.62 && l.z < 3.75;
 }
@@ -31,8 +42,9 @@ function doorway(town: Town, p: Spot): boolean {
   return Math.abs(l.x - 1) < 0.36 && l.z > 3.3 && l.z < 4.9;
 }
 export function walkable(town: Town, p: Spot): boolean {
-  if (town.round) return Math.hypot(p.x - town.round.x, p.z - town.round.z) < town.round.r;
-  if (Math.abs(p.x) < 5.35 && p.z > -15 && p.z < 23.2) return true;
+  const far = abroad(town, p);
+  if (far) return far.open(p);
+  if (Math.abs(p.x) < (p.z > 23.2 ? 2.7 : 5.35) && p.z > -15 && p.z < (town.wide ? 28 : 23.2)) return true;
   return Math.hypot(p.x - PLAZA.x, p.z - PLAZA.z) < PLAZA.r || indoors(town, p) || doorway(town, p);
 }
 
@@ -49,16 +61,18 @@ export function pushOut(boxes: readonly Box[], p: Spot, body = BODY): Spot {
 
 /** Un pas : tout droit, sinon en glissant le long de l'obstacle. */
 export function stepTo(town: Town, from: Spot, dx: number, dz: number): Spot {
+  const far = abroad(town, from), boxes = far ? far.near(from) : town.boxes, high = far?.height(from) ?? 0;
   for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz]] as const) {
-    const to = pushOut(town.boxes, { x: from.x + mx, z: from.z + mz });
-    if (walkable(town, to)) return to;
+    const to = pushOut(boxes, { x: from.x + mx, z: from.z + mz }), long = Math.hypot(to.x - from.x, to.z - from.z);
+    if (walkable(town, to) && (!far || far.height(to) - high <= long * CLIMB + 0.001)) return to;
   }
   return from;
 }
 
 /** Hauteur du sol : pavé, trottoir, plancher. */
 export function floorAt(town: Town, p: Spot): number {
-  if (town.round) return 0;
+  const far = abroad(town, p);
+  if (far) return far.height(p);
   if (indoors(town, p)) return 0.04;
   const kerb = Math.abs(p.x) > 5.03 && p.z > -14 && p.z < 23;
   return kerb ? 0.12 : 0;
@@ -66,9 +80,10 @@ export function floorAt(town: Town, p: Spot): number {
 
 /** Où la caméra a le droit d'être : dans la même pièce que le héros, ou dans la rue. */
 function airy(town: Town, inside: boolean, p: Spot): boolean {
-  if (town.round) return Math.hypot(p.x - town.round.x, p.z - town.round.z) < town.round.r + 3;
+  const far = abroad(town, p);
+  if (far) return pushOut(far.near(p), p, 0.15) === p;
   if (inside) { const l = toLocal(town.bakery, p); return Math.abs(l.x) < 3.7 && l.z > -3.7 && l.z < 3.7; }
-  return (Math.abs(p.x) < 5.1 && p.z > -15 && p.z < 23.6) || Math.hypot(p.x - PLAZA.x, p.z - PLAZA.z) < 10.9;
+  return (Math.abs(p.x) < (p.z > 23.6 ? 2.6 : 5.1) && p.z > -15 && p.z < (town.wide ? 28 : 23.6)) || Math.hypot(p.x - PLAZA.x, p.z - PLAZA.z) < 10.9;
 }
 /** Recul possible de la caméra derrière le héros sans traverser un mur. */
 export function reachOf(town: Town, from: Spot, yaw: number, wanted: number): number {

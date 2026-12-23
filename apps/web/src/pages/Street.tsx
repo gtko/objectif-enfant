@@ -4,7 +4,7 @@ import { muted, setMuted } from "../ui/scene/sound";
 import type { Tier } from "../ui/street/gauge";
 import { goalText } from "../ui/street/guide";
 import { Guide } from "../ui/street/GuideHud";
-import { drink, type Near, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet, wish } from "../ui/street/link";
+import { drink, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet } from "../ui/street/link";
 import { NAMES } from "../ui/street/missions";
 import { readSave } from "../ui/street/save";
 import { Shop } from "../ui/street/ShopPanel";
@@ -16,7 +16,7 @@ import "./world.css";
 import "./street.css";
 
 const QUALITY: Readonly<Record<Tier, string>> = { high: "belle", medium: "moyenne", low: "légère" };
-const TALK = "M4 4h16v11H11l-5 5v-5H4z", GATE = "M5 21V10a7 7 0 0 1 14 0v11h-4V10a3 3 0 0 0-6 0v11z", SWORD = "M21 3l-1.5 5-7.5 7.5 1.5 1.5-1.5 1.5-2.2-2.2L5.5 20 4 18.5l3.7-3.8L5.5 12.5 7 11l1.5 1.5 8-8z", FLASK = "M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z";
+const TALK = "M4 4h16v11H11l-5 5v-5H4z", SWORD = "M21 3l-1.5 5-7.5 7.5 1.5 1.5-1.5 1.5-2.2-2.2L5.5 20 4 18.5l3.7-3.8L5.5 12.5 7 11l1.5 1.5 8-8z", FLASK = "M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z";
 
 /** Réglages d'essai dans l'adresse : `?qualite=high|medium|low` et `?webgpu`. WebGL 2 d'office : c'est le seul rendu vérifié pour l'instant. */
 function wishes(): { tier?: Tier | undefined; webgl: boolean } {
@@ -30,7 +30,7 @@ function Sound({ place }: Pick<StreetHud, "place">) {
   const flip = (): void => {
     setMuted(!off);
     setOff(!off);
-    if (off) { music(place === "glade" ? "chasse" : "village"); return; }
+    if (off) { music(place === "wild" ? "chasse" : "village"); return; }
     hush();
     music(null);
   };
@@ -40,19 +40,17 @@ function Purse({ hud: { save, place, hearts } }: { hud: StreetHud }) {
   return (
     <div className="st-purse">
       <span className="st-price" aria-label={`${save.coins} écus`}>{save.coins}</span>
-      {place === "glade" && <Hearts now={hearts} full={heartsOf(save)} />}
+      {place === "wild" && <Hearts now={hearts} full={heartsOf(save)} />}
       <Sound place={place} />
     </div>
   );
 }
-function act(near: Near): void { if (near === "gate") wish.travel = true; else if (near) speakTo(near); }
 function Actions({ hud: { near, place, save, hearts } }: { hud: StreetHud }) {
-  const label = near === "gate" ? (place === "town" ? "Vers la clairière" : "Rentrer en ville") : near && NAMES[near];
   return (
     <div className="w-actions">
-      {near && <button type="button" className="st-talk" onClick={() => act(near)}><Icon d={near === "gate" ? GATE : TALK} /><span>{label}</span></button>}
-      {place === "glade" && save.potions > 0 && <button type="button" className="st-drink" disabled={hearts >= heartsOf(save)} aria-label={`Boire une potion, il en reste ${save.potions}`} onClick={drink}><Icon d={FLASK} /><b>{save.potions}</b></button>}
-      {place === "glade" && <button type="button" className="w-hit" aria-label="Frapper" {...press("hit")}><Icon d={SWORD} /></button>}
+      {near && <button type="button" className="st-talk" onClick={() => speakTo(near)}><Icon d={TALK} /><span>{NAMES[near]}</span></button>}
+      {place === "wild" && save.potions > 0 && <button type="button" className="st-drink" disabled={hearts >= heartsOf(save)} aria-label={`Boire une potion, il en reste ${save.potions}`} onClick={drink}><Icon d={FLASK} /><b>{save.potions}</b></button>}
+      {place === "wild" && <button type="button" className="w-hit" aria-label="Frapper" {...press("hit")}><Icon d={SWORD} /></button>}
       <button type="button" className="w-jump" aria-label="Sauter" {...press("jump")}><Icon d={JUMP} /></button>
     </div>
   );
@@ -82,7 +80,7 @@ export function Street() {
   useEffect(() => {
     let stop: (() => void) | null = null, gone = false;
     tell({ save: readSave() });
-    const hide = (): void => { if (document.hidden) { hush(); music(null); } else if (streetNow().playing) music(streetNow().place === "glade" ? "chasse" : "village"); };
+    const hide = (): void => { if (document.hidden) { hush(); music(null); } else if (streetNow().playing) music(streetNow().place === "wild" ? "chasse" : "village"); };
     document.addEventListener("visibilitychange", hide);
     import("../ui/street/stage").then(async ({ startStreet }) => {
       if (gone || !canvas.current) return;

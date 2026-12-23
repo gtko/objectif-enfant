@@ -7,3 +7,5 @@ Voix des habitants, musiques et bruitages : générés avec ElevenLabs pour Obje
 Bestiaire (bestiaire.glb : vingt monstres, dix animaux, géant de glace, roi oublié, couronne) : modèles originaux réalisés dans Blender pour Objectif Enfant.
 Ressources, poissons, canne et flotteur (recolte.glb, et leurs images dans objets/) : modèles originaux réalisés dans Blender pour Objectif Enfant.
 Bruits de la récolte et de la pêche (boule, touche, plouf, prise, cueille) : calculés par programme pour Objectif Enfant.
+Région (region.glb) : maisons et ruines assemblées avec les packs CC0 ci-dessus ; sanctuaires, moulin, igloo, tente, dôme, palmier, cactus, roseaux et autres décors : modèles originaux réalisés dans Blender pour Objectif Enfant.
+Images des arbres lointains (tex/far.webp) : photographiées à partir des modèles ci-dessus.

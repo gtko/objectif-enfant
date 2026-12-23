@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Layout } from "../src/ui/street/assets";
 import { folkOf } from "../src/ui/street/crowd";
-import { boxOf, pushOut, type Spot, type Town, walkable } from "../src/ui/street/ground";
-import { ARCH, bearing, dropSpot, goalText, onRadar, type Place, targetOf, wayTo, type World } from "../src/ui/street/guide";
-import { type Beast, bites, bump, GATE, GLADE, gladeTown, HP, ROCKS, spawn, stepBeast, strike } from "../src/ui/street/hunt";
+import { boxOf, type Spot, type Town, walkable } from "../src/ui/street/ground";
+import { ARCH, bearing, DENS, dropSpot, goalText, onRadar, type Place, PORCH, targetOf, wayTo, type World } from "../src/ui/street/guide";
+import { type Arena, type Beast, bites, bump, HP, spawn, stepBeast, strike } from "../src/ui/street/hunt";
 import { HUNTS, LEVELS, MISSIONS, type Npc, PROPS, voiceLines } from "../src/ui/street/missions";
 import mouths from "../src/ui/street/mouths.json";
 import { type Act, beaten, choose, FRESH, huntOf, missionOf, PAY, pickUp, propOf, type Save, talk } from "../src/ui/street/quest";
@@ -15,6 +15,7 @@ const [bx, bz, deg] = layout.bakery;
 const town: Town = { boxes: layout.solids.map(boxOf), bakery: { x: bx, z: bz, turn: (deg * Math.PI) / 180 } };
 const folks = folkOf(town), here = { x: 0, z: 10 };
 const world = (more: Partial<World> = {}): World => ({ place: "town", folks, beasts: [], item: null, ...more });
+const den: Arena = { x: 300, z: 0, r: 16, boxes: [{ x: 306, z: 5, hw: 1, hd: 1, turn: 0 }], floor: () => 0 };
 const answerTo = (save: Save): Act => ({ do: "answer", rank: missionOf(save).riddles[save.level][2] });
 
 describe("textes et voix", () => {
@@ -86,7 +87,7 @@ describe("chasses", () => {
     expect(huntOf(paid.save).beast).toBe("boar");
   });
   it("la gelée bondit vers le héros et mord en l'air, sauf s'il saute", () => {
-    let [slime] = spawn("slime", 1) as [Beast];
+    let [slime] = spawn("slime", 1, den) as [Beast];
     const hero = { x: slime.at.x, z: slime.at.z + 4 }, seen = new Set<string>();
     let bitten = false;
     for (let i = 0; i < 400; i++) { slime = stepBeast(slime, hero, 0.02); seen.add(slime.mode); bitten ||= bites(slime, { at: hero, y: 0 }); }
@@ -95,14 +96,14 @@ describe("chasses", () => {
     expect(bites({ ...slime, mode: "hop", at: hero, y: 0.1 }, { at: hero, y: 1.2 })).toBe(false);
   });
   it("le sanglier vise, charge, puis reste étourdi contre un obstacle", () => {
-    let [boar] = spawn("boar", 1) as [Beast];
-    const hero = { x: GLADE.x, z: 6 }, seen: string[] = [];
-    for (let i = 0; i < 900; i++) { boar = stepBeast(boar, hero, 0.02); if (seen.at(-1) !== boar.mode) seen.push(boar.mode); expect(Math.hypot(boar.at.x - GLADE.x, boar.at.z)).toBeLessThan(GLADE.r); }
+    let [boar] = spawn("boar", 1, den) as [Beast];
+    const hero = { x: den.x, z: 6 }, seen: string[] = [];
+    for (let i = 0; i < 900; i++) { boar = stepBeast(boar, hero, 0.02); if (seen.at(-1) !== boar.mode) seen.push(boar.mode); expect(Math.hypot(boar.at.x - den.x, boar.at.z)).toBeLessThan(den.r); }
     expect(seen.slice(0, 5)).toEqual(["roam", "aim", "rush", "daze", "roam"]);
     expect(bites({ ...boar, mode: "rush", at: hero }, { at: hero, y: 0 })).toBe(true);
   });
   it("l'épée touche devant seulement, et le sanglier étourdi prend double dégât", () => {
-    const [slime] = spawn("slime", 1) as [Beast], [boar] = spawn("boar", 1) as [Beast];
+    const [slime] = spawn("slime", 1, den) as [Beast], [boar] = spawn("boar", 1, den) as [Beast];
     const from = (b: Beast, heading: number) => ({ at: { x: b.at.x, z: b.at.z - 1.5 }, heading });
     expect(strike(slime, from(slime, Math.PI), 1)).toBe(slime);
     const hurt = strike(slime, from(slime, 0), 1);
@@ -116,13 +117,6 @@ describe("chasses", () => {
     expect(bump(gone, gone.at)).toBe(gone.at);
     const pushed = bump(boar, { x: boar.at.x + 0.2, z: boar.at.z });
     expect(pushed.x).toBeCloseTo(boar.at.x + 0.95);
-  });
-  it("la clairière est ronde, avec ses rochers", () => {
-    const glade = gladeTown(town), [rock] = ROCKS;
-    expect(walkable(glade, GATE)).toBe(true);
-    expect(walkable(glade, { x: GLADE.x + 20, z: 0 })).toBe(false);
-    const inRock = { x: (rock?.x ?? 0) + 0.1, z: rock?.z ?? 0 };
-    expect(pushOut(glade.boxes, inRock)).not.toEqual(inRock);
   });
 });
 
@@ -158,29 +152,34 @@ describe("guidage", () => {
     expect(targetOf({ ...FRESH, step: "carry" }, world(), here)).toMatchObject({ kind: "npc", at: whoAt("seller") });
     expect(targetOf(FRESH, world({ folks: [] }), here)).toBeNull();
   });
-  it("pendant la chasse : Gontran, la porte, la bête la plus proche, la sortie", () => {
-    const hunt: Save = { ...FRESH, track: "hunt" }, fight: Save = { ...hunt, prey: "fight" }, beasts = spawn("slime", 3), last = beasts[2] as Beast;
+  it("pendant la chasse : Gontran, le repaire, la bête la plus proche, le retour", () => {
+    const hunt: Save = { ...FRESH, track: "hunt" }, fight: Save = { ...hunt, prey: "fight" }, beasts = spawn("slime", 3, den), last = beasts[2] as Beast;
     expect(targetOf(hunt, world(), here)?.at).toEqual(whoAt("hunter"));
-    expect(targetOf(fight, world(), here)).toMatchObject({ kind: "gate", at: ARCH });
-    expect(targetOf(fight, world({ place: "glade", beasts }), last.at)).toMatchObject({ kind: "beast", at: last.at });
-    expect(targetOf({ ...fight, prey: "back" }, world({ place: "glade" }), here)).toMatchObject({ kind: "gate", at: GATE });
+    expect(targetOf(fight, world(), here)).toMatchObject({ kind: "place", at: DENS.slime });
+    expect(targetOf(fight, world({ place: "wild", beasts }), last.at)).toMatchObject({ kind: "beast", at: last.at });
+    expect(targetOf({ ...fight, prey: "back" }, world({ place: "wild" }), here)?.at).toEqual(whoAt("hunter"));
   });
   it("le but est dit en clair à chaque étape", () => {
     const said = (more: Partial<Save>, place: Place = "town"): string => goalText({ ...FRESH, ...more }, place);
-    expect([said({}), said({ step: "fetch" }), said({ step: "carry" }), said({}, "glade")]).toEqual(["Va parler à Maître Froment", "Ramasse : un pain chaud", "Apporte un pain chaud à Capucine", "Rentre en ville par le portail"]);
+    expect([said({}), said({ step: "fetch" }), said({ step: "carry" })]).toEqual(["Va parler à Maître Froment", "Ramasse : un pain chaud", "Apporte un pain chaud à Capucine"]);
     const hunt = { track: "hunt" } as const;
     expect(said(hunt)).toContain("Gontran");
     expect(said({ ...hunt, prey: "back" })).toContain("Retourne voir");
-    expect(said({ ...hunt, prey: "back" }, "glade")).toContain("Rentre en ville");
+    expect(said({ ...hunt, prey: "back" }, "wild")).toContain("Rentre à Valdoré");
     expect(said({ ...hunt, prey: "fight" })).toContain("grande porte");
-    expect(said({ ...hunt, prey: "fight", kills: 1 }, "glade")).toContain("1 sur 3");
-    expect(said({ ...hunt, prey: "fight", hunt: 1 }, "glade")).toContain("sanglier");
+    expect(said({ ...hunt, prey: "fight", kills: 1 }, "wild")).toContain("1 sur 3");
+    expect(said({ ...hunt, prey: "fight", hunt: 1 }, "wild")).toContain("sanglier");
   });
   it("on passe par la porte de la boulangerie, jamais par le mur", () => {
     const inside = whoAt("baker") as Spot;
     expect(wayTo(town, here, inside)).not.toEqual(inside);
     expect(wayTo(town, inside, here)).not.toEqual(here);
     expect(wayTo(town, here, { x: 0, z: 0 })).toEqual({ x: 0, z: 0 });
+    const walled: Town = { ...town, wide: { inside: (p) => p.z < 26, height: () => 0, open: () => true, near: () => [] } }, out = { x: 40, z: 80 };
+    expect(wayTo(walled, here, out)).toEqual(ARCH);
+    expect(wayTo(walled, out, here)).toEqual(ARCH);
+    expect(wayTo(walled, ARCH, here)).toEqual(PORCH);
+    expect(wayTo(walled, out, { x: 0, z: 90 })).toEqual({ x: 0, z: 90 });
   });
   it("l'aiguille va à droite quand le but est à droite", () => {
     expect(bearing({ x: 0, z: 0 }, 0, { x: 0, z: -5 })).toBeCloseTo(0);

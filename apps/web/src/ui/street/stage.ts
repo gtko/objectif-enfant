@@ -7,15 +7,14 @@ import { type Engine, startEngine } from "./engine";
 import { openFight } from "./fight";
 import { Gauge, nextTier, TIERS, type Tier } from "./gauge";
 import { castGear } from "./gear";
-import { buildGlade } from "./glade";
 import { boxOf, type Town } from "./ground";
 import { type Eye, type Runner } from "./hero";
-import { gladeTown } from "./hunt";
 import { castActor } from "./actor";
 import { radar, streetNow, tell } from "./link";
 import { matterOf } from "./matter";
 import { type Cast, createPlay } from "./play";
 import { settle } from "./folks";
+import { buildRegion } from "./region/region";
 import { daylight } from "./sky";
 import { buildTown } from "./town";
 import { sfx } from "./voice";
@@ -23,7 +22,7 @@ import { sfx } from "./voice";
 export interface StageOptions { tier?: Tier | undefined; webgl?: boolean }
 export interface Stage { step(dt: number): void; render(): void; stop(): void; /** Pour les captures : place le héros et la caméra. */ put(runner: Partial<Runner>, eye?: Partial<Eye>): void }
 
-const townOf = ({ layout }: Assets): Town => ({ boxes: layout.solids.map(boxOf), bakery: { x: layout.bakery[0], z: layout.bakery[1], turn: (layout.bakery[2] * Math.PI) / 180 } });
+const townOf = ({ layout }: Assets): Town => ({ boxes: layout.solids.filter((s) => s[2] !== 30).map(boxOf), bakery: { x: layout.bakery[0], z: layout.bakery[1], turn: (layout.bakery[2] * Math.PI) / 180 } });
 
 interface Drive { engine: Engine; camera: PerspectiveCamera; step(dt: number): void; /** Qualité imposée dans l'adresse. */ fixed: Tier | undefined }
 /** Boucle d'images : taille de l'écran, pas de temps, mesure de fluidité. */
@@ -60,13 +59,13 @@ function drive(canvas: HTMLCanvasElement, { engine, camera, step, fixed }: Drive
 }
 
 export async function startStreet(canvas: HTMLCanvasElement, options: StageOptions = {}): Promise<Stage> {
-  const tier = options.tier ?? "high", scene = new Scene(), camera = new PerspectiveCamera(52, 16 / 9, 0.1, 260);
-  const assets = await loadAssets((part) => tell({ part })), town = townOf(assets), matter = matterOf(assets.texture), light = daylight(scene, TIERS[tier].shadow);
-  const streets = buildTown(assets, matter, light.sun), glade = buildGlade(assets, matter), stock = { props: assets.props, beasts: assets.beasts, matter };
+  const tier = options.tier ?? "high", scene = new Scene(), camera = new PerspectiveCamera(52, 16 / 9, 0.12, 1300);
+  const assets = await loadAssets((part) => tell({ part })), matter = matterOf(assets.texture), region = buildRegion(assets, matter), town = { ...townOf(assets), wide: region.ground }, light = daylight(scene, TIERS[tier].shadow);
+  const streets = buildTown(assets, matter, light.sun), stock = { props: assets.props, beasts: assets.beasts, matter };
   const hero = castActor(assets.people.hero, assets.moves, matter, { size: 0.76, head: 1.4, cloth: 0x4a5ea8, hair: 0x3a2618 }), beacon = castBeacon(), folks = settle(streets, town, assets, matter);
-  scene.add(streets, glade, hero.root, beacon.root);
+  scene.add(streets, region.root, hero.root, beacon.root);
   const cast: Cast = {
-    town, glade: gladeTown(town), scenery: { town: streets, glade }, folks, hero, beacon, camera, light,
+    town, region, folks, hero, beacon, camera, light,
     parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock), fight: openFight(scene, stock, sfx),
   };
   radar.houses = assets.layout.houses;

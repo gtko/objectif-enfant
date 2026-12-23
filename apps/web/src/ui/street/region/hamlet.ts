@@ -1,0 +1,102 @@
+/** Les villes et les lieux remarquables à l'écran : pièces répétées, moulins qui tournent, Flammes et feux de camp. */
+import { BoxGeometry, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicMaterial, Object3D } from "three/webgpu";
+import type { Box, Spot } from "../ground";
+import type { Matter } from "../matter";
+import { TOWNS } from "./atlas";
+import { RAMPART } from "./footing";
+import type { Land } from "./land";
+import { everyPiece, type Piece, solidOf } from "./villages";
+
+export type PartsOf = (model: string) => Mesh[];
+/** Feu animé et vitres opaques : de dehors, on ne doit pas voir la maison vide. */
+const STAND_IN: Readonly<Record<string, string>> = { MI_Fire: "MI_Flame", MI_WindowGlass: "MI_WindowPane" };
+const TINTED = /RoundTiles|Plaster|Brick/;
+/** Couleur propre à la ville : toits d'un côté, murs de l'autre. */
+const tintOf = (kind: string, p: Piece): number | undefined => (!TINTED.test(kind) ? undefined : /Tiles/.test(kind) ? p.roof : p.wall);
+const SPIN = "mill-sails", FIRES: Readonly<Record<string, readonly [lift: number, scale: number]>> = { shrine: [2.05, 2.6], campfire: [0.1, 0.9] };
+
+function matrixOf(land: Land, p: Piece, peg: Object3D): Matrix4 {
+  peg.position.set(p.x, (p.model === SPIN ? land.height({ x: -196, z: 62 }) : land.height(p)) + (p.lift ?? 0), p.z);
+  peg.rotation.set(0, p.turn, 0);
+  peg.scale.setScalar(p.scale);
+  peg.updateMatrix();
+  return peg.matrix.clone();
+}
+const NIGHT = new MeshBasicMaterial({ color: 0x1c140f });
+/** L'intérieur sombre d'une maison : sans lui, on voit le pré à travers la porte vitrée. */
+function castDark(b: Box, floor: number): Mesh {
+  const dark = new Mesh(new BoxGeometry(b.hw * 2 - 1.1, 2.9, b.hd * 2 - 1.1), NIGHT);
+  dark.position.set(b.x, floor + 1.6, b.z);
+  dark.rotation.y = b.turn ?? 0;
+  return dark;
+}
+/** Une ville : chaque modèle n'est dessiné qu'une fois, même posé dix fois. */
+export function castHamlet(land: Land, pieces: readonly Piece[], parts: PartsOf, matter: Matter): { root: Group; spinners: Object3D[] } {
+  const root = new Group(), peg = new Object3D(), kinds = new Map<string, Piece[]>(), spinners: Object3D[] = [];
+  for (const p of pieces) { const key = `${p.model}|${p.roof ?? ""}`; kinds.set(key, [...(kinds.get(key) ?? []), p]); }
+  const lay = (model: string, places: readonly Matrix4[], first: Piece): void => {
+    for (const part of parts(model)) {
+      const named = (part.material as Material).name, kind = STAND_IN[named] ?? named, tint = tintOf(kind, first), many = new InstancedMesh(part.geometry, matter(kind, tint === undefined ? { shade: true } : { shade: true, tint }), places.length);
+      places.forEach((m, i) => many.setMatrixAt(i, m.clone().multiply(part.matrixWorld)));
+      many.castShadow = kind !== "MI_Flame";
+      many.receiveShadow = true;
+      many.computeBoundingSphere();
+      root.add(many);
+    }
+  };
+  for (const list of kinds.values()) {
+    const first = list[0] as Piece;
+    if (first.model === SPIN) {
+      for (const p of list) { const hub = new Group(), wheel = new Group(); hub.applyMatrix4(matrixOf(land, p, peg)); for (const part of parts(SPIN)) { const m = new Mesh(part.geometry, matter("MI_Painted", { shade: true })); m.applyMatrix4(part.matrixWorld); m.castShadow = true; wheel.add(m); } spinners.push(wheel); root.add(hub.add(wheel)); }
+      continue;
+    }
+    lay(first.model, list.map((p) => matrixOf(land, p, peg)), first);
+    if (first.model.startsWith("house")) root.add(...list.flatMap((p) => solidOf(p).map((b) => castDark(b, land.height(p)))));
+    const fire = FIRES[first.model];
+    if (fire) lay("flame", list.map((p) => matrixOf(land, { ...p, lift: fire[0] * p.scale, scale: fire[1] * p.scale }, peg)), first);
+  }
+  return { root, spinners };
+}
+
+/** Le mur d'enceinte de Valdoré, crénelé, avec ses quatre tours. */
+export function castRampart(parts: PartsOf, matter: Matter): Group {
+  const root = new Group(), stone = matter("MI_UnevenBrick"), HIGH = 3.7;
+  const slab = (x: number, y: number, z: number, size: readonly [number, number, number]): void => {
+    const [w, h, d] = size, shape = new BoxGeometry(w, h, d), uv = shape.getAttribute("uv"), normal = shape.getAttribute("normal");
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * ((Math.abs(normal.getX(i)) > 0.5 ? d : w) / 2.4), uv.getY(i) * ((Math.abs(normal.getY(i)) > 0.5 ? d : h) / 2.4));
+    const block = new Mesh(shape, stone);
+    block.position.set(x, y, z);
+    block.castShadow = block.receiveShadow = true;
+    root.add(block);
+  };
+  // La façade sud existe déjà dans le décor de la ville.
+  for (const b of RAMPART.slice(0, 3)) {
+    slab(b.x, HIGH / 2 - 0.3, b.z, [b.hw * 2, HIGH + 0.6, b.hd * 2]);
+    const long = b.hw > b.hd, reach = (long ? b.hw : b.hd) - 2.4;
+    for (let v = -reach; v <= reach; v += 2.1) slab(b.x + (long ? v : 0), HIGH + 0.3, b.z + (long ? 0 : v), long ? [1.1, 0.7, 0.9] : [0.9, 0.7, 1.1]);
+  }
+  const corners = [[-1, 0], [1, 0], [-1, 2], [1, 2]].map(([sx = 0, k = 0]) => ({ x: sx * 19.4, z: k ? 24.6 : -41.5 }));
+  for (const c of corners) for (const part of parts("tower")) {
+    const named = (part.material as Material).name, m = new Mesh(part.geometry, matter(STAND_IN[named] ?? named, { shade: true }));
+    m.applyMatrix4(part.matrixWorld);
+    m.position.add({ x: c.x, y: -1.4, z: c.z });
+    m.castShadow = m.receiveShadow = true;
+    root.add(m);
+  }
+  return root;
+}
+
+export interface Hamlets { root: Group; follow(at: Spot, dt: number): void }
+/** Une ville lointaine n'est pas dessinée. */
+const SEEN = 270;
+export function buildHamlets(land: Land, parts: PartsOf, matter: Matter): Hamlets {
+  const root = new Group(), towns = everyPiece(land).map((pieces) => castHamlet(land, pieces, parts, matter)), wheels = towns.flatMap((t) => t.spinners);
+  root.add(...towns.map((t) => t.root), castRampart(parts, matter));
+  return {
+    root,
+    follow: (at, dt) => {
+      towns.forEach((t, i) => { const site = TOWNS[i]; t.root.visible = i === 0 || (site !== undefined && Math.hypot(site.at.x - at.x, site.at.z - at.z) < SEEN); });
+      for (const wheel of wheels) wheel.rotation.z += dt * 0.5;
+    },
+  };
+}

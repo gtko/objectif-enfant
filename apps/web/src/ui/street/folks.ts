@@ -10,7 +10,7 @@ import type { Npc } from "./missions";
 import { castMouth, type Mouth } from "./mouth";
 import { lipsOf } from "./voice";
 
-export interface Neighbour { folk: Folk; walk: Walk; actor: Actor; mouth: Mouth | null }
+export interface Neighbour { folk: Folk; walk: Walk; actor: Actor; mouth: Mouth }
 
 export function settle(parent: Group, town: Town, assets: Assets, matter: Matter): Neighbour[] {
   return folkOf(town).map((folk) => {
@@ -19,7 +19,7 @@ export function settle(parent: Group, town: Town, assets: Assets, matter: Matter
     actor.place(folk.at.x, floorAt(town, folk.at), folk.at.z, folk.heading);
     if (folk.hat) wearHat(head, assets.beasts, matter, { name: folk.hat, hooded: false });
     parent.add(actor.root);
-    return { folk, actor, walk: { at: folk.at, heading: folk.heading, next: 0 }, mouth: head ? castMouth(head, folk.body) : null };
+    return { folk, actor, walk: { at: folk.at, heading: folk.heading, next: 0 }, mouth: castMouth(actor.root) };
   });
 }
 /** Celui qui parle s'arrête, se tourne vers le héros et bouge les lèvres. */
@@ -31,6 +31,6 @@ export function liven(town: Town, folks: readonly Neighbour[], hero: Spot, talki
     n.actor.play(moving ? (runs ? "Jog_Fwd_Loop" : "Walk_Loop") : speaks ? "Idle_Talking_Loop" : n.folk.move, moving ? (runs ? 1 : pace) : 1);
     n.actor.place(walk.at.x, floorAt(town, walk.at), walk.at.z, walk.heading);
     n.actor.update(dt);
-    n.mouth?.move(lipsOf(n.folk.id), dt);
+    n.mouth.move(lipsOf(n.folk.id), dt);
   }
 }
