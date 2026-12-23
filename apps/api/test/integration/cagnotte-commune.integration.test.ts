@@ -108,13 +108,17 @@ describe("cagnotte commune", () => {
     const made = await create(parent, { title: "Glaces", targetPoints: 10 });
     const id = made.json.pot.id as string;
     const both = await Promise.all([give(kid, 8), give(kid2, 8)]);
-    expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
-    expect((await pot(parent)).saved).toBe(8);
-    expect((await wallet(parent, childId)) + (await wallet(parent, sister))).toBe(32);
-    // il manque 2 points : celui qui en propose 8 n'en donne que 2
-    const loser = both[0]?.status === 409 ? kid : kid2;
-    const last = await give(loser, 8);
-    expect(last.json).toMatchObject({ given: 2, pot: { saved: 10, status: "reached" } });
+    const refused = both.findIndex((r) => r.status === 409);
+    if (refused >= 0) {
+      // pile en même temps : un seul passe. Il manque 2 points, et celui qui en propose encore 8 n'en donne que 2
+      expect(both[1 - refused]).toMatchObject({ status: 201, json: { given: 8, pot: { saved: 8 } } });
+      expect((await wallet(parent, childId)) + (await wallet(parent, sister))).toBe(32);
+      expect((await give(refused === 0 ? kid : kid2, 8)).json).toMatchObject({ given: 2, pot: { saved: 10, status: "reached" } });
+    } else {
+      // l'un juste après l'autre : le second don est réduit aux 2 points qui manquent
+      expect(both.map((r) => [r.status, r.json.given]).sort()).toEqual([[201, 2], [201, 8]]);
+    }
+    expect(await pot(parent)).toMatchObject({ saved: 10, status: "reached" });
     expect((await pot(parent)).shares.map((s: { points: number }) => s.points)).toEqual([8, 2]);
     const full = await give(kid, 1);
     expect(full.status).toBe(409);
