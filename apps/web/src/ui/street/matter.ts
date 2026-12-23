@@ -1,6 +1,6 @@
 /** Matières de la rue, d'après le nom donné dans Blender. La lumière indirecte vient d'une image calculée par lancer de rayons. */
 import { Color, DataTexture, DoubleSide, EquirectangularReflectionMapping, FrontSide, LinearFilter, type Material, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, type Texture } from "three/webgpu";
-import { color, float, luminance, mix, mx_noise_float, normalView, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture as sample, time, uv, vec2, vec3 } from "three/tsl";
+import { cameraViewMatrix, color, float, luminance, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture as sample, time, uv, vec2, vec3, vec4 } from "three/tsl";
 import type { Assets } from "./assets";
 
 interface Look { map?: string; rough?: number; metal?: number; tint?: number; cut?: number; sway?: number; /** Couleur peinte sur les sommets. */ painted?: boolean; /** Lumière qui traverse les feuilles. */ glow?: number }
@@ -15,13 +15,14 @@ const LOOKS: Readonly<Record<string, Look>> = {
   Bark_NormalTree: { map: "Bark", rough: 0.9 }, Leaves_NormalTree: { map: "LeafTree", rough: 0.8, tint: 0xf2ffb8, glow: 0.18, cut: 0.4, sway: 0.05 },
   Leaves_Pine: { map: "LeafPine", rough: 0.8, tint: 0xd8ffc0, cut: 0.4, sway: 0.03 }, Leaves: { map: "Leaves", rough: 0.75, tint: 0xffffff, glow: 0.35, cut: 0.4, sway: 0.08 },
   Flowers: { map: "Flowers", rough: 0.7, glow: 0.35, cut: 0.4, sway: 0.08 }, Grass: { map: "Grass", rough: 0.8, cut: 0.4, sway: 0.1 }, MI_Vine: { map: "Vine", rough: 0.75, tint: 0xb9f060, glow: 0.08, cut: 0.4, sway: 0.02 },
-  Rocks: { map: "Rocks", rough: 0.9 }, Mushrooms: { map: "Mushrooms", rough: 0.6 }, MI_Page_Empty: { rough: 0.9, tint: 0xf3e2ba },
+  Bark_TwistedTree: { map: "BarkTwisted", rough: 0.9 }, Leaves_TwistedTree: { map: "LeafTwisted", rough: 0.8, tint: 0xffd0e8, glow: 0.25, cut: 0.4, sway: 0.05 }, Bark_DeadTree: { map: "BarkDead", rough: 0.9 },
+  Rocks: { map: "Rocks", rough: 0.9, tint: 0xffffff }, Mushrooms: { map: "Mushrooms", rough: 0.6 }, MI_Page_Empty: { rough: 0.9, tint: 0xf3e2ba },
   MI_Beast: { rough: 0.8, painted: true }, MI_Gloss: { rough: 0.14, painted: true }, MI_Gold: { rough: 0.28, metal: 0.9, painted: true }, MI_Steel: { rough: 0.35, metal: 0.8, painted: true },
   MI_Ranger: { map: "Ranger", rough: 0.75 }, MI_Peasant: { map: "Peasant", rough: 0.85 }, MI_Superhero_Male: { map: "SkinM", rough: 0.55 }, MI_Superhero_Female: { map: "SkinF", rough: 0.55 },
-  MI_Eyes: { map: "Eye", rough: 0.15 }, MI_Hair_1: { map: "Hair1", rough: 0.6 }, MI_Hair_2: { map: "Hair2", rough: 0.6 },
+  MI_Mouth: { rough: 0.45, painted: true }, MI_Eyes: { map: "Eye", rough: 0.15 }, MI_Hair_1: { map: "Hair1", rough: 0.6 }, MI_Hair_2: { map: "Hair2", rough: 0.6 },
 };
 /** Ces textures n'ont pas de carte de relief. */
-const FLAT = new Set(["MetalOrnaments", "SkinM", "SkinF", "Eye", "LeafTree", "LeafPine", "Leaves", "Flowers", "Grass", "Vine", "Rocks", "Mushrooms"]);
+const FLAT = new Set(["MetalOrnaments", "SkinM", "SkinF", "Eye", "LeafTree", "LeafPine", "Leaves", "Flowers", "Grass", "Vine", "Rocks", "Mushrooms", "BarkTwisted", "LeafTwisted", "BarkDead"]);
 /** Valeur maximale codée dans les images de lumière (racine carrée sur 8 bits). */
 const LIGHT_RANGE = 6;
 /** Ombres un peu débouchées : sur une tablette, le bleu profond des façades nord se lisait mal. */
@@ -43,7 +44,7 @@ export function mirrorSky(): Texture {
   return t;
 }
 
-export interface MatterOptions { /** Image de lumière à poser. */ light?: "near" | "far"; /** Teinture d'une tenue : l'étoffe prend cette couleur et garde ses plis. */ dye?: number }
+export interface MatterOptions { /** Image de lumière à poser. */ light?: "near" | "far"; /** Teinture d'une tenue : l'étoffe prend cette couleur et garde ses plis. */ dye?: number; /** Ombres douces peintes sur les sommets : bâtiments et plantes de la région. */ shade?: boolean; /** Couleur propre à une ville. */ tint?: number }
 export type Matter = (name: string, options?: MatterOptions) => Material;
 
 function water(): Material {
@@ -65,16 +66,16 @@ function jelly(sky: Texture): Material {
   m.opacityNode = rim.mul(0.4).add(0.72).min(0.97);
   return m;
 }
-function meadow(): Material {
-  const m = new MeshStandardNodeMaterial({ roughness: 0.95 }), p = positionWorld.xz, far = p.sub(vec2(300, 0)).length();
-  const wide = mx_noise_float(p.mul(0.22)).mul(0.5).add(0.5), fine = mx_noise_float(p.mul(3.1)).mul(0.5).add(0.5), worn = smoothstep(9, 3, far.add(mx_noise_float(p.mul(0.5)).mul(4)));
-  const green = mix(mix(color(0x4a7a26), color(0x94b843), smoothstep(0.25, 0.8, wide)), color(0x3a6420), fine.mul(0.5));
-  m.colorNode = mix(green, mix(color(0x8f7443), color(0xb59a62), fine), worn.mul(0.55));
-  return m;
-}
 function fire(): Material {
   const m = new MeshBasicNodeMaterial();
   m.colorNode = mix(color(0xff4a08), color(0xffd35a), smoothstep(0, 0.3, positionLocal.y.sub(1.1))).mul(float(2.4).add(sin(time.mul(11)).mul(0.35)).add(sin(time.mul(17.3)).mul(0.25)));
+  return m;
+}
+/** Grande flamme des villes : jaune au cœur, orange à la pointe, qui danse. */
+function flame(): Material {
+  const m = new MeshBasicNodeMaterial(), high = positionGeometry.y.mul(0.5).add(0.5).clamp(0, 1);
+  m.colorNode = mix(color(0xffe27a), color(0xff5a10), smoothstep(0.1, 0.8, high)).mul(float(2.2).add(sin(time.mul(9)).mul(0.25)));
+  m.positionNode = positionLocal.add(vec3(sin(time.mul(7).add(high.mul(6))).mul(high).mul(0.22), sin(time.mul(12)).mul(high).mul(0.14), sin(time.mul(8.3).add(high.mul(5))).mul(high).mul(0.18)));
   return m;
 }
 function glass(sky: Texture): Material {
@@ -85,31 +86,35 @@ function glass(sky: Texture): Material {
 
 interface Palette { texture: Assets["texture"]; sky: Texture }
 /** Pose les images d'une matière : couleur, relief, teinture. */
-function drape(m: MeshStandardNodeMaterial, l: Look, dye: number | undefined, texture: Assets["texture"]): void {
+function drape(m: MeshStandardNodeMaterial, l: Look, { dye, tint, shade }: MatterOptions, texture: Assets["texture"]): void {
   if (!l.map) return;
   const image = texture(l.map);
   m.map = image;
   if (!FLAT.has(l.map)) m.normalMap = texture(`${l.map}-n`);
   if (dye !== undefined) m.colorNode = dyed(image, dye);
+  if (tint !== undefined) m.colorNode = dyed(image, tint, 1);
   if (l.glow) m.emissiveNode = sample(image, uv()).rgb.mul(color(m.color)).mul(l.glow);
+  // L'herbe de la campagne prend la lumière du sol qui la porte : sinon elle paraît noire.
+  if (shade && l.cut) { m.normalNode = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz; m.colorNode = sample(image, uv()).mul(vec4(color(m.color), 1)).mul(vec4(1.75, 1.75, 1.6, 1)); }
 }
-function dress(l: Look, { light, dye }: MatterOptions, { texture, sky }: Palette): Material {
-  const { tint = 0xffffff, rough = 0.8, metal = 0, cut = 0, sway } = l;
-  const m = new MeshStandardNodeMaterial({ color: tint, roughness: rough, metalness: metal, vertexColors: Boolean(light) || Boolean(l.painted), side: cut ? DoubleSide : FrontSide, alphaTest: cut });
-  drape(m, l, dye, texture);
+function dress(l: Look, options: MatterOptions, { texture, sky }: Palette): Material {
+  const { light, shade } = options, { tint = 0xffffff, rough = 0.8, metal = 0, cut = 0, sway } = l;
+  const m = new MeshStandardNodeMaterial({ color: tint, roughness: rough, metalness: metal, vertexColors: Boolean(light) || Boolean(l.painted) || Boolean(shade), side: cut || (shade && l.painted) ? DoubleSide : FrontSide, alphaTest: cut });
+  drape(m, l, options, texture);
   if (metal) m.envMap = sky;
   if (light) m.lightMapNode = decode(texture(`light-${light}`));
-  if (sway) m.positionNode = positionLocal.add(breeze(sway));
+  if (sway) m.positionNode = positionLocal.add(breeze(sway, Boolean(shade)));
   return m;
 }
 
 /** Fabrique de matières ; chaque combinaison n'est créée qu'une fois. */
 export function matterOf(texture: Assets["texture"]): Matter {
   const cache = new Map<string, Material>(), sky = mirrorSky();
-  const special: Readonly<Record<string, () => Material>> = { MI_Water: water, MI_Fire: fire, MI_Grass: grass, MI_Meadow: meadow, MI_Jelly: () => jelly(sky), MI_WindowGlass: () => glass(sky) };
+  const special: Record<string, () => Material> = { MI_Water: water, MI_Fire: fire, MI_Grass: grass, MI_Jelly: () => jelly(sky), MI_WindowGlass: () => glass(sky), MI_Flame: flame };
   const paint = (name: string, options: MatterOptions): Material => special[name]?.() ?? dress(LOOKS[name] ?? {}, options, { texture, sky });
+  special.MI_WindowPane = () => new MeshStandardNodeMaterial({ color: 0x4b6274, roughness: 0.15, metalness: 0.3, envMap: sky });
   return (name, options = {}) => {
-    const key = `${name}|${options.light ?? ""}|${options.dye ?? ""}`, known = cache.get(key);
+    const key = `${name}|${options.light ?? ""}|${options.dye ?? ""}|${options.shade ? "s" : ""}|${options.tint ?? ""}`, known = cache.get(key);
     if (known) return known;
     const made = paint(name, options);
     made.name = key;
@@ -123,13 +128,14 @@ function decode(image: Texture) {
   // Un peu moins de couleur dans la lumière : les bougies restent chaudes sans tout peindre en orange.
   return mix(vec3(luminance(lit)), lit, 0.78);
 }
-function dyed(image: Texture, dye: number) {
+function dyed(image: Texture, dye: number, share = 0.72) {
   const raw = sample(image, uv()).rgb;
-  return mix(raw, color(dye).mul(luminance(raw).mul(3.2)), 0.72);
+  return mix(raw, color(dye).mul(luminance(raw).mul(3.2)), share);
 }
 /** Vent léger, plus fort en hauteur. */
-function breeze(force: number) {
+function breeze(force: number, planted: boolean) {
+  const high = planted ? positionGeometry.y.add(1) : positionLocal.y.min(4).mul(0.5);
   const gust = sin(time.mul(1.5).add(positionWorld.x.mul(0.4)).add(positionWorld.z.mul(0.3))).add(sin(time.mul(3.6).add(positionLocal.x.mul(2))).mul(0.4));
-  const push = vec2(1, 0.5).mul(gust).mul(force).mul(positionLocal.y.min(4).mul(0.5));
+  const push = vec2(1, 0.5).mul(gust).mul(force).mul(high);
   return vec3(push.x, 0, push.y);
 }

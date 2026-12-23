@@ -14,12 +14,12 @@ function dome(): Mesh {
   const drift = vec3(ray.x.div(up.add(0.18)), ray.z.div(up.add(0.18)), time.mul(0.006));
   const cloud = smoothstep(0.02, 0.5, mx_fractal_noise_float(drift.mul(1.1), 4)).mul(smoothstep(0.03, 0.22, up)).mul(0.85);
   paint.colorNode = mix(blue, color(0xfff6ea), cloud).add(color(0xffc880).mul(pow(sun, float(28)).mul(0.45)));
-  const mesh = new Mesh(new SphereGeometry(180, 32, 20), paint);
+  const mesh = new Mesh(new SphereGeometry(1200, 32, 20), paint);
   mesh.frustumCulled = false;
   return mesh;
 }
 
-export interface Daylight { group: Group; sun: DirectionalLight; /** Lumière du ciel, pour ce qui bouge. */ ambient: HemisphereLight; follow(x: number, z: number): void }
+export interface Daylight { group: Group; sun: DirectionalLight; /** Lumière du ciel, pour ce qui bouge. */ ambient: HemisphereLight; follow(at: { x: number; y: number; z: number }): void }
 
 /** `shadow` : définition de la carte d'ombres. Le soleil suit le héros pour garder des ombres nettes autour de lui. */
 export function daylight(scene: Scene, shadow: number): Daylight {
@@ -33,15 +33,15 @@ export function daylight(scene: Scene, shadow: number): Daylight {
   const ambient = new HemisphereLight(0xa9c8ff, 0x9a8a62, 1.5);
   group.add(sky, sun, sun.target, ambient);
   scene.background = new Color(HAZE);
-  scene.fog = new FogExp2(HAZE, 0.009);
+  scene.fog = new FogExp2(HAZE, 0.0034);
   scene.add(group);
   /** Déplacement par pas : sinon le bord des ombres tremble quand on marche. */
   const snap = (v: number): number => Math.round(v / 4) * 4;
-  const follow = (x: number, z: number): void => {
-    sun.target.position.set(snap(x), 0, snap(z));
+  const follow = ({ x, y, z }: { x: number; y: number; z: number }): void => {
+    sun.target.position.set(snap(x), snap(y), snap(z));
     sun.position.copy(SUN).multiplyScalar(1.6).add(sun.target.position);
-    sky.position.set(x, 0, z);
+    sky.position.set(x, y, z);
   };
-  follow(0, 0);
+  follow({ x: 0, y: 0, z: 0 });
   return { group, sun, ambient, follow };
 }

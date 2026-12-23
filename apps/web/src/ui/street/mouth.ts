@@ -1,49 +1,32 @@
-/** Une bouche de dessin animé posée sur le visage : elle s'ouvre avec la voix enregistrée. */
-import { CircleGeometry, DoubleSide, Group, Mesh, MeshBasicNodeMaterial, type Object3D, RingGeometry } from "three/webgpu";
-import type { Who } from "./assets";
+/** La bouche du modèle : la voix enregistrée ouvre la mâchoire et façonne les vraies lèvres du visage. */
+import type { Mesh, Object3D } from "three/webgpu";
 import type { Lips } from "./voice";
 
-/** Place des lèvres dans le repère de l'os de la tête, mesurée sur les deux visages du kit. */
-const FACES = { man: { y: 0.026, z: 0.119, size: 1 }, woman: { y: 0.052, z: 0.163, size: 0.82 } } as const;
-const faceOf = (body: Who) => (body === "seller" || body === "walker" ? FACES.woman : FACES.man);
-const inks = new Map<number, MeshBasicNodeMaterial>();
-const ink = (hex: number): MeshBasicNodeMaterial => {
-  const known = inks.get(hex) ?? new MeshBasicNodeMaterial({ color: hex, side: DoubleSide });
-  inks.set(hex, known);
-  return known;
-};
-function part(shape: CircleGeometry | RingGeometry, hex: number, z: number): Mesh {
-  const mesh = new Mesh(shape, ink(hex));
-  mesh.position.z = z;
-  return mesh;
+/** Formes préparées dans le fichier du personnage, dans cet ordre. */
+const JAW = 0, ROUND = 1, WIDE = 2;
+export interface Mouth { /** Lèvres voulues ; `null` : bouche au repos. */ move(lips: Lips | null, dt: number): void }
+
+/** Ouverture de la mâchoire selon la forme des lèvres : « ou », « a », « i ». */
+const DROP = [0.7, 1, 0.75] as const;
+function shapeOf(lips: Lips | null): number[] {
+  if (!lips) return [0, 0, 0];
+  const { open, shape } = lips, shaped = Math.min(1, open * 1.6);
+  return [open * (DROP[shape] ?? 1), shape === 0 ? shaped : 0, shape === 2 ? shaped : 0];
 }
-/** Demi-disque du haut (dents) ou du bas (langue). */
-const half = (r: number, from: number): CircleGeometry => new CircleGeometry(r, 16, from, Math.PI);
+/** Visage, intérieur de la bouche et barbe bougent ensemble. */
+const facesOf = (body: Object3D): number[][] => {
+  const found: number[][] = [];
+  body.traverse((o) => { const { morphTargetInfluences: shapes } = o as Mesh; if (shapes?.length === 3) found.push(shapes); });
+  return found;
+};
 
-export interface Mouth { root: Group; /** Lèvres voulues ; `null` : bouche fermée. */ move(lips: Lips | null, dt: number): void }
-const WIDE = [0.72, 1, 1.22] as const, TALL = [1.05, 1, 0.72] as const;
-
-export function castMouth(head: Object3D, body: Who): Mouth {
-  const root = new Group(), face = faceOf(body), teeth = part(half(0.86, 0), 0xfff6ea, 0.0012), tongue = part(half(0.62, Math.PI), 0xe2606a, 0.0014);
-  teeth.scale.y = 0.42;
-  teeth.position.y = 0.5;
-  tongue.scale.y = 0.5;
-  tongue.position.y = -0.34;
-  root.add(part(new RingGeometry(0.94, 1.22, 22), 0xa8503f, 0.0006), part(new CircleGeometry(1, 22), 0x3a0d12, 0.001), teeth, tongue);
-  root.position.set(0, face.y, face.z);
-  root.rotation.x = -0.05;
-  root.visible = false;
-  head.add(root);
-  let open = 0, wide = 1, tall = 1;
+export function castMouth(body: Object3D): Mouth {
+  const faces = facesOf(body), now = [0, 0, 0];
   return {
-    root,
     move: (lips, dt) => {
-      const t = Math.min(1, dt * 22);
-      open += ((lips?.open ?? 0) - open) * t;
-      wide += ((WIDE[lips?.shape ?? 1] ?? 1) - wide) * t;
-      tall += ((TALL[lips?.shape ?? 1] ?? 1) - tall) * t;
-      root.visible = open > 0.07;
-      root.scale.set(face.size * 0.021 * wide * (0.8 + open * 0.2), face.size * 0.0225 * tall * Math.max(0.08, open), 1);
+      const want = shapeOf(lips), t = 1 - Math.exp(-dt * 20);
+      for (const k of [JAW, ROUND, WIDE]) now[k] = (now[k] ?? 0) + ((want[k] ?? 0) - (now[k] ?? 0)) * t;
+      for (const shapes of faces) now.forEach((v, k) => { shapes[k] = v; });
     },
   };
 }

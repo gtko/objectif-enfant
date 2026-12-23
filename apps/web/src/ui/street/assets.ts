@@ -16,7 +16,7 @@ export interface Layout {
 export const PEOPLE = ["hero", "baker", "seller", "walker", "smith"] as const;
 export type Who = (typeof PEOPLE)[number];
 export interface Assets {
-  street: Group; plants: Group; /** Colis, armes, herbes. */ props: Group; /** Monstres et chapeaux. */ beasts: Group; layout: Layout; people: Record<Who, Group>; moves: AnimationClip[];
+  street: Group; plants: Group; /** Colis, armes, herbes. */ props: Group; /** Maisons, objets et plantes de la région. */ region: Group; /** Monstres et chapeaux. */ beasts: Group; layout: Layout; people: Record<Who, Group>; moves: AnimationClip[];
   /** Texture peinte, ou carte de relief si le nom finit par « -n ». */
   texture(name: string): Texture;
   /** Attend les images demandées, pour ne jamais montrer un décor noir. */
@@ -31,7 +31,7 @@ export async function loadAssets(onPart: Tick): Promise<Assets> {
   const models = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder), images = new TextureLoader(manager), cache = new Map<string, Texture>(), waiting: Promise<void>[] = [];
   const model = (name: string) => models.loadAsync(`${BASE}${name}.glb`);
   const layout = new FileLoader(manager).setResponseType("json").loadAsync(`${BASE}layout.json`) as unknown as Promise<Layout>;
-  const [street, plants, moves, props, beasts, plan, ...people] = await Promise.all([model("street"), model("plants"), model("moves"), model("props"), model("beasts"), layout, ...PEOPLE.map(model)]);
+  const [street, plants, moves, props, beasts, region, plan, ...people] = await Promise.all([model("street"), model("plants"), model("moves"), model("props"), model("beasts"), model("region"), layout, ...PEOPLE.map(model)]);
   const texture = (name: string): Texture => {
     const known = cache.get(name);
     if (known) return known;
@@ -44,7 +44,7 @@ export async function loadAssets(onPart: Tick): Promise<Assets> {
     cache.set(name, made);
     return made;
   };
-  return { street: street.scene, plants: plants.scene, props: props.scene, beasts: beasts.scene, moves: moves.animations, layout: plan, texture, settled: () => Promise.all(waiting), people: Object.fromEntries(PEOPLE.map((who, i) => [who, people[i]?.scene])) as Record<Who, Group> };
+  return { street: street.scene, plants: plants.scene, props: props.scene, beasts: beasts.scene, region: region.scene, moves: moves.animations, layout: plan, texture, settled: () => Promise.all(waiting), people: Object.fromEntries(PEOPLE.map((who, i) => [who, people[i]?.scene])) as Record<Who, Group> };
 }
 
 export const meshesOf = (root: Group): Mesh[] => {

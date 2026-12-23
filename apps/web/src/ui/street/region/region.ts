@@ -1,0 +1,35 @@
+/** La région entière autour de Valdoré : sol, eau, villes et plantes, d'un seul tenant et sans écran d'attente. */
+import { Group } from "three/webgpu";
+import { type Assets, meshesOf } from "../assets";
+import type { Tier } from "../gauge";
+import type { Ground, Spot } from "../ground";
+import type { Matter } from "../matter";
+import { buildFlora, REACH } from "./flora";
+import { footing } from "./footing";
+import { buildHamlets, type PartsOf } from "./hamlet";
+import { raiseLand } from "./land";
+import { Garden } from "./sow";
+import { buildTerrain, grain } from "./terrain";
+
+export interface Region { root: Group; ground: Ground; follow(at: Spot, tier: Tier, dt: number): void }
+
+/** Retrouve un modèle par son nom dans les trois fichiers de décor. */
+export function shelf(assets: Pick<Assets, "plants" | "props" | "region">): PartsOf {
+  const kept = new Map<string, ReturnType<PartsOf>>();
+  return (model) => {
+    const known = kept.get(model);
+    if (known) return known;
+    const found = assets.region.getObjectByName(model) ?? assets.plants.getObjectByName(model) ?? assets.props.getObjectByName(model), parts = found ? meshesOf(found as Group) : [];
+    kept.set(model, parts);
+    return parts;
+  };
+}
+export function buildRegion(assets: Assets, matter: Matter): Region {
+  const land = raiseLand(), garden = new Garden(land), parts = shelf(assets), root = new Group();
+  const hamlets = buildHamlets(land, parts, matter), flora = buildFlora(garden, parts, { matter, atlas: assets.texture("far") });
+  root.add(buildTerrain(land, grain()), hamlets.root, flora.root);
+  return {
+    root, ground: footing(land, garden),
+    follow: (at, tier, dt) => { hamlets.follow(at, dt); flora.follow(at, REACH[tier]); },
+  };
+}

@@ -4,6 +4,7 @@ import { lights } from "three/tsl";
 import { type Assets, type Layout, meshesOf } from "./assets";
 import { toWorld } from "./ground";
 import type { Matter } from "./matter";
+import { WALLS } from "./region/atlas";
 
 /** Zone de Blender (nom du groupe) et image de lumière qui la concerne. */
 const LIGHT: Readonly<Record<string, "near" | "far">> = { bakery: "near", pave: "near", z1: "far", z2: "far", z3: "far" };
@@ -12,14 +13,15 @@ const zoneOf = (m: Mesh): string => (LIGHT[m.name] ? m.name : (m.parent?.name ??
 
 function buildStreet(assets: Assets, matter: Matter, sun: DirectionalLight): Group {
   const group = new Group(), onlySun = lights([sun]);
-  for (const mesh of meshesOf(assets.street)) {
+  for (const mesh of [...meshesOf(assets.street), ...meshesOf(assets.region).filter((m) => [m.name, m.parent?.name].includes("town-back"))]) {
     const light = LIGHT[zoneOf(mesh)], kind = nameOf(mesh), shiny = kind === "MI_WindowGlass" || kind === "MI_Water" || kind === "MI_Fire";
     const material = matter(kind, light && !shiny ? { light } : {}) as MeshStandardNodeMaterial;
     // Le ciel et les rebonds sont déjà dans l'image de lumière : seul le soleil s'y ajoute.
     if (light && !shiny) material.lightsNode = onlySun;
+    if (kind === "MI_Grass") continue;
     const placed = new Mesh(mesh.geometry, material);
     placed.applyMatrix4(mesh.matrixWorld);
-    placed.castShadow = !shiny && kind !== "MI_Grass";
+    placed.castShadow = !shiny;
     placed.receiveShadow = !shiny;
     group.add(placed);
   }
@@ -66,8 +68,8 @@ function hearth({ bakery: [x, z, degrees] }: Layout): Mesh {
   return back;
 }
 
-/** Les arbres des collines ne portent pas d'ombre : on ne les voit que de loin. */
-const inTown = ({ elements: e }: Matrix4): boolean => Math.abs(e[12] ?? 0) < 13 && Math.abs((e[14] ?? 0) + 4) < 30;
+/** Hors des murs, c'est la région qui plante ses propres arbres. */
+const inTown = ({ elements: e }: Matrix4): boolean => Math.abs(e[12] ?? 0) < WALLS.x - 2 && (e[14] ?? 0) > WALLS.north + 2 && (e[14] ?? 0) < WALLS.south;
 
 function buildPlants(assets: Assets, matter: Matter): Group {
   const group = new Group(), models = new Map<string, Mesh[]>(), spots = new Map<string, Matrix4[]>();
@@ -76,16 +78,15 @@ function buildPlants(assets: Assets, matter: Matter): Group {
     models.set(name, [...(models.get(name) ?? []), mesh]);
   }
   for (const [name, matrix] of assets.layout.plants) {
-    const place = new Matrix4().fromArray(matrix), key = `${name}|${inTown(place) ? "ici" : "loin"}`;
-    spots.set(key, [...(spots.get(key) ?? []), place]);
+    const place = new Matrix4().fromArray(matrix);
+    if (inTown(place)) spots.set(name, [...(spots.get(name) ?? []), place]);
   }
-  for (const [key, places] of spots) {
-    const [name = "", where] = key.split("|");
+  for (const [name, places] of spots) {
     for (const mesh of models.get(name) ?? []) {
       const many = new InstancedMesh(mesh.geometry, matter(nameOf(mesh)) as Material, places.length);
       places.forEach((m, i) => many.setMatrixAt(i, m.clone().multiply(mesh.matrixWorld)));
       many.receiveShadow = true;
-      many.castShadow = where === "ici";
+      many.castShadow = true;
       many.computeBoundingSphere();
       group.add(many);
     }

@@ -9,8 +9,8 @@ import { keepSave } from "./save";
 import { heartsOf, trade } from "./shop";
 import { hush, say, sfx } from "./voice";
 
-/** Ce qui est assez proche pour agir : un habitant, ou le passage entre la ville et la clairière. */
-export type Near = Npc | "gate" | null;
+/** L'habitant assez proche pour lui parler. */
+export type Near = Npc | null;
 export interface StreetHud {
   status: "loading" | "ready" | "failed";
   /** L'enfant a appuyé sur « Jouer ». */
@@ -62,7 +62,5 @@ export function drink(): void {
   store({ ...save, potions: save.potions - 1 });
   tell({ hearts: Math.min(full, hearts + 2) });
 }
-/** Demandes de l'écran au monde 3D, lues à l'image suivante. */
-export const wish = { travel: false };
 /** Ce que dessinent la boussole et la mini-carte ; mis à jour à chaque image, sans passer par React. */
 export const radar: { hero: Spot; heading: number; yaw: number; target: Target | null; /** Point à viser. */ way: Spot | null; folks: readonly Spot[]; beasts: readonly Spot[]; houses: readonly number[][] } = { hero: { x: 0, z: 0 }, heading: 0, yaw: 0, target: null, way: null, folks: [], beasts: [], houses: [] };

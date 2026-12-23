@@ -51,8 +51,8 @@ describe("lumière de la rue", () => {
     const scene = new Scene(), light = daylight(scene, 1024);
     expect(scene.children).toContain(light.group);
     expect(light.sun.shadow.mapSize.x).toBe(1024);
-    light.follow(9, -5);
-    expect(light.sun.target.position.toArray()).toEqual([8, 0, -4]);
+    light.follow({ x: 9, y: 5, z: -5 });
+    expect(light.sun.target.position.toArray()).toEqual([8, 4, -4]);
     expect(light.sun.position.clone().sub(light.sun.target.position).normalize().dot(SUN.clone().normalize())).toBeCloseTo(1);
   });
 });

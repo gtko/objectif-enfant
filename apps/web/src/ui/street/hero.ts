@@ -7,6 +7,8 @@ export interface Push { x: number; y: number; jump: boolean }
 
 /** Vitesse de course, en mètres par seconde. */
 export const RUN = 4.4;
+/** Dehors, il court plus vite : les villes sont loin. */
+export const STRIDE = 6.4;
 const LEAP = 5.4, GRAVITY = 16;
 const TILT = { low: 0.06, high: 0.95 } as const;
 export const DEPART: Runner = { at: { x: 0.3, z: 19.5 }, y: 0, vy: 0, heading: Math.PI, speed: 0, grounded: true };
@@ -18,10 +20,10 @@ const ease = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
 export function stepRunner(town: Town, r: Runner, push: Push & { yaw: number }, dt: number): Runner {
   const force = Math.min(1, Math.hypot(push.x, push.y)), going = force > 0.08;
   const heading = going ? turnTo(r.heading, Math.atan2(push.x, push.y) * -1 + push.yaw + Math.PI, ease(12, dt)) : r.heading;
-  const speed = r.speed + ((going ? force * RUN : 0) - r.speed) * ease(going ? 9 : 14, dt);
+  const speed = r.speed + ((going ? force * (town.wide && !town.wide.inside(r.at) ? STRIDE : RUN) : 0) - r.speed) * ease(going ? 9 : 14, dt);
   const at = stepTo(town, r.at, Math.sin(heading) * speed * dt, Math.cos(heading) * speed * dt), floor = floorAt(town, at);
   if (push.jump && r.grounded) return { at, heading, speed, y: r.y, vy: LEAP, grounded: false };
-  if (r.grounded) return { at, heading, speed, y: r.y + (floor - r.y) * ease(16, dt), vy: 0, grounded: true };
+  if (r.grounded) return { at, heading, speed, y: r.y + (floor - r.y) * ease(26, dt), vy: 0, grounded: true };
   const vy = r.vy - GRAVITY * dt, y = r.y + vy * dt, landed = y <= floor && vy < 0;
   return { at, heading, speed, y: landed ? floor : y, vy: landed ? 0 : vy, grounded: landed };
 }
@@ -42,5 +44,5 @@ export function shotOf(eye: Eye, r: Runner): Shot {
 export const motionOf = (r: Runner): { name: string; speed: number } => {
   if (!r.grounded) return { name: "Jump_Loop", speed: 1 };
   if (r.speed < 0.25) return { name: "Idle_Loop", speed: 1 };
-  return r.speed < 2 ? { name: "Walk_Loop", speed: Math.max(0.7, r.speed / 1.1) } : { name: "Jog_Fwd_Loop", speed: Math.max(0.8, r.speed / 3.6) };
+  return r.speed < 2 ? { name: "Walk_Loop", speed: Math.max(0.7, r.speed / 1.1) } : { name: "Jog_Fwd_Loop", speed: Math.min(1.45, Math.max(0.8, r.speed / 3.6)) };
 };
