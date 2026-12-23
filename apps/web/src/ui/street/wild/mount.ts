@@ -30,8 +30,9 @@ export function openMount(scene: Scene, models: Group, matter: Matter): Mount {
       for (const [id, actor] of made) actor.root.visible = id === name;
       up = name ? Math.min(1, up + dt * 5) : 0;
       if (!name) return 0;
-      actorOf(name).show(steedOf(runner), dt);
-      return SADDLE * up;
+      const steed = actorOf(name);
+      steed.show(steedOf(runner), dt);
+      return (SADDLE + steed.bob) * up;
     },
   };
 }
