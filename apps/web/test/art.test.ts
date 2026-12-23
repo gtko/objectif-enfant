@@ -23,7 +23,7 @@ describe("illustrations", () => {
     for (const k of ART_KEYS) expect(ART_SRC[k], k).toBeTruthy();
     expect([...FILES].sort()).toEqual([...ART_KEYS].sort());
     expect(Object.keys(ART_SRC).sort()).toEqual([...FILES].sort());
-    expect(FILES).toHaveLength(61);
+    expect(FILES).toHaveLength(62);
   });
 
   it("répartit les clés par famille pour les sélecteurs", () => {
