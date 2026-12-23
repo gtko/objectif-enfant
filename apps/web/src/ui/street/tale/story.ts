@@ -36,13 +36,27 @@ export const lostChild = (save: Save): Npc | null => (save.tale < FOUND ? "pipo"
 /** La nuit des lanternes : dans la forêt, il fait noir dès que l'on cherche Pipo. */
 const NIGHTFALL = QUESTS.findIndex((q) => q.id === "recherche");
 export const isNight = (save: Save, at: Spot): boolean => save.tale >= NIGHTFALL && save.tale < FOUND && biomeAt(at) === "foret";
+/** Une cinématique dans le fil de l'histoire, et si elle est déjà passée. */
+interface Moment { quest: number; stage: number }
+function momentOf(id: string, scene: SceneId): Moment {
+  const quest = QUESTS.findIndex((q) => q.id === id);
+  return { quest, stage: QUESTS[quest]?.steps.findIndex((s) => s.do === "scene" && s.id === scene) ?? 0 };
+}
+const isPast = (save: Save, { quest, stage }: Moment): boolean => save.tale > quest || (save.tale === quest && save.stage > stage);
 /** Le moulin de Perrine est bloqué du début du chapitre 2 jusqu'au pardon du roi des gelées. */
-const FREED = { quest: QUESTS.findIndex((q) => q.id === "roi"), stage: QUESTS.find((q) => q.id === "roi")?.steps.findIndex((s) => s.do === "scene" && s.id === "ami") ?? 0 };
-export const sailsTurn = (save: Save): boolean => !isDone(save, 1) || save.tale > FREED.quest || (save.tale === FREED.quest && save.stage > FREED.stage);
+const FREED = momentOf("roi", "ami");
+export const sailsTurn = (save: Save): boolean => !isDone(save, 1) || isPast(save, FREED);
 
 /** Le vieux pont reste au fond de l'eau jusqu'à ce que Barnabé et le héros le remontent. */
-const RAISED = QUESTS.findIndex((q) => q.id === "planches") + 1;
-export const bridgeStands = (save: Save): boolean => save.tale >= RAISED;
+const RAISED = momentOf("planches", "pont");
+export const bridgeStands = (save: Save): boolean => isPast(save, RAISED);
+/** La ville du roi Aurèle dort sous le sable jusqu'à ce que son gardien entende le nom du roi. */
+const AWOKEN = momentOf("gardien", "ville");
+export const cityStands = (save: Save): boolean => isPast(save, AWOKEN);
+
+/** La fresque du vieux temple brille depuis que Noor y a envoyé le clair de lune. */
+const MOONLIT = momentOf("souvenir", "fresque");
+export const frescoShines = (save: Save): boolean => isPast(save, MOONLIT);
 
 /** Range un cadeau dans l'équipement et le met tout de suite. */
 function reward(save: Save, { coins, xp, gift }: Quest): Save {

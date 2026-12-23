@@ -10,16 +10,18 @@ import { DEPART, type Eye, EYE, motionOf, type Runner, shotOf, stepEye, stepRunn
 import { isBusy, type Near, orders, radar, store, streetNow, tell } from "./link";
 import { missionOf, pickUp, propOf } from "./quest";
 import { TOWNS } from "./region/atlas";
-import { townAt } from "./region/land";
+import { biomeAt, townAt } from "./region/land";
 import type { Cast, State } from "./roster";
 import { heartsOf } from "./shop";
 import type { Daylight } from "./sky";
 import { awayFrom as away, PLACES, reached } from "./tale/places";
-import { advance, bridgeStands, isGloomy, isNight, litFlames, lostChild, sailsTurn, sceneNow, stepNow } from "./tale/story";
+import { advance, bridgeStands, cityStands, frescoShines, isGloomy, isNight, litFlames, lostChild, sailsTurn, sceneNow, stepNow } from "./tale/story";
 import { music, sfx } from "./voice";
 
 /** Force de la nuit : on doit toujours voir où l'on marche. */
 const DARK = 0.9;
+/** Le sable est si clair qu'il faut une nuit plus profonde dans les scènes du désert. */
+const DUNES = 1.15;
 export interface Play { step(dt: number): void; put(runner: Partial<Runner>, eye?: Partial<Eye>): void }
 
 /** Dans la boulangerie, le ciel laisse la place à la lueur du four et des bougies. Un visage qui parle est mieux éclairé. */
@@ -143,7 +145,7 @@ function cinema(cast: Cast, state: State, dt: number): boolean {
   hero.play("Idle_Loop");
   hero.place(runner.at.x, runner.y, runner.at.z, runner.heading);
   hero.update(dt);
-  darken(now.night ? DARK : 0, dt * 2);
+  darken(!now.night ? 0 : biomeAt(now.look) === "desert" ? DUNES : DARK, dt * 2);
   cast.fox.step(runner.at, null, { shown: false, dt });
   cast.lamp.follow(runner, now.night && isNight(streetNow().save, runner.at), dt);
   if (now.grey !== null) sink(now.grey ? DULL.scene : 0, dt * 2);
@@ -164,6 +166,8 @@ function chronicle(cast: Cast, state: State, dt: number): void {
   cast.region.flames.light(litFlames(save));
   cast.region.sails(sailsTurn(save));
   cast.region.bridge(bridgeStands(save));
+  cast.region.city(cityStands(save));
+  cast.region.fresco(frescoShines(save));
   const night = isNight(save, state.runner.at);
   darken(night ? DARK * 0.8 : 0, dt);
   cast.lamp.follow(state.runner, night, dt);

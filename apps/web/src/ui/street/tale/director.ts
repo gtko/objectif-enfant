@@ -13,7 +13,7 @@ import { castLanterns, sparkle } from "./lamp";
 import { PLACES } from "./places";
 import { type Effect, type SceneId, SCENES, sceneVoice, type Shot, type View } from "./scenes";
 
-export interface Crew { town: Town; folks: readonly Neighbour[]; hero: Actor; camera: PerspectiveCamera; scene: World; models: Group; matter: Matter; flames: Flames; sails(turn: boolean): void; bridge(up: boolean): void }
+export interface Crew { town: Town; folks: readonly Neighbour[]; hero: Actor; camera: PerspectiveCamera; scene: World; models: Group; matter: Matter; flames: Flames; sails(turn: boolean): void; bridge(up: boolean): void; city(up: boolean): void; fresco(lit: boolean): void }
 export interface Director {
   start(id: SceneId): void;
   /** Avance ; rend le sous-titre et l'endroit filmé, ou `null` quand c'est fini. */
@@ -91,11 +91,13 @@ function castExtras(id: SceneId, crew: Crew, middle: Spot): Extras {
     },
   };
 }
-/** La Flamme, le moulin et le pont pendant la scène. */
-function burn({ flames, sails, bridge }: Crew, id: SceneId, fx: Effect | undefined): void {
+/** La Flamme, le moulin, le pont et la ville enfouie pendant la scène. */
+function burn({ flames, sails, bridge, city, fresco }: Crew, id: SceneId, fx: Effect | undefined): void {
   if (fx === "off") flames.light([]);
   if (fx === "on") flames.light(["valdore", SCENES[id].flame ?? "valdore"]);
   if (fx === "pont") bridge(true);
+  if (fx === "ville") city(true);
+  if (fx === "lune") fresco(true);
   if (fx === "ailes" || fx === "coince") sails(fx === "ailes");
 }
 

@@ -23,6 +23,8 @@ export const GOODS: readonly Good[] = [
   { id: "lucioles", slot: "cloth", name: "Tenue des lucioles", note: "Dorée comme une lanterne", price: 0, dye: 0xf0a81e, gift: true },
   { id: "passeur", slot: "cloth", name: "Tenue du passeur", note: "Offerte par Barnabé, elle sent la rivière", price: 0, dye: 0x2f9a8a, gift: true },
   { id: "rose", slot: "cloth", name: "Tenue des roses", note: "Cousue par tout le village de Roseline", price: 0, dye: 0xe0608f, gift: true },
+  { id: "sables", slot: "cloth", name: "Tenue des sables", note: "Légère comme le vent, offerte par Zahra", price: 0, dye: 0xe89a4a, gift: true },
+  { id: "soleil", slot: "cloth", name: "Tenue du soleil", note: "Celle des savants de Soleilune", price: 0, dye: 0xf6d23c, gift: true },
 ];
 export const POTIONS_MAX = 5;
 export const goodOf = (id: string | undefined): Good | undefined => GOODS.find((g) => g.id === id);

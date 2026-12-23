@@ -6,6 +6,8 @@ import { SEA, TOWNS } from "../src/ui/street/region/atlas";
 import { buildFlora, REACH } from "../src/ui/street/region/flora";
 import { buildHamlets, castHamlet, castRampart } from "../src/ui/street/region/hamlet";
 import { BRIDGE } from "../src/ui/street/region/villages";
+import { PLACES } from "../src/ui/street/tale/places";
+import { castFresco, FRESCO } from "../src/ui/street/region/fresco";
 import { raiseLand } from "../src/ui/street/region/land";
 import { buildRegion, shelf } from "../src/ui/street/region/region";
 import { CROPS, Garden } from "../src/ui/street/region/sow";
@@ -58,6 +60,34 @@ describe("le vieux pont à l'écran", () => {
     for (let i = 0; i < 80; i++) hamlets.follow(BRIDGE, 0.1);
     expect(span.position.y).toBeCloseTo(BRIDGE.foot);
     expect(span.rotation.z).toBeCloseTo(0);
+  });
+});
+
+describe("la ville enfouie à l'écran", () => {
+  it("dort sous les dunes, puis monte jusqu'à sa place", () => {
+    const hamlets = buildHamlets(land, box("MI_Painted"), matter), city = hamlets.root.children.at(-2) as Group;
+    hamlets.follow(PLACES.porte, 0.1);
+    expect(city.visible).toBe(false);
+    hamlets.city(true);
+    hamlets.follow(PLACES.porte, 0.5);
+    expect(city.visible).toBe(true);
+    expect(city.position.y).toBeLessThan(-8);
+    for (let i = 0; i < 80; i++) hamlets.follow(PLACES.porte, 0.1);
+    expect(city.position.y).toBeCloseTo(0);
+  });
+});
+
+describe("la fresque du vieux temple", () => {
+  it("presque effacée, elle s'illumine peu à peu au clair de lune", () => {
+    const fresco = castFresco(land, matter), ink = ((fresco.root.children[1] as Group).children[0] as Mesh).material as MeshBasicMaterial;
+    fresco.step(1);
+    const pale = ink.color.r;
+    fresco.shine(true);
+    fresco.step(0.5);
+    expect(ink.color.r).toBeGreaterThan(pale);
+    for (let i = 0; i < 80; i++) fresco.step(0.1);
+    expect(ink.color.r).toBeGreaterThan(3);
+    expect(fresco.root.position.y).toBeCloseTo(land.height(FRESCO));
   });
 });
 

@@ -58,10 +58,15 @@ export const SIGHTS: readonly Piece[] = [
   { model: "sign", x: 4.5, z: 66, turn: 0.4, scale: 1.2 }, { model: "bench", x: -5, z: 68, turn: 2.6, scale: 1 }, { model: "sign", x: 165, z: 205, turn: 0.4, scale: 1.2 }, { model: "sign", x: 455, z: 247, turn: 2, scale: 1.2 },
   { model: "ruin", x: 376, z: -96, turn: 0.7, scale: 1.4 }, { model: "column", x: 368, z: -88, turn: 0, scale: 1.4 }, { model: "bones", x: 385, z: 10, turn: 1, scale: 2.2 }, { model: "ruin", x: 520, z: -90, turn: 2, scale: 1.2 },
   { model: "tower", x: 112, z: -205, turn: 0, scale: 1 }, { model: "tower", x: -74, z: -210, turn: 1, scale: 1 }, { model: "crystal", x: 100, z: -285, turn: 0, scale: 2.4 }, { model: "campfire", x: -100, z: 105, turn: 0, scale: 1 },
+  { model: "well", x: 376, z: 89, turn: 0.4, scale: 1.2 }, { model: "well", x: 346, z: 63, turn: 1.2, scale: 1.2 }, { model: "column", x: 510, z: -88, turn: 0.4, scale: 0.9 }, { model: "column", x: 524, z: -80, turn: 1, scale: 1.1 },
+  { model: "campfire", x: 391, z: 24, turn: 0, scale: 1 }, { model: "wagon", x: 381, z: 25, turn: 0.8, scale: 1 }, { model: "wagon", x: 396, z: 19, turn: 2.4, scale: 1 }, { model: "barrels", x: 383, z: 18.5, turn: 1.2, scale: 1 },
   { model: "treehouse", x: -60, z: 340, turn: 1.4, scale: 1.4 }, { model: "mushhouse", x: 345, z: 268, turn: 3, scale: 0.9 }, { model: "stilt", x: 384, z: 352, turn: 1, scale: 0.9 },
   { model: "pier", x: -369, z: 124, turn: -Math.PI / 2, scale: 1, lift: 0.1 }, { model: "pier", x: -366, z: 146, turn: -1.35, scale: 1, lift: 0.1 },
   { model: "boat", x: -386, z: 130, turn: 0.4, scale: 1.2 }, { model: "boat", x: -392, z: 144, turn: 2, scale: 1.4 }, { model: "boat", x: -404, z: 112, turn: 1.1, scale: 1.4 },
 ];
+/** La ville du roi Aurèle, autour de la porte : des colonnes en rond, puis des coupoles et des pans de mur. */
+const circle = (model: string, turns: readonly number[], far: number, scale: number): Piece[] => turns.map((turn) => ({ model, x: PLACES.porte.x + Math.sin(turn) * far, z: PLACES.porte.z + Math.cos(turn) * far, turn: turn + Math.PI, scale, wall: 0xf0d49a, roof: 0x3aa0b8 }));
+export const CITY: readonly Piece[] = [...circle("column", [0.4, 0.9, 1.5, 2.1, 2.7, 3.3, 3.9, 4.5, 5.1, 5.8], 19, 1.6), ...circle("dome", [1.2, 2.4, 3.6, 4.8], 27, 1.3), ...circle("ruin", [1.8, 4.2], 27, 1.3), ...circle("tower", [3], 32, 1.3)];
 /** Pontons où l'on marche au-dessus de l'eau. */
 export const DECKS: readonly Box[] = SIGHTS.filter((s) => s.model === "pier").map((s) => ({ x: s.x + Math.sin(s.turn) * 6, z: s.z + Math.cos(s.turn) * 6, hw: 1.15, hd: 6, turn: s.turn }));
 /** Le vieux pont de Pontbrume, de la rive à l'îlot. */
