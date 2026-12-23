@@ -6,6 +6,7 @@ import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "
 import { capitalize, countdown, plural, pointsValue, rhythmWords } from "../ui/format";
 import { jokerPill, ruleCost, tapText } from "../ui/positive";
 import { earnedKeys, levelLabel } from "../ui/progress";
+import { BonusPoints, cappedText } from "./BonusPoints";
 import { ClaimsCard } from "./Claims";
 import type { ParentCtx } from "./ParentApp";
 import { isPaused, PresenceToggle } from "./Presence";
@@ -23,13 +24,14 @@ export function KidPanel({ ctx, child, onBack }: { ctx: ParentCtx; child: Child;
   const week = child.week;
   const refresh = () => Promise.all([ctx.reload(), loadEvents()]);
 
-  async function tap(b: Behavior) {
+  /** `points` : montant choisi pour une bonne action ; absent, c'est celui réglé dans l'onglet Règles. */
+  async function tap(b: Behavior, points?: number) {
     setBusy(true);
     buzz(b.kind === "rule" ? 60 : 25);
     try {
-      const res = await api.tap(child.id, { behaviorId: b.id });
+      const res = await api.tap(child.id, { behaviorId: b.id, ...(points === undefined ? {} : { points }) });
       await refresh();
-      ctx.toast(tapText(b.title || artLabel(b.emoji), res.event, { name: child.name, jokers: week?.jokers }), {
+      ctx.toast(tapText(b.title || artLabel(b.emoji), res.event, { name: child.name, jokers: week?.jokers }) + cappedText(points ?? b.points, res.event), {
         label: "Annuler",
         run: () => void api.undo(res.event.id).then(refresh).catch(ctx.fail),
       });
@@ -111,7 +113,8 @@ function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   );
 }
 
-interface TapsProps { ctx: ParentCtx; child: Child; items: Behavior[]; busy: boolean; onTap: (b: Behavior) => Promise<void> }
+type OnTap = (b: Behavior, points?: number) => Promise<void>;
+interface TapsProps { ctx: ParentCtx; child: Child; items: Behavior[]; busy: boolean; onTap: OnTap }
 
 /** « Jokers : 2 / 3 » : le compteur de la méthode positive, absent en méthode classique. */
 export function JokerPill({ week }: { week: Child["week"] }) {
@@ -140,26 +143,37 @@ function Taps({ ctx, child, items, busy, onTap }: TapsProps) {
   );
 }
 
-interface TapSectionProps { kind: Behavior["kind"]; title: string; art: string; items: Behavior[]; disabled: boolean; cost?: string | undefined; onTap: (b: Behavior) => Promise<void> }
+interface TapSectionProps { kind: Behavior["kind"]; title: string; art: string; items: Behavior[]; disabled: boolean; cost?: string | undefined; onTap: OnTap }
 
-/** Grosses tuiles illustrées : règles (corail) ou bonnes actions (menthe). */
+/** Grosses tuiles illustrées : règles (corail) ou bonnes actions (menthe), avec d'autres montants sous chaque bonne action. */
 function TapSection(p: TapSectionProps) {
   const list = p.items.filter((b) => b.kind === p.kind);
-  const sign = p.kind === "rule" ? "−" : "+";
   return (
     <>
       <h2 className="p-section-title"><Art value={artValue(p.art)} size={36} />{p.title}</h2>
       {list.length === 0 && <p className="muted small">Rien à afficher : ajoute-en dans l'onglet Règles.</p>}
+      {p.kind === "bonus" && list.length > 0 && <p className="muted small">Un appui sur l'image donne les points habituels. Pour en donner plus ou moins, touche un montant dessous.</p>}
       <div className="p-tiles">
-        {list.map((b) => (
-          <button key={b.id} className={`tap ${p.kind}`} disabled={p.disabled} onClick={() => void p.onTap(b)}>
-            <span className="emoji"><Art value={b.emoji} size={56} /></span>
-            <span>{b.title}</span>
-            <span className="pts">{p.cost ?? `${sign}${b.points}`}</span>
-          </button>
-        ))}
+        {list.map((b) => p.kind === "bonus"
+          ? (
+            <div key={b.id} className="p-bonus-tile">
+              <Tile behavior={b} cost={`+${b.points}`} disabled={p.disabled} onTap={p.onTap} />
+              <BonusPoints label={b.title || artLabel(b.emoji)} except={b.points} disabled={p.disabled} onPick={(n) => void p.onTap(b, n)} />
+            </div>
+          )
+          : <Tile key={b.id} behavior={b} cost={p.cost ?? `−${b.points}`} disabled={p.disabled} onTap={p.onTap} />)}
       </div>
     </>
+  );
+}
+
+function Tile({ behavior: b, cost, disabled, onTap }: { behavior: Behavior; cost: string; disabled: boolean; onTap: OnTap }) {
+  return (
+    <button className={`tap ${b.kind}`} disabled={disabled} onClick={() => void onTap(b)}>
+      <span className="emoji"><Art value={b.emoji} size={56} /></span>
+      <span>{b.title}</span>
+      <span className="pts">{cost}</span>
+    </button>
   );
 }
 

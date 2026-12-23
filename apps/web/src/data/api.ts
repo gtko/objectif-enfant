@@ -68,7 +68,7 @@ export const api = {
     request<{ child: Child }>(`/children/${id}`, { method: "PATCH", body: b }),
   removeChild: (id: string) => request<{ ok: true }>(`/children/${id}`, { method: "DELETE" }),
   pairingCode: (id: string) => request<{ code: string; expiresAt: number }>(`/children/${id}/pairing-code`, { body: {} }),
-  tap: (id: string, b: { behaviorId: string } | { kind: "penalty" | "bonus"; points: number; label: string; emoji?: string; note?: string }) =>
+  tap: (id: string, b: { behaviorId: string; points?: number } | { kind: "penalty" | "bonus"; points: number; label: string; emoji?: string; note?: string }) =>
     request<{ event: PointEvent; child: Child }>(`/children/${id}/events`, { body: b }),
   undo: (eventId: string) => request<{ child: Child }>(`/events/${eventId}/undo`, { body: {} }),
   adjust: (id: string, delta: number, label?: string) => request<{ child: Child }>(`/children/${id}/adjust`, { body: { delta, label } }),
