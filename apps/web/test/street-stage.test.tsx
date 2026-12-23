@@ -1,0 +1,104 @@
+import { AnimationClip, Bone, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Texture } from "three/webgpu";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pad, resetPad } from "../src/ui/scene/game";
+import { loadAssets, PEOPLE } from "../src/ui/street/assets";
+import { resetStreet, streetNow } from "../src/ui/street/link";
+import { matterOf } from "../src/ui/street/matter";
+import { startStreet } from "../src/ui/street/stage";
+import { buildTown, roofShape, shadowBlocks } from "../src/ui/street/town";
+import { daylight } from "../src/ui/street/sky";
+import { Scene } from "three/webgpu";
+
+const engine = vi.hoisted(() => ({ api: "WebGL 2", resize: vi.fn(), setTier: vi.fn(), render: vi.fn(), dispose: vi.fn() }));
+vi.mock("../src/ui/street/engine", () => ({ startEngine: async () => engine }));
+
+const mesh = (name: string, kind: string): Mesh => {
+  const shape = new BufferGeometry().setAttribute("position", new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3)), made = new Mesh(shape, new MeshBasicMaterial({ name: kind }));
+  made.name = name;
+  return made;
+};
+const group = (name: string, ...parts: Mesh[]): Group => { const g = new Group().add(...parts); g.name = name; return g; };
+const person = (): Group => { const head = new Bone(); head.name = "Head"; return group("corps", mesh("tenue", "MI_Peasant"), mesh("cheveux", "MI_Hair_1"), mesh("yeux", "MI_Eyes")).add(head) as Group; };
+const layout = { plants: [["Bush", new Matrix4().toArray()], ["Bush", new Matrix4().makeTranslation(2, 0, 0).toArray()], ["Prop_Vine1", new Matrix4().toArray()]] as [string, number[]][], solids: [[0, -24, 2, 2, 0]], bakery: [-9.6, 8.4, 88] as [number, number, number], houses: [[-9.6, 8.4, 88, 8, 8, 2, 0, 1], [9, 8, -92, 6, 8, 2, 1, 0]], towers: [[5, -32, 2, 4, 12]] };
+const files: Record<string, () => Group> = {
+  street: () => new Group().add(group("bakery", mesh("a", "MI_Plaster"), mesh("b", "MI_WindowGlass")), group("z1", mesh("c", "MI_MetalOrnaments")), mesh("Fire", "MI_Fire"), mesh("Water", "MI_Water"), mesh("Hills", "MI_Grass"), mesh("d", "inconnue")),
+  plants: () => new Group().add(group("P_Bush", mesh("Bush", "Leaves"), mesh("Bush_1", "Bark_NormalTree")), mesh("P_Prop_Vine1", "MI_Vine")),
+};
+vi.mock("three/addons/loaders/GLTFLoader.js", () => ({
+  GLTFLoader: class {
+    setMeshoptDecoder() { return this; }
+    async loadAsync(url: string) { const name = url.replace(/^\/rue\/|\.glb$/g, ""); return { scene: (files[name] ?? person)(), animations: [new AnimationClip("Idle_Loop", 1, [new NumberKeyframeTrack("Head.position[x]", [0, 1], [0, 1])]), new AnimationClip("Jog_Fwd_Loop", 1, [])] }; }
+  },
+}));
+vi.mock("three/webgpu", async (original) => {
+  const three = await original<typeof import("three/webgpu")>();
+  return {
+    ...three,
+    TextureLoader: class { load(_url: string, done?: () => void) { queueMicrotask(() => done?.()); return new three.Texture(); } },
+    FileLoader: class { setResponseType() { return this; } async loadAsync() { return layout; } },
+  };
+});
+
+const frames: FrameRequestCallback[] = [];
+const canvas = (): HTMLCanvasElement => Object.defineProperties(document.createElement("canvas"), { clientWidth: { value: 1200 }, clientHeight: { value: 800 } });
+beforeEach(() => {
+  frames.length = 0;
+  resetPad();
+  resetStreet();
+  vi.clearAllMocks();
+  vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => frames.push(run));
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+});
+afterEach(() => vi.unstubAllGlobals());
+const play = (count: number, gap: number, from = 0): void => { for (let i = 1; i <= count; i++) frames.at(-1)?.(from + i * gap); };
+
+describe("décor de la rue", () => {
+  it("chaque image n'est demandée qu'une fois, le relief reste en valeurs brutes", async () => {
+    const assets = await loadAssets(() => undefined);
+    expect(assets.texture("Plaster")).toBe(assets.texture("Plaster"));
+    expect(assets.texture("Plaster").colorSpace).toBe("srgb");
+    expect(assets.texture("Plaster-n").colorSpace).toBe("");
+    await assets.settled();
+    expect(Object.keys(assets.people)).toEqual([...PEOPLE]);
+  });
+  it("les plantes sont répétées, les toits gardent leur ombre", async () => {
+    const assets = await loadAssets(() => undefined), town = buildTown(assets, matterOf(assets.texture), daylight(new Scene(), 512).sun), many: InstancedMesh[] = [];
+    town.traverse((o) => { if (o instanceof InstancedMesh) many.push(o); });
+    expect(many.map((m) => m.count).sort()).toEqual([1, 2, 2]);
+    expect(shadowBlocks(layout).children).toHaveLength(5);
+    expect(roofShape(6, 8, 4).getAttribute("position").count).toBe(24);
+  });
+  it("réutilise une matière, et en crée une autre pour une autre teinture", () => {
+    const matter = matterOf(() => new Texture());
+    expect(matter("MI_Peasant")).toBe(matter("MI_Peasant"));
+    expect(matter("MI_Peasant", { dye: 0xff0000 })).not.toBe(matter("MI_Peasant"));
+    expect(matter("MI_Plaster", { light: "near" })).toMatchObject({ vertexColors: true });
+    expect((matter("MI_Vine") as unknown as { color: Color }).color.getHex()).toBe(0xb9f060);
+  });
+});
+
+describe("vie de la rue", () => {
+  it("avance avec la manette, mesure la fluidité et baisse la qualité si besoin", async () => {
+    const stage = await startStreet(canvas());
+    expect(streetNow()).toMatchObject({ status: "ready", api: "WebGL 2", tier: "high" });
+    Object.assign(pad, { y: 1, jump: true, turn: 0.1 });
+    play(110, 50);
+    expect(engine.resize).toHaveBeenCalledWith(1200, 800);
+    expect(pad).toMatchObject({ turn: 0, jump: false });
+    expect(streetNow().fps).toBeCloseTo(20);
+    expect(engine.setTier).toHaveBeenCalledWith("medium");
+    const drawn = engine.render.mock.calls.length;
+    play(1, 5000, 50_000);
+    expect(engine.render.mock.calls.length).toBe(drawn);
+    stage.stop();
+    expect(engine.dispose).toHaveBeenCalled();
+  });
+  it("garde la qualité demandée, et propose de parler au boulanger dans la boutique", async () => {
+    const stage = await startStreet(canvas(), { tier: "low" });
+    play(110, 50);
+    expect(engine.setTier).not.toHaveBeenCalled();
+    stage.put({ at: { x: -8.2, z: 8.8 } }, { yaw: 1 });
+    stage.step(0.05);
+    expect(streetNow().near).toBe("baker");
+  });
+});

@@ -1,0 +1,119 @@
+/** Matières de la rue, d'après le nom donné dans Blender. La lumière indirecte vient d'une image calculée par lancer de rayons. */
+import { Color, DataTexture, DoubleSide, EquirectangularReflectionMapping, FrontSide, LinearFilter, type Material, MeshBasicNodeMaterial, MeshStandardNodeMaterial, SRGBColorSpace, type Texture } from "three/webgpu";
+import { color, float, luminance, mix, mx_noise_float, positionLocal, positionWorld, sin, smoothstep, texture as sample, time, uv, vec2, vec3 } from "three/tsl";
+import type { Assets } from "./assets";
+
+interface Look { map?: string; rough?: number; metal?: number; tint?: number; cut?: number; sway?: number; /** Lumière qui traverse les feuilles. */ glow?: number }
+const LOOKS: Readonly<Record<string, Look>> = {
+  MI_WoodTrim: { map: "WoodTrim", rough: 0.78 }, MI_WoodTrim_Wear: { map: "WoodTrim", rough: 0.85, tint: 0xe9ddcf },
+  MI_RockTrim: { map: "RockTrim", rough: 0.9 }, MI_Plaster: { map: "Plaster", rough: 0.92, tint: 0xfff6e6 },
+  MI_Brick: { map: "Brick", rough: 0.88 }, MI_UnevenBrick: { map: "UnevenBrick", rough: 0.82 }, MI_RoundTiles: { map: "RoundTiles", rough: 0.72 },
+  MI_MetalOrnaments: { map: "MetalOrnaments", rough: 0.5, metal: 0.8 },
+  MI_Trim_Furniture: { map: "Trim_Furniture", rough: 0.72 }, MI_Trim_Props: { map: "Trim_Props", rough: 0.75 }, MI_Trim_Props_Vertex: { map: "Trim_Props", rough: 0.6 },
+  MI_Trim_Metal: { map: "Trim_Metal", rough: 0.42, metal: 0.85 }, MI_Trim_Metal_Vertex: { map: "Trim_Metal", rough: 0.35, metal: 0.85 },
+  MI_Trim_Cloth: { map: "Trim_Cloth", rough: 0.95 }, MI_Banner: { map: "Trim_Cloth", rough: 0.95 }, MI_Painted: { rough: 0.7 },
+  Bark_NormalTree: { map: "Bark", rough: 0.9 }, Leaves_NormalTree: { map: "LeafTree", rough: 0.8, tint: 0xf2ffb8, glow: 0.18, cut: 0.4, sway: 0.05 },
+  Leaves_Pine: { map: "LeafPine", rough: 0.8, tint: 0xd8ffc0, cut: 0.4, sway: 0.03 }, Leaves: { map: "Leaves", rough: 0.75, tint: 0xffffff, glow: 0.35, cut: 0.4, sway: 0.08 },
+  Flowers: { map: "Flowers", rough: 0.7, glow: 0.35, cut: 0.4, sway: 0.08 }, Grass: { map: "Grass", rough: 0.8, cut: 0.4, sway: 0.1 }, MI_Vine: { map: "Vine", rough: 0.75, tint: 0xb9f060, glow: 0.08, cut: 0.4, sway: 0.02 },
+  MI_Ranger: { map: "Ranger", rough: 0.75 }, MI_Peasant: { map: "Peasant", rough: 0.85 }, MI_Superhero_Male: { map: "SkinM", rough: 0.55 }, MI_Superhero_Female: { map: "SkinF", rough: 0.55 },
+  MI_Eyes: { map: "Eye", rough: 0.15 }, MI_Hair_1: { map: "Hair1", rough: 0.6 }, MI_Hair_2: { map: "Hair2", rough: 0.6 },
+};
+/** Ces textures n'ont pas de carte de relief. */
+const FLAT = new Set(["MetalOrnaments", "SkinM", "SkinF", "Eye", "LeafTree", "LeafPine", "Leaves", "Flowers", "Grass", "Vine"]);
+/** Valeur maximale codée dans les images de lumière (racine carrée sur 8 bits). */
+const LIGHT_RANGE = 6;
+/** Ombres un peu débouchées : sur une tablette, le bleu profond des façades nord se lisait mal. */
+const LIFT = 1.65;
+
+/** Petit ciel peint, pour les reflets du métal et du verre. */
+export function mirrorSky(): Texture {
+  const w = 32, h = 16, data = new Uint8Array(w * h * 4), low = new Color(0x6b5a48), mid = new Color(0xffe2b8), high = new Color(0x7fb4ee), c = new Color();
+  for (let y = 0; y < h; y++) {
+    const up = y / (h - 1);
+    if (up < 0.5) c.lerpColors(low, mid, up * 2); else c.lerpColors(mid, high, up * 2 - 1);
+    for (let x = 0; x < w; x++) data.set([c.r * 255, c.g * 255, c.b * 255, 255], (y * w + x) * 4);
+  }
+  const t = new DataTexture(data, w, h);
+  t.mapping = EquirectangularReflectionMapping;
+  t.colorSpace = SRGBColorSpace;
+  t.magFilter = t.minFilter = LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+export interface MatterOptions { /** Image de lumière à poser. */ light?: "near" | "far"; /** Teinture d'une tenue : l'étoffe prend cette couleur et garde ses plis. */ dye?: number }
+export type Matter = (name: string, options?: MatterOptions) => Material;
+
+function water(): Material {
+  const m = new MeshStandardNodeMaterial({ roughness: 0.08, metalness: 0, transparent: true, opacity: 0.86 });
+  const p = positionWorld.xz.mul(2.2), wave = mx_noise_float(vec3(p, time.mul(0.9))).add(mx_noise_float(vec3(p.mul(2.7), time.mul(1.4))).mul(0.5));
+  m.colorNode = mix(color(0x1d7f95), color(0x9fe6e8), smoothstep(0.1, 0.75, wave));
+  return m;
+}
+function grass(): Material {
+  const m = new MeshStandardNodeMaterial({ roughness: 0.95 }), p = positionWorld.xz;
+  const wide = mx_noise_float(p.mul(0.16)).mul(0.5).add(0.5), fine = mx_noise_float(p.mul(2.6)).mul(0.5).add(0.5);
+  m.colorNode = mix(mix(color(0x4f7f2a), color(0x9cba4a), smoothstep(0.25, 0.8, wide)), color(0x3f6b24), fine.mul(0.45));
+  return m;
+}
+function fire(): Material {
+  const m = new MeshBasicNodeMaterial();
+  m.colorNode = mix(color(0xff4a08), color(0xffd35a), smoothstep(0, 0.3, positionLocal.y.sub(1.1))).mul(float(2.4).add(sin(time.mul(11)).mul(0.35)).add(sin(time.mul(17.3)).mul(0.25)));
+  return m;
+}
+function glass(sky: Texture): Material {
+  const m = new MeshStandardNodeMaterial({ color: 0x54606a, roughness: 0.12, metalness: 0.6, transparent: true, opacity: 0.62, envMap: sky });
+  m.depthWrite = false;
+  return m;
+}
+
+interface Palette { texture: Assets["texture"]; sky: Texture }
+/** Pose les images d'une matière : couleur, relief, teinture. */
+function drape(m: MeshStandardNodeMaterial, l: Look, dye: number | undefined, texture: Assets["texture"]): void {
+  if (!l.map) return;
+  const image = texture(l.map);
+  m.map = image;
+  if (!FLAT.has(l.map)) m.normalMap = texture(`${l.map}-n`);
+  if (dye !== undefined) m.colorNode = dyed(image, dye);
+  if (l.glow) m.emissiveNode = sample(image, uv()).rgb.mul(color(m.color)).mul(l.glow);
+}
+function dress(l: Look, { light, dye }: MatterOptions, { texture, sky }: Palette): Material {
+  const { tint = 0xffffff, rough = 0.8, metal = 0, cut = 0, sway } = l;
+  const m = new MeshStandardNodeMaterial({ color: tint, roughness: rough, metalness: metal, vertexColors: Boolean(light), side: cut ? DoubleSide : FrontSide, alphaTest: cut });
+  drape(m, l, dye, texture);
+  if (metal) m.envMap = sky;
+  if (light) m.lightMapNode = decode(texture(`light-${light}`));
+  if (sway) m.positionNode = positionLocal.add(breeze(sway));
+  return m;
+}
+
+/** Fabrique de matières ; chaque combinaison n'est créée qu'une fois. */
+export function matterOf(texture: Assets["texture"]): Matter {
+  const cache = new Map<string, Material>(), sky = mirrorSky();
+  const special: Readonly<Record<string, () => Material>> = { MI_Water: water, MI_Fire: fire, MI_Grass: grass, MI_WindowGlass: () => glass(sky) };
+  const paint = (name: string, options: MatterOptions): Material => special[name]?.() ?? dress(LOOKS[name] ?? {}, options, { texture, sky });
+  return (name, options = {}) => {
+    const key = `${name}|${options.light ?? ""}|${options.dye ?? ""}`, known = cache.get(key);
+    if (known) return known;
+    const made = paint(name, options);
+    made.name = key;
+    cache.set(key, made);
+    return made;
+  };
+}
+function decode(image: Texture) {
+  const raw = sample(image, uv(1)).rgb;
+  const lit = raw.mul(raw).mul(LIGHT_RANGE * LIFT);
+  // Un peu moins de couleur dans la lumière : les bougies restent chaudes sans tout peindre en orange.
+  return mix(vec3(luminance(lit)), lit, 0.78);
+}
+function dyed(image: Texture, dye: number) {
+  const raw = sample(image, uv()).rgb;
+  return mix(raw, color(dye).mul(luminance(raw).mul(3.2)), 0.72);
+}
+/** Vent léger, plus fort en hauteur. */
+function breeze(force: number) {
+  const gust = sin(time.mul(1.5).add(positionWorld.x.mul(0.4)).add(positionWorld.z.mul(0.3))).add(sin(time.mul(3.6).add(positionLocal.x.mul(2))).mul(0.4));
+  const push = vec2(1, 0.5).mul(gust).mul(force).mul(positionLocal.y.min(4).mul(0.5));
+  return vec3(push.x, 0, push.y);
+}
