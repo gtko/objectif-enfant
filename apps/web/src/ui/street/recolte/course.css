@@ -1,0 +1,70 @@
+/* Mini-cours de calcul : la phrase, les myrtilles et le calcul écrit, puis le boulier et le doigt qui montre. */
+.rf-veil { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: rgba(30, 14, 20, .62); }
+.rf-card.rf-course { --bead: clamp(22px, min(3.7vh, 8vw), 40px); position: relative; right: auto; left: auto; top: auto; bottom: auto; margin: 0; width: min(560px, calc(100vw - 20px)); gap: 10px; padding: 12px 14px 14px; }
+.rf-head { display: flex; align-items: center; gap: 10px; width: 100%; }
+.rf-head .rf-tabs { flex: 1; margin: 0; gap: 6px; }
+.rf-head .rf-tabs button { display: grid; place-items: center; min-width: 44px; min-height: 52px; padding: 2px 4px; }
+.rf-head .rf-tabs b { font-size: 24px; line-height: 1; }
+.rf-head .rf-tabs span { font-size: 14px; }
+.rf-head .rf-quit { align-self: center; padding: 4px 12px; }
+.rf-told { display: grid; place-content: center; min-height: 3.9em; font-size: 20px; line-height: 1.3; font-weight: 700; text-wrap: balance; }
+.rf-show { display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; min-height: 52px; }
+.rf-course .rf-sum { min-height: 1em; font-size: 38px; }
+.rf-show.tall { min-height: 122px; }
+.rf-tray { position: relative; width: min(100%, 400px); aspect-ratio: 11 / 2.1; }
+.rf-tray i { position: absolute; width: 8.4%; aspect-ratio: 1; border-radius: 50%; border: 2px solid #1c2350; box-sizing: border-box; background: radial-gradient(circle at 52% 45%, #1f2a72 0 15%, transparent 18%), radial-gradient(circle at 35% 28%, #93a9f5, #4a5cc4 48%, #2c3688); transition: left .6s ease-in-out, top .6s ease-in-out, opacity .5s, transform .5s; animation: rf-pop .3s ease-out; }
+/* Celles du second nombre sont cerclées d'or, pour les suivre quand elles changent de paquet. */
+.rf-tray i.second { box-shadow: 0 0 0 3px #f59a12; }
+.rf-tray i.gone { opacity: .18; transform: scale(.7); }
+@keyframes rf-pop { from { transform: scale(0); } }
+.rf-demo { display: grid; justify-items: center; }
+.rf-demo .rf-bead { transition-duration: .3s; }
+.rf-demo.beam .rf-ones { border-top-color: #ffb01c; }
+.rf-finger { position: absolute; z-index: 2; width: 46px; height: 58px; margin: calc(var(--bead) * .5) 0 0 -14px; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(40, 10, 0, .5)); transition: left .4s ease-in-out, top .3s ease-out; animation: rf-come .25s ease-out; }
+@keyframes rf-come { from { opacity: 0; transform: translateY(20px); } }
+.rf-play { display: grid; gap: 10px; width: 100%; }
+.rf-share { height: 8px; border-radius: 4px; overflow: hidden; background: #dcbf8a; }
+.rf-share i { display: block; height: 100%; background: #f0701e; }
+.rf-course .rf-row .gold { font-size: 20px; }
+
+.rf-top { display: flex; justify-content: flex-end; align-items: center; gap: 10px; width: 100%; }
+.rf-help { flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 3px solid #a3420f; background: #ffb81e; color: #4a1d08; font: 800 28px/1 var(--font-text); cursor: pointer; }
+.rf-help.fresh { animation: rf-look .7s ease-in-out infinite alternate; }
+@keyframes rf-look { to { transform: scale(1.12); box-shadow: 0 0 0 5px rgba(255, 184, 30, .5); } }
+
+@media (min-aspect-ratio: 1/1) {
+  .rf-card.rf-course { --bead: clamp(22px, calc((100vh - 170px) / 9.2), 46px); width: min(800px, calc(100vw - 24px)); display: grid; grid-template: "head head" auto "told demo" auto "show demo" 1fr "play demo" auto / minmax(0, 1fr) auto; column-gap: 20px; }
+  .rf-told { font-size: 24px; }
+  .rf-course .rf-sum { font-size: 46px; }
+  .rf-head { grid-area: head; }
+  .rf-told { grid-area: told; }
+  .rf-show { grid-area: show; }
+  .rf-demo { grid-area: demo; }
+  .rf-play { grid-area: play; }
+  .pull .rf-top { grid-area: quit; }
+}
+@media (max-height: 480px) {
+  .rf-card.rf-course { --bead: clamp(20px, calc((100vh - 146px) / 9.2), 40px); padding: 8px 12px; gap: 6px; column-gap: 16px; }
+  .rf-show.tall { min-height: 0; }
+  .rf-head .rf-tabs button { min-height: 44px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+  .rf-head .rf-tabs b { font-size: 20px; }
+  .rf-told { font-size: 17px; min-height: 0; }
+  .rf-course .rf-sum { font-size: 28px; }
+  .rf-tray { width: min(100%, 300px); }
+  .rf-course .rf-row .btn { min-height: 46px; font-size: 15px; }
+}
+/* Téléphone couché : le boulier prend toute la hauteur, les onglets restent à gauche. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .rf-card.rf-course { grid-template: "head demo" auto "told demo" auto "show demo" 1fr "play demo" auto / minmax(0, 1fr) auto; }
+  .rf-head .rf-tabs button { padding: 2px; gap: 4px; }
+  .rf-head .rf-quit { padding: 4px 10px; }
+}
+@media (max-width: 460px) and (max-aspect-ratio: 1/1) {
+  .rf-head .rf-tabs span { font-size: 12px; }
+  .rf-head .rf-tabs b { font-size: 21px; }
+  .rf-head { gap: 6px; }
+  .rf-head .rf-tabs { gap: 4px; }
+  .rf-head .rf-tabs button { border-width: 2px; padding: 2px 0; }
+  .rf-head .rf-quit { padding: 4px 8px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .rf-help { animation: none !important; } }

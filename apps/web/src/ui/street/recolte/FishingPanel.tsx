@@ -3,7 +3,9 @@ import { type ReactNode, useState } from "react";
 import type { Level } from "../missions";
 import { Abacus } from "./AbacusBoard";
 import { type Board, boardOf, touch, valueOf } from "./abacus";
+import { Course, HelpButton } from "./CoursePanel";
 import { type Biome, fishOf } from "./catalogue";
+import { seen, type Topic, topicOf } from "./course";
 import { type Catch, castLine, easiest, hook, type Note, reel } from "./fishing";
 import { tick } from "./noise";
 import { type Roll, rodsFor, startOf, wordsOf } from "./sums";
@@ -77,21 +79,27 @@ function Won({ c, onEnd }: { c: Catch; onEnd: FishingProps["onEnd"] }) {
     </div>
   );
 }
-const Card = ({ biome, stage = "", onQuit, children }: { biome: Biome; stage?: string; onQuit?: () => void; children: ReactNode }) => (
-  <section className={`rf-card ${biome} ${stage}`} role="dialog" aria-label="Pêche">
-    {onQuit && <button type="button" className="rf-quit" onClick={onQuit}>Arrêter</button>}
+const Card = ({ biome, stage = "", onQuit, help, busy = false, children }: { biome: Biome; stage?: string; onQuit?: () => void; help?: ReactNode; busy?: boolean; children: ReactNode }) => (
+  <section className={`rf-card ${biome} ${stage}`} role="dialog" aria-label="Pêche" inert={busy}>
+    {onQuit && <div className="rf-top">{help}<button type="button" className="rf-quit" onClick={onQuit}>Arrêter</button></div>}
     {children}
   </section>
 );
 
 export function Fishing({ grade, biome, level, onEnd, onChange, roll = Math.random }: FishingProps) {
-  const { now: c, move } = useCatch(() => castLine(biome, level, roll), roll, onChange), quit = (): void => onEnd(null);
+  // La première fois, le cours du boulier s'ouvre tout seul ; ensuite, avec le bouton « ? ».
+  const [course, setCourse] = useState<Topic | null>(() => (level >= easiest(biome) && !seen("boulier") ? "boulier" : null));
+  const { now: c, move } = useCatch(() => castLine(biome, level, roll), roll, onChange, course !== null), quit = (): void => onEnd(null);
   if (!c) return <Card biome={biome} onQuit={quit}><p className="rf-say">Les poissons d'ici sont trop forts pour l'instant. Reviens au niveau {easiest(biome)} !</p></Card>;
   if (c.stage === "won") return <Card biome={biome} stage="won"><Won c={c} onEnd={onEnd} /></Card>;
+  const topic = c.sum ? topicOf(c.sum.op) : "boulier";
   return (
-    <Card biome={biome} stage={c.stage} onQuit={quit}>
-      <Water c={c} />
-      {c.stage === "pull" ? <Count key={c.done} c={c} grade={grade} onTry={(value) => move((now) => reel(now, value, grade, roll))} /> : <Wait c={c} onHook={() => move((now) => hook(now, grade, roll))} />}
-    </Card>
+    <>
+      <Card biome={biome} stage={c.stage} onQuit={quit} busy={course !== null} help={<HelpButton fresh={!seen(topic)} onOpen={() => setCourse(topic)} />}>
+        <Water c={c} />
+        {c.stage === "pull" ? <Count key={c.done} c={c} grade={grade} onTry={(value) => move((now) => reel(now, value, grade, roll))} /> : <Wait c={c} onHook={() => move((now) => hook(now, grade, roll))} />}
+      </Card>
+      {course && <Course topic={course} grade={grade} onEnd={() => setCourse(null)} />}
+    </>
   );
 }

@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
   vi.stubGlobal("Audio", class { volume = 1; constructor(url: string) { played.push(url); } play() { return Promise.resolve(); } });
   setMuted(false);
+  localStorage.setItem("oe.rue.cours", "boulier");
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 /** Fait passer du temps, image par image. */
