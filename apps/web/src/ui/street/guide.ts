@@ -2,6 +2,7 @@
 import { type Beast, traitsOf } from "./bestiaire/rules";
 import { bossOf, type SpeciesId, speciesOf } from "./bestiaire/species";
 import { indoors, pushOut, type Spot, toWorld, type Town, walkable } from "./ground";
+import { stalks } from "./late/giant";
 import { climbs, floorNow, GRAND } from "./late/tower";
 import { NAMES, type Npc } from "./missions";
 import { errandOf, huntOf, missionOf, progressOf, type Save } from "./quest";
@@ -47,6 +48,8 @@ function taleSpot(save: Save, world: World, hero: Spot): Target | null {
 export const huntChore = (save: Save): Chore => { const { beast, count } = huntOf(save); return { do: "beat", id: beast, count }; };
 export function targetOf(save: Save, world: World, hero: Spot): Target | null {
   if (save.track === "tale" && stepNow(save)) return taleSpot(save, world, hero);
+  const giant = stalks(save);
+  if (giant) return preyOf(world, hero, (b) => b.most !== undefined) ?? spotOf(PLACES[giant.place], "place", 4.6);
   if (climbs(save)) return preyOf(world, hero, (b) => b.most !== undefined) ?? spotOf(PLACES.trone, "place", 4.6);
   if (save.track === "hunt") return save.prey === "fight" ? choreSpot(huntChore(save), world, hero) : personOf(world, "hunter");
   if (save.step === "need") return choreSpot(errandOf(save).chore, world, hero);
@@ -83,6 +86,8 @@ function taleText(save: Save): string {
 export function goalText(save: Save, place: Place): string {
   const mission = missionOf(save);
   if (save.track === "tale" && stepNow(save)) return taleText(save);
+  const giant = stalks(save);
+  if (giant) return `Géant de la semaine : ${giant.boss.name.replace(/^L/, "l")}`;
   if (climbs(save)) return `Tour des nuages, étage ${floorNow(save)} : ${floorNow(save) % GRAND === 0 ? "bats le grand monstre" : "bats tous les gardiens"}`;
   if (save.track === "hunt") {
     if (save.prey === "ask") return "Va voir Gontran le chasseur";

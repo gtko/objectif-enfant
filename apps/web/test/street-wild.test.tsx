@@ -116,7 +116,7 @@ describe("récolter dans le monde", () => {
 
 describe("troupeaux autour du héros", () => {
   const herd: Herd = { key: "h", id: "slime", count: 1, at: { x: 0, z: 0 }, r: 11, seed: 3 };
-  const open = (id: Herd["id"] = "slime") => { const scene = new Scene(), noise = vi.fn(); return { scene, noise, pack: openPack(scene, { herds: [{ ...herd, id }], models, matter, noise, den: (at, r) => ({ ...at, r, boxes: [], floor: () => 2 }) }) }; };
+  const open = (id: Herd["id"] = "slime") => { const scene = new Scene(), noise = vi.fn(); return { scene, noise, pack: openPack(scene, { luck: () => 1, herds: [{ ...herd, id }], models, matter, noise, den: (at, r) => ({ ...at, r, boxes: [], floor: () => 2 }) }) }; };
   const by = (x: number, z: number, more: Partial<Runner> = {}): Runner => ({ ...DEPART, at: { x, z }, y: 2, ...more });
   const run = (pack: ReturnType<typeof open>["pack"], hero: Runner, n: number, dt = 0.05): number => { let hurts = 0; for (let i = 0; i < n; i++) if (pack.step(hero, dt).hurt) hurts++; return hurts; };
   it("arrive quand on approche, mord, et s'en va quand on s'éloigne", () => {

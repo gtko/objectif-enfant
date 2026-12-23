@@ -1,10 +1,11 @@
 /** Les bêtes autour du héros : les troupeaux apparaissent quand on approche, se battent, puis reviennent plus tard. */
 import type { Group, Scene } from "three/webgpu";
-import { type BeastActor, castBestiary } from "../bestiaire/cast";
+import { type BeastActor, castBestiary, GOLDEN } from "../bestiaire/cast";
 import { type Arena, type Beast, bites, bump, type Reach, spawnHerd, stepBeast, strike } from "../bestiaire/rules";
 import { speciesOf } from "../bestiaire/species";
 import type { Spot } from "../ground";
 import type { Runner } from "../hero";
+import { gild } from "../late/golden";
 import type { Matter } from "../matter";
 import { awayFrom } from "../tale/places";
 import type { Noise } from "../voice";
@@ -31,7 +32,7 @@ export interface Pack {
   /** Les bêtes se cachent pendant une cinématique. */
   hide(hidden: boolean): void;
 }
-export interface PackStock { herds: readonly Herd[]; models: Group; matter: Matter; /** Terrain autour d'un repaire. */ den(at: Spot, r: number): Arena; noise(name: Noise, volume?: number): void }
+export interface PackStock { herds: readonly Herd[]; models: Group; matter: Matter; /** Terrain autour d'un repaire. */ den(at: Spot, r: number): Arena; noise(name: Noise, volume?: number): void; /** Hasard des bêtes dorées. */ luck?(): number }
 
 const alive = (list: readonly Beast[]): Beast[] => list.filter((b) => b.mode !== "gone");
 /** Une bête qui attaque s'entend. */
@@ -43,12 +44,12 @@ function hear(before: Beast, after: Beast, noise: PackStock["noise"]): void {
   if (after.mode === "daze" && style === "charge") noise("coup", 0.5);
 }
 
-export function openPack(scene: Scene, { herds, models, matter, den, noise }: PackStock): Pack {
+export function openPack(scene: Scene, { herds, models, matter, den, noise, luck = Math.random }: PackStock): Pack {
   const bands = new Map<string, Band>(), rest = new Map<string, number>();
   let safe = 0, look = 0, hidden = false;
   const all = (): Beast[] => [...bands.values()].flatMap((b) => b.beasts);
   const open = (key: string, arena: Arena, beasts: Beast[]): void => {
-    const actors = beasts.map((b) => castBestiary(b.id, models, matter, b.boss));
+    const actors = beasts.map((b) => castBestiary(b.id, models, matter, b.gold ? GOLDEN : b.boss));
     actors.forEach((a) => { a.root.visible = false; scene.add(a.root); });
     bands.set(key, { key, arena, beasts, actors });
   };
@@ -58,7 +59,7 @@ export function openPack(scene: Scene, { herds, models, matter, den, noise }: Pa
     for (const h of herds) {
       const far = awayFrom(h.at, at), known = bands.get(h.key);
       if (known && (far > LEAVE || (!alive(known.beasts).length && (known.beasts[0]?.t ?? 0) > 2))) { if (far <= LEAVE) rest.set(h.key, BACK); close(h.key); }
-      if (!known && far < COME && !(rest.get(h.key) ?? 0)) { const arena = den(h.at, h.r); open(h.key, arena, spawnHerd(arena, h.id, h.count, h.seed)); }
+      if (!known && far < COME && !(rest.get(h.key) ?? 0)) { const arena = den(h.at, h.r); open(h.key, arena, gild(spawnHerd(arena, h.id, h.count, h.seed), luck(), luck())); }
     }
   };
   return {

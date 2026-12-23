@@ -7,12 +7,14 @@ import { castBeacon, castParcel } from "../src/ui/street/beacon";
 import { liven, settle } from "../src/ui/street/folks";
 import { castGear, wearHat } from "../src/ui/street/gear";
 import { boxOf, type Town } from "../src/ui/street/ground";
-import { ARCH } from "../src/ui/street/guide";
+import { ARCH, goalText } from "../src/ui/street/guide";
 import { orders, endFishing, pick, radar, replay, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
 import { powerOf } from "../src/ui/street/shop";
 import { castBurst } from "../src/ui/street/skills/burst";
 import { type SkillId, SKILLS } from "../src/ui/street/skills/skills";
 import { DASH } from "../src/ui/street/skills/technique";
+import { giantLife, giantOf, REWARD } from "../src/ui/street/late/giant";
+import { visit } from "../src/ui/street/late/visit";
 import { castClouds } from "../src/ui/street/late/clouds";
 import { BREATH } from "../src/ui/street/late/summit";
 import { castMouth } from "../src/ui/street/mouth";
@@ -120,7 +122,7 @@ describe("partie complète", () => {
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
       town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
-      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), burst: castBurst(), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
+      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), luck: () => 1, den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), burst: castBurst(), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
       director: createDirector({ town: open, folks, hero, camera, scene, models, matter, flames, sails, bridge, city, fresco }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
     };
@@ -408,6 +410,21 @@ describe("partie complète", () => {
     expect(streetNow().hearts).toBe(4);
     run(42);
     expect(streetNow().hearts).toBeLessThan(4);
+  });
+  it("le géant de la semaine attend dans son repaire, une fois par semaine", () => {
+    const save: Save = { ...errand, tale: QUESTS.length, track: "giant" }, giant = giantOf(save);
+    if (!giant) throw new Error("pas de géant");
+    tell({ save });
+    run(1);
+    expect([cast.pack.guards, goalText(save, "wild")]).toEqual([null, `Géant de la semaine : ${giant.boss.name.replace(/^L/, "l")}`]);
+    const { x, z } = PLACES[giant.place];
+    play.put({ at: { x, z: z + 20 } });
+    run(2);
+    expect([cast.pack.guards, cast.pack.beasts.find((b) => b.boss)?.most]).toEqual([1, giantLife(save, giant.boss)]);
+    vi.spyOn(cast.pack, "guards", "get").mockReturnValue(0);
+    run(1);
+    expect(streetNow().save).toMatchObject({ coins: REWARD.coins, dust: REWARD.dust, track: "mission", tale: QUESTS.length });
+    expect(visit(cast, { runner: DEPART } as unknown as State)).toBe(false);
   });
   it("le moulin se bloque, le roi des gelées en sort et s'enfuit ; pardonné, il rend l'étincelle", () => {
     store({ ...FRESH, tale: 8, stage: 5 });

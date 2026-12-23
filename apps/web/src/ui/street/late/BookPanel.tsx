@@ -22,17 +22,17 @@ function Story({ save }: { save: Save }) {
     </ol>
   );
 }
-function Beasts({ save: { beaten }, animals }: { save: Save; animals: boolean }) {
+function Beasts({ save: { beaten, golds }, animals }: { save: Save; animals: boolean }) {
   const list = beastsOf(animals), [picked, setPicked] = useState<SpeciesId | null>(null), { name, biomes, level } = speciesOf(picked ?? "slime"), count = picked ? (beaten[picked] ?? 0) : 0, where = biomes.map((b) => BIOME_NAMES[b]).join(", ");
   return (
     <>
       <ul>
         {list.map((id) => {
           const known = (beaten[id] ?? 0) > 0;
-          return <li key={id}><button type="button" className={known ? "" : "rf-unknown"} aria-pressed={picked === id} aria-label={known ? speciesOf(id).name : "Pas encore rencontré"} onClick={() => setPicked(id)}><img src={`/rue/betes/${id}.webp`} alt="" width={96} height={96} loading="lazy" />{known && <b>{beaten[id]}</b>}</button></li>;
+          return <li key={id}><button type="button" className={known ? "" : "rf-unknown"} aria-pressed={picked === id} aria-label={known ? speciesOf(id).name : "Pas encore rencontré"} onClick={() => setPicked(id)}><img src={`/rue/betes/${id}.webp`} alt="" width={96} height={96} loading="lazy" />{known && <b>{beaten[id]}</b>}{golds[id] && <i>★</i>}</button></li>;
         })}
       </ul>
-      <footer><p>{!picked ? `${list.filter((id) => beaten[id]).length} sur ${list.length}. Touche une image.` : `${count ? `${name} : ${count} ${animals ? "prise" : "victoire"}${count > 1 ? "s" : ""}` : "Pas encore rencontré"}. Où : ${where}. Niveau ${level}.`}</p></footer>
+      <footer><p>{!picked ? `${list.filter((id) => beaten[id]).length} sur ${list.length}. Touche une image. Les bêtes dorées, très rares, laissent une étoile.` : `${count ? `${name} : ${count} ${animals ? "prise" : "victoire"}${count > 1 ? "s" : ""}` : "Pas encore rencontré"}. Où : ${where}. Niveau ${level}.`}</p></footer>
     </>
   );
 }

@@ -20,6 +20,8 @@ export interface Beast {
   seed: number;
   /** La boule lancée, tant qu'elle vole. */
   shot: Shot | null;
+  /** Version dorée, très rare. */
+  gold?: boolean;
 }
 export interface Foe { at: Spot; y: number }
 

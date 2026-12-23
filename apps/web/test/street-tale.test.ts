@@ -181,7 +181,7 @@ describe("parler pendant l'histoire", () => {
   });
   it("le bouton de suivi fait le tour, et l'histoire disparaît une fois finie", () => {
     expect((["tale", "mission", "hunt"] as const).map((track) => nextTrack({ ...FRESH, track }))).toEqual(["mission", "hunt", "tale"]);
-    expect((["hunt", "tower"] as const).map((track) => nextTrack({ ...FRESH, tale: QUESTS.length, track }))).toEqual(["tower", "mission"]);
+    expect((["hunt", "tower"] as const).map((track) => nextTrack({ ...FRESH, tale: QUESTS.length, giant: 99_999, track }))).toEqual(["tower", "mission"]);
   });
 });
 

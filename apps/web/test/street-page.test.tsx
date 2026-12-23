@@ -50,6 +50,7 @@ describe("<Street>", () => {
     fireEvent.pointerDown(screen.getByRole("button", { name: "Frapper" }));
     expect(pad.hit).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Chasse" }));
+    fireEvent.click(screen.getByRole("button", { name: "Géant" }));
     fireEvent.click(screen.getByRole("button", { name: "Tour" }));
     expect(screen.getByRole("button", { name: "Livraisons" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Niveau 1" }));

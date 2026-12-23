@@ -4,6 +4,7 @@ import { answersOf, type Choice, CLOSE, type Deed, deedDone, fitsChore, type Lin
 import type { Spot } from "../ground";
 import { TOWNS } from "../region/atlas";
 import { biomeAt } from "../region/land";
+import { giantOf } from "../late/giant";
 import { goodOf } from "../shop";
 import { awayFrom, PLACES } from "./places";
 import { type Quest, QUESTS, type Step, type Talk, voiceOf } from "./chapters";
@@ -124,10 +125,11 @@ export function act(save: Save, what: Act): Turn {
   const turn = choose(save, what);
   return { ...turn, save: ripen(turn.save) };
 }
-/** Le suivi suivant de la boussole : histoire, livraisons, chasse ; une fois l'histoire finie, la tour des nuages la remplace. */
+/** Le suivi suivant de la boussole : histoire, livraisons, chasse, géant de la semaine s'il attend ; une fois l'histoire finie, la tour des nuages la remplace. */
 export function nextTrack(save: Save): Save["track"] {
   if (save.track === "tale") return "mission";
   if (save.track === "mission") return "hunt";
-  if (save.track === "hunt") return questNow(save) ? "tale" : "tower";
+  if (save.track === "hunt" && giantOf(save)) return "giant";
+  if (save.track === "hunt" || save.track === "giant") return questNow(save) ? "tale" : "tower";
   return "mission";
 }
