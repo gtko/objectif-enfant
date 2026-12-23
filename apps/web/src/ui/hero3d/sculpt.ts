@@ -89,7 +89,7 @@ export function slope(field: Field, x: number, y: number, z: number): Vec {
   return [i / n, j / n, k / n];
 }
 
-interface Grid { readonly min: Vec; readonly n: Vec; readonly cell: number; readonly values: Float32Array }
+interface Grid { readonly min: Vec; readonly n: Vec; readonly cell: number; readonly values: Float32Array; /** Blocs proches de la surface : les seuls à mailler. */ readonly near: Vec[] }
 
 function sample(field: Field, lumps: readonly Lump[], cell: number): Grid {
   const solid = lumps.filter((l) => !l.dig);
@@ -97,17 +97,18 @@ function sample(field: Field, lumps: readonly Lump[], cell: number): Grid {
   const min: Vec = [edge(-1, 0), edge(-1, 1), edge(-1, 2)];
   const count = (axis: 0 | 1 | 2) => Math.ceil((edge(1, axis) - min[axis]) / cell) + 1;
   const n: Vec = [count(0), count(1), count(2)];
-  const grid: Grid = { min, n, cell, values: new Float32Array(n[0] * n[1] * n[2]) };
+  const grid: Grid = { min, n, cell, values: new Float32Array(n[0] * n[1] * n[2]), near: [] };
   eachCell([0, 0, 0], n, BLOCK, (i, j, k) => fillBlock(grid, field, [i, j, k]));
   return grid;
 }
 
 const BLOCK = 4;
 /** Remplit un bloc de cases ; loin de la surface, une seule mesure suffit pour tout le bloc. */
-function fillBlock({ min, n, cell, values }: Grid, field: Field, [i0, j0, k0]: Vec): void {
+function fillBlock({ min, n, cell, values, near }: Grid, field: Field, [i0, j0, k0]: Vec): void {
   const mid = ((BLOCK - 1) / 2) * cell;
   const heart = field(min[0] + i0 * cell + mid, min[1] + j0 * cell + mid, min[2] + k0 * cell + mid);
-  const far = Math.abs(heart) > cell * BLOCK * 1.6;
+  const far = Math.abs(heart) > cell * BLOCK * 1.5;
+  if (!far) near.push([i0, j0, k0]);
   eachCell([i0, j0, k0], [Math.min(n[0], i0 + BLOCK), Math.min(n[1], j0 + BLOCK), Math.min(n[2], k0 + BLOCK)], 1, (i, j, k) => {
     values[i + j * n[0] + k * n[0] * n[1]] = far ? heart : field(min[0] + i * cell, min[1] + j * cell, min[2] + k * cell);
   });
@@ -118,34 +119,49 @@ function eachCell(from: Vec, to: Vec, step: number, visit: (x: number, y: number
   for (let z = from[2]; z < to[2]; z += step) for (let y = from[1]; y < to[1]; y += step) for (let x = from[0]; x < to[0]; x += step) visit(x, y, z);
 }
 
+/** Visite les cases proches de la surface, sans toucher les `rim` premières ni la dernière de chaque axe. */
+function eachNear({ near, n }: Grid, rim: number, visit: (x: number, y: number, z: number) => void): void {
+  for (const [i, j, k] of near) {
+    eachCell([Math.max(rim, i), Math.max(rim, j), Math.max(rim, k)], [Math.min(n[0] - 1, i + BLOCK), Math.min(n[1] - 1, j + BLOCK), Math.min(n[2] - 1, k + BLOCK)], 1, visit);
+  }
+}
+
 /** Les douze arêtes d'une case : coin de départ, axe. */
 const EDGES = [0, 1, 2].flatMap((axis) => [0, 1, 2, 3, 4, 5, 6, 7].filter((c) => !(c & (1 << axis))).map((c) => [c, axis] as const));
 
 /** Point moyen des arêtes traversées par la surface dans une case, ou null si elle n'y passe pas. */
-function crossing({ values, n }: Grid, base: number): Vec | null {
-  const corner = (c: number) => values[base + (c & 1) + ((c >> 1) & 1) * n[0] + ((c >> 2) & 1) * n[0] * n[1]] as number;
-  // Tout dehors ou tout dedans : rien à faire, et c'est le cas presque partout.
-  const first = corner(0) < 0;
-  let same = true;
-  for (let c = 1; c < 8 && same; c++) same = corner(c) < 0 === first;
-  if (same) return null;
-  const sum: [number, number, number] = [0, 0, 0];
-  const cut = EDGES.filter(([c, axis]) => corner(c) < 0 !== corner(c | (1 << axis)) < 0);
-  for (const [c, axis] of cut) {
-    const [p, q] = [corner(c), corner(c | (1 << axis))];
-    sum[0] += c & 1;
-    sum[1] += (c >> 1) & 1;
-    sum[2] += (c >> 2) & 1;
-    sum[axis as 0 | 1 | 2] += p / (p - q);
+function crossing({ values, n, cell }: Grid, base: number): Vec | null {
+  const first = values[base] as number;
+  if (Math.abs(first) > cell * 3) return null;
+  let inside = 0;
+  for (let c = 0; c < 8; c++) {
+    const v = values[base + (c & 1) + ((c >> 1) & 1) * n[0] + ((c >> 2) & 1) * n[0] * n[1]] as number;
+    CORNERS[c] = v;
+    if (v < 0) inside++;
   }
-  return [sum[0] / cut.length, sum[1] / cut.length, sum[2] / cut.length];
+  // Tout dehors ou tout dedans : rien à faire.
+  if (inside === 0 || inside === 8) return null;
+  let x = 0, y = 0, z = 0, hits = 0;
+  for (const [c, axis] of EDGES) {
+    const p = CORNERS[c] as number, q = CORNERS[c | (1 << axis)] as number;
+    if (p < 0 === q < 0) continue;
+    const t = p / (p - q);
+    x += (c & 1) + (axis === 0 ? t : 0);
+    y += ((c >> 1) & 1) + (axis === 1 ? t : 0);
+    z += ((c >> 2) & 1) + (axis === 2 ? t : 0);
+    hits++;
+  }
+  return [x / hits, y / hits, z / hits];
 }
+/** Valeurs aux huit coins de la case en cours, réutilisées pour ne rien allouer. */
+const CORNERS = new Float64Array(8);
 
 /** Relie les points des quatre cases autour de chaque arête traversée. */
-function stitch({ values, n }: Grid, ids: Int32Array): number[] {
+function stitch(grid: Grid, ids: Int32Array): number[] {
+  const { values, n } = grid;
   const faces: number[] = [];
   const strides = [1, n[0], n[0] * n[1]];
-  eachCell([1, 1, 1], [n[0] - 1, n[1] - 1, n[2] - 1], 1, (i, j, k) => {
+  eachNear(grid, 1, (i, j, k) => {
     const base = i + j * n[0] + k * n[0] * n[1];
     const inside = (values[base] as number) < 0;
     for (let axis = 0; axis < 3; axis++) {
@@ -166,7 +182,7 @@ export function carve(lumps: readonly Lump[], k: number, cell: number): BufferGe
   const ids = new Int32Array(grid.values.length).fill(-1);
   const [points, normals, tones]: [number[], number[], number[]] = [[], [], []];
   const { min, n } = grid;
-  eachCell([0, 0, 0], [n[0] - 1, n[1] - 1, n[2] - 1], 1, (x, y, z) => {
+  eachNear(grid, 0, (x, y, z) => {
     const base = x + y * n[0] + z * n[0] * n[1];
     const inner = crossing(grid, base);
     if (!inner) return;
@@ -175,10 +191,9 @@ export function carve(lumps: readonly Lump[], k: number, cell: number): BufferGe
     const pull = Math.max(-cell / 2, Math.min(cell / 2, field(...p)));
     const up = slope(field, ...p);
     p = [p[0] - up[0] * pull, p[1] - up[1] * pull, p[2] - up[2] * pull];
-    const facing = slope(field, ...p);
-    const open = clamp01(field(p[0] + facing[0] * 0.06, p[1] + facing[1] * 0.06, p[2] + facing[2] * 0.06) / 0.06);
+    const open = clamp01(field(p[0] + up[0] * 0.06, p[1] + up[1] * 0.06, p[2] + up[2] * 0.06) / 0.06);
     points.push(...p);
-    normals.push(...facing);
+    normals.push(...up);
     tones.push(0.6 + 0.4 * open);
   });
   const geometry = new BufferGeometry();

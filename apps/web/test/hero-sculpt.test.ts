@@ -43,6 +43,33 @@ describe("volumes", () => {
   });
 });
 
+/** Arêtes qui ne sont pas partagées par exactement deux triangles de sens opposé : un trou dans la surface. */
+function holes(geometry: BufferGeometry): number {
+  const [index, edges] = [geometry.getIndex(), new Map<string, number>()];
+  for (let i = 0; i < (index?.count ?? 0); i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) {
+    const [p, q] = [index?.getX(i + a) ?? 0, index?.getX(i + b) ?? 0];
+    if (p >= geometry.getAttribute("position").count) return Infinity;
+    edges.set(`${Math.min(p, q)}-${Math.max(p, q)}`, (edges.get(`${Math.min(p, q)}-${Math.max(p, q)}`) ?? 0) + (p < q ? 1 : -1));
+  }
+  return [...edges.values()].filter((n) => n !== 0).length;
+}
+
+describe("surfaces sans trou", () => {
+  const shapes = {
+    "grand et fin": [[egg([0, 0, 0], [0.27, 0.26, 0.26]), dig(egg([0, -0.09, 0.22], [0.22, 0.23, 0.24]))], 0.025, 0.0125],
+    "membre effilé": [[limb([0, 0, 0], [0, -0.33, 0.015], 0.118, 0.1), limb([0, -0.33, 0.015], [0, -0.5, 0], 0.1, 0.075)], 0.06, 0.02],
+    "galette": [[egg([0, 0, 0], [0.7, 0.14, 0.64]), slab([0.5, 0.1, 0], [0.3, 0.1, 0.2], 0.05, [0.2, 0.4, 0])], 0.18, 0.036],
+  } as const;
+  it.each(Object.entries(shapes))("%s", (_, [lumps, k, cell]) => {
+    expect(holes(carve(lumps, k, cell))).toBe(0);
+  });
+  it("les vraies pièces : crâne, tunique, plastron", () => {
+    const [skull] = buildFace({ skin: "#f6b88c", iris: "#36c5ff", brow: "#2b2350", fierce: false, mouth: false }).parts;
+    const [tunic, , , , plate] = torso({ ...OUTFIT, stage: 3 }) as Mesh[];
+    for (const part of [skull, tunic, plate]) expect(holes((part as Mesh).geometry)).toBe(0);
+  });
+});
+
 describe("visages", () => {
   it("l'œil a un blanc, une pupille sombre, des cils, et rien autour", () => {
     const eye = eyeBrush("#36c5ff", 1);

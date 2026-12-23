@@ -55,12 +55,21 @@ export const smileBrush: Brush = (x, y) => {
   return [...mix(c, rgb("#5c1a26"), line), Math.max(mouth, line)] as unknown as Ink;
 };
 
-function decal(brush: Brush, size: number): DataTexture {
-  const bytes = new Uint8Array(size * size * 4);
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    bytes.set(brush(((i + 0.5) / size) * 2 - 1, ((j + 0.5) / size) * 2 - 1).map((v) => Math.round(v * 255)), (j * size + i) * 4);
+const SIZE = 128;
+function draw(brush: Brush): Uint8Array {
+  const bytes = new Uint8Array(SIZE * SIZE * 4);
+  for (let j = 0; j < SIZE; j++) for (let i = 0; i < SIZE; i++) {
+    bytes.set(brush(((i + 0.5) / SIZE) * 2 - 1, ((j + 0.5) / SIZE) * 2 - 1).map((v) => Math.round(v * 255)), (j * SIZE + i) * 4);
   }
-  const texture = new DataTexture(bytes, size, size);
+  return bytes;
+}
+
+/** Dessins déjà peints : un œil d'une couleur donnée ne se peint qu'une fois. */
+const drawn = new Map<string, Uint8Array>();
+function decal(name: string, brush: Brush): DataTexture {
+  const bytes = drawn.get(name) ?? draw(brush);
+  drawn.set(name, bytes);
+  const texture = new DataTexture(bytes as Uint8Array<ArrayBuffer>, SIZE, SIZE);
   texture.colorSpace = SRGBColorSpace;
   texture.magFilter = LinearFilter;
   texture.minFilter = LinearMipmapLinearFilter;
@@ -70,7 +79,7 @@ function decal(brush: Brush, size: number): DataTexture {
 }
 
 /** Plaque un dessin sur le visage, centré en (cx, cy), de demi-largeur w et demi-hauteur h. */
-function stick(brush: Brush, [cx, cy]: readonly [number, number], [w, h]: readonly [number, number]): Mesh {
+function stick([name, brush]: readonly [string, Brush], [cx, cy]: readonly [number, number], [w, h]: readonly [number, number]): Mesh {
   const at = (u: number, v: number): Vec => {
     const [x, y] = [cx + (u * 2 - 1) * w, cy + (v * 2 - 1) * h];
     let z = 0.5;
@@ -78,7 +87,7 @@ function stick(brush: Brush, [cx, cy]: readonly [number, number], [w, h]: readon
     const n = slope(FACE, x, y, z);
     return [x - cx + n[0] * 0.005, y - cy + n[1] * 0.005, z + n[2] * 0.005];
   };
-  const mesh = new Mesh(weave(at, 12, 12), new MeshBasicMaterial({ map: decal(brush, 128), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+  const mesh = new Mesh(weave(at, 12, 12), new MeshBasicMaterial({ map: decal(name, brush), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
   mesh.position.set(cx, cy, 0);
   return mesh;
 }
@@ -90,10 +99,10 @@ const EYE: readonly [number, number] = [0.105, 0.0];
 
 export function buildFace({ skin, iris, brow, mouth, fierce }: FaceLook): FaceModel {
   const eye = (side: 1 | -1): Mesh => {
-    return stick(eyeBrush(iris, side), [side * EYE[0], EYE[1]], [0.096, 0.1]);
+    return stick([`${iris}${side}`, eyeBrush(iris, side)], [side * EYE[0], EYE[1]], [0.096, 0.1]);
   };
   const browAt = (side: 1 | -1): Mesh => lock([[side * 0.045, fierce ? 0.11 : 0.128, 0.238], [side * 0.105, fierce ? 0.142 : 0.15, 0.222], [side * 0.185, 0.125, 0.168]], 0.019, brow, 0.7);
   const parts = [clay(paint(skin, { soft: true }), [...SKULL, ...DETAILS], { k: 0.055, cell: 0.016 }), browAt(-1), browAt(1)];
-  if (mouth) parts.push(stick(smileBrush, [0, -0.145], [0.056, 0.045]));
+  if (mouth) parts.push(stick(["smile", smileBrush], [0, -0.145], [0.056, 0.045]));
   return { parts, eyes: joint([0, 0, 0], eye(-1), eye(1)) };
 }
