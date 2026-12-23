@@ -20,6 +20,7 @@ export function summit(cast: Cast, state: State, dt: number): boolean {
     const n = floorNow(save), next = climbed(save);
     pack.summon(null);
     state.breath = BREATH;
+    state.falls = 0;
     store(next);
     tell({ shout: `Étage ${n} réussi ! +${prizeOf(n)} écus`, foe: null, hearts: heartsOf(next) });
   } else if (pack.guards === null && state.breath <= 0 && away < r - 2) {

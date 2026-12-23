@@ -1,22 +1,25 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Matrix4, Vector3 } from "three/webgpu";
+import { existsSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { lifeOf, spawnHerd } from "../src/ui/street/bestiaire/rules";
 import { BOSSES, speciesOf } from "../src/ui/street/bestiaire/species";
 import { goalText, targetOf } from "../src/ui/street/guide";
+import { beastsOf, beatenIn, noteBeast, storyOf } from "../src/ui/street/late/book";
+import { BookPanel } from "../src/ui/street/late/BookPanel";
 import { ChestPanel } from "../src/ui/street/late/ChestPanel";
 import { canOpen, CHEST_PRICE, missing, openStarChest, RARE, SURE, SURPRISES, WISH, wish } from "../src/ui/street/late/chest";
 import { castClouds, PUFFS } from "../src/ui/street/late/clouds";
 import { StarPanel } from "../src/ui/street/late/StarPanel";
 import { canPick, freeStars, HEARTS_MAX, NO_PICKS, picksIn, pickStar, STAR, starShare, starsOf } from "../src/ui/street/late/stars";
 import { climbed, climbs, floorNow, floorOf, GRAND, guardsOf, PRIZE, prizeOf, towerOpen } from "../src/ui/street/late/tower";
-import { chooseStar, openSurprise, resetStreet, store, streetNow, tell, wishFor } from "../src/ui/street/link";
+import { chooseStar, openSurprise, orders, resetStreet, store, streetNow, tell, wishFor } from "../src/ui/street/link";
 import { FRESH, type Save } from "../src/ui/street/quest";
 import { Rank } from "../src/ui/street/Rank";
 import { readSave } from "../src/ui/street/save";
 import { Shop } from "../src/ui/street/ShopPanel";
 import { heartsOf, powerOf } from "../src/ui/street/shop";
-import { QUESTS } from "../src/ui/street/tale/chapters";
+import { CHAPTERS, QUESTS } from "../src/ui/street/tale/chapters";
 import { defeat } from "../src/ui/street/tale/gains";
 import { PLACES } from "../src/ui/street/tale/places";
 import { STEPS } from "../src/ui/street/tale/ranks";
@@ -161,6 +164,46 @@ describe("les coffres étoilés", () => {
     expect(openSurprise()).toBeNull();
     wishFor("caramel");
     expect(streetNow().save.owned).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(streetNow().panel).toBeNull();
+  });
+});
+
+describe("le livre du héros", () => {
+  it("garde les scènes passées, chapitre par chapitre", () => {
+    expect(storyOf(FRESH)).toEqual([]);
+    expect(storyOf({ tale: 0, stage: 1 })).toEqual([{ name: CHAPTERS[0], pages: [{ id: "ouverture", title: "La fête du pain" }] }]);
+    const all = storyOf(DONE), scenes = QUESTS.flatMap((q) => q.steps).filter((s) => s.do === "scene");
+    expect([all.length, all.flatMap((c) => c.pages).length]).toEqual([CHAPTERS.length, scenes.length]);
+    expect(all[0]?.pages.map((p) => p.title)).toContain("Le grand sanglier de mousse (3)");
+  });
+  it("compte les bêtes battues, et chacune a son image", () => {
+    const [slime] = spawnHerd(den, "slime", 1);
+    if (!slime) throw new Error("pas de gelée");
+    expect(defeat(FRESH, slime, 1).beaten).toEqual({ slime: 1 });
+    expect(noteBeast({ slime: 1 }, "slime")).toEqual({ slime: 2 });
+    expect([beatenIn({ slime: 2, licorne: 4, boar: -1 }), beatenIn(null)]).toEqual([{ slime: 2 }, {}]);
+    expect([beastsOf(false).length, beastsOf(true).length]).toEqual([20, 10]);
+    for (const id of [...beastsOf(false), ...beastsOf(true)]) expect(existsSync(`public/rue/betes/${id}.webp`), id).toBe(true);
+  });
+  it("l'écran relance une scène et montre la collection", () => {
+    tell({ panel: "book" });
+    const { rerender } = render(<BookPanel save={{ ...DONE, beaten: { slime: 2, lapin: 1 } }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Revoir : La fête du pain" }));
+    expect([orders.replay, streetNow().panel]).toEqual(["ouverture", null]);
+    fireEvent.click(screen.getByRole("tab", { name: "Monstres" }));
+    expect(screen.getByText("1 sur 20. Touche une image.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Gelée" }));
+    expect(screen.getByText(/Gelée : 2 victoires. Où : .*Niveau 1/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Animaux" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lapin" }));
+    expect(screen.getByText(/Lapin : 1 prise. Où/)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Pas encore rencontré" })[0] as HTMLElement);
+    expect(screen.getByText(/^Pas encore rencontré/)).toBeTruthy();
+    rerender(<BookPanel save={FRESH} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Histoire" }));
+    expect(screen.getByText("Ton histoire va bientôt commencer.")).toBeTruthy();
+    tell({ panel: "book" });
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
     expect(streetNow().panel).toBeNull();
   });

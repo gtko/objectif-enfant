@@ -6,6 +6,7 @@ import { goalText } from "../ui/street/guide";
 import { Cinema } from "../ui/street/Cinema";
 import { Guide } from "../ui/street/GuideHud";
 import { drink, endFishing, isBusy, keepCamp, orders, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet } from "../ui/street/link";
+import { BookPanel } from "../ui/street/late/BookPanel";
 import { ChestPanel } from "../ui/street/late/ChestPanel";
 import { StarPanel } from "../ui/street/late/StarPanel";
 import { MapPanel } from "../ui/street/MapPanel";
@@ -34,7 +35,7 @@ function wishes(): { tier?: Tier | undefined; webgl: boolean } {
   const query = new URLSearchParams(window.location.search), tier = query.get("qualite");
   return { webgl: !query.has("webgpu"), tier: tier === "high" || tier === "medium" || tier === "low" ? tier : undefined };
 }
-const Hearts = ({ now, full }: { now: number; full: number }) => <span className="st-hearts" role="img" aria-label={`${now} cœurs sur ${full}`}>{Array.from({ length: full }, (_, i) => <i key={i} className={i < now ? "on" : ""} />)}</span>;
+const Hearts = ({ now, full }: { now: number; full: number }) => <span className="st-hearts" role="img" aria-label={`${now} cœurs sur ${full}`}>{Array.from({ length: Math.max(now, full) }, (_, i) => <i key={i} className={i < now ? "on" : ""} />)}</span>;
 
 function Sound({ place }: Pick<StreetHud, "place">) {
   const [off, setOff] = useState(muted);
@@ -55,6 +56,7 @@ function Purse({ hud: { save, place, hearts } }: { hud: StreetHud }) {
       <Rank save={save} />
       <button type="button" onClick={() => tell({ panel: "bag" })}>Sac</button>
       <button type="button" onClick={() => tell({ panel: "map" })}>Carte</button>
+      <button type="button" onClick={() => tell({ panel: "book" })}>Livre</button>
       <Sound place={place} />
     </div>
   );
@@ -80,6 +82,7 @@ function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud
       {shop && <Shop save={save} />}
       {panel === "bag" && <BagPanel bag={save.bag} album={save.album} onClose={() => tell({ panel: null })} />}
       {panel === "chest" && <ChestPanel save={save} />}
+      {panel === "book" && <BookPanel save={save} />}
       {panel === "stars" && <StarPanel save={save} />}
       {panel === "map" && <MapPanel save={save} />}
       {fishing && <Fishing grade={save.level} biome={fishing} level={levelOf(save.xp)} onEnd={endFishing} onChange={(c) => { orders.line = c; }} />}

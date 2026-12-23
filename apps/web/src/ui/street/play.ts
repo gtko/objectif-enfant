@@ -1,6 +1,6 @@
 /** Une image de jeu : commandes, déplacements, livraisons, histoire, passage d'un lieu à l'autre. */
 import { pad } from "../scene/game";
-import { battle, gathering, shoreline } from "./battle";
+import { battle, courage, gathering, shoreline } from "./battle";
 import { nearest } from "./crowd";
 import { liven } from "./folks";
 import { darken, DULL, sink } from "./gloom";
@@ -13,9 +13,9 @@ import { missionOf, pickUp, propOf } from "./quest";
 import { TOWNS } from "./region/atlas";
 import { biomeAt, townAt } from "./region/land";
 import type { Cast, State } from "./roster";
-import { heartsOf } from "./shop";
 import type { Daylight } from "./sky";
 import { awayFrom as away, PLACES, reached } from "./tale/places";
+import type { SceneId } from "./tale/scenes";
 import { advance, bridgeStands, cityStands, frescoShines, isGloomy, isNight, litFlames, lostChild, sailsTurn, sceneNow, stepNow } from "./tale/story";
 import { music, sfx } from "./voice";
 import { rides } from "./wild/mount";
@@ -40,14 +40,14 @@ function mood({ ambient, sun }: Daylight, { inside, talking, wild }: { inside: b
 function borders(cast: Cast, state: State): void {
   const { place, save } = streetNow(), next: Place = cast.town.wide?.inside(state.runner.at) ?? true ? "town" : "wild", town = TOWNS[townAt(state.runner.at)];
   if (next !== place) {
-    tell({ place: next, ...(next === "town" ? { hearts: heartsOf(save), foe: null } : {}) });
+    tell({ place: next, ...(next === "town" ? { hearts: courage(state, save), foe: null } : {}) });
     music(next === "wild" ? "chasse" : "village");
   }
   if (!town || town.id === state.town) return;
   state.town = town.id;
   const known = save.seen.includes(town.id);
   if (!known) store({ ...save, seen: [...save.seen, town.id] });
-  if (town.id !== "valdore") tell({ shout: known ? town.name : `Ville découverte : ${town.name}`, hearts: heartsOf(save) });
+  if (town.id !== "valdore") tell({ shout: known ? town.name : `Ville découverte : ${town.name}`, hearts: courage(state, save) });
 }
 /** Voyage rapide vers une ville découverte. */
 function travel(cast: Cast, state: State): void {
@@ -124,26 +124,32 @@ function fade(state: State, dt: number): void {
   if (shout && (state.shout -= dt) <= 0) { state.said = null; tell({ shout: null }); }
 }
 
-/** Lance la cinématique attendue par l'histoire, la fait avancer, puis rend la main. Vrai tant qu'elle joue. */
+/** Ouvre une cinématique, celle de l'histoire ou une page du livre à revoir : le héros prend sa place dans la scène. */
+function openScene(cast: Cast, state: State, id: SceneId): void {
+  const at = cast.director.spotOf(id);
+  state.back = orders.replay ? state.runner : null;
+  Object.assign(orders, { replay: null, skip: false });
+  state.runner = { ...DEPART, at, y: floorAt(cast.town, at) };
+  cast.pack.hide(true);
+  tell({ film: "", shop: false, panel: null, beside: null, foe: null });
+  cast.director.start(id);
+}
+/** Rend la main. Une scène revue ramène le héros là où il était ; sinon l'histoire avance. */
+function closeScene(cast: Cast, state: State): void {
+  cast.pack.hide(false);
+  state.view = null;
+  tell({ film: null });
+  if (state.back) state.runner = state.back;
+  else store(advance(streetNow().save));
+  state.back = null;
+}
+/** Fait avancer la cinématique attendue, puis rend la main. Vrai tant qu'elle joue. */
 function cinema(cast: Cast, state: State, dt: number): boolean {
-  const hud = streetNow(), { director, pack, region, hero } = cast, wanted = hud.playing && !hud.line && !hud.fishing ? sceneNow(hud.save) : null;
-  if (hud.film === null && wanted) {
-    const at = director.spotOf(wanted);
-    state.runner = { ...DEPART, at, y: floorAt(cast.town, at) };
-    pack.hide(true);
-    orders.skip = false;
-    tell({ film: "", shop: false, panel: null, beside: null, foe: null });
-    director.start(wanted);
-  }
+  const hud = streetNow(), { director, region, hero } = cast, wanted = hud.playing && !hud.line && !hud.fishing ? (orders.replay ?? sceneNow(hud.save)) : null;
+  if (hud.film === null && wanted) openScene(cast, state, wanted);
   if (streetNow().film === null) return false;
   const now = orders.skip ? (director.stop(), null) : director.step(dt), { runner } = state;
-  if (!now) {
-    pack.hide(false);
-    state.view = null;
-    tell({ film: null });
-    store(advance(streetNow().save));
-    return false;
-  }
+  if (!now) { closeScene(cast, state); return false; }
   tell({ film: now.text });
   hero.root.visible = true;
   hero.play("Idle_Loop");
@@ -195,7 +201,7 @@ function dress(cast: Cast, state: State, dt: number): void {
 }
 
 export function createPlay(cast: Cast): Play {
-  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, breath: 0, look: 0, cast: 0, town: "valdore" };
+  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, breath: 0, back: null, falls: 0, look: 0, cast: 0, town: "valdore" };
   const rest = (): void => { Object.assign(pad, { turn: 0, tilt: 0, jump: false, hit: false }); };
   const step = (dt: number): void => {
     fade(state, dt);

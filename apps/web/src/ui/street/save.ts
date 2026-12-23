@@ -1,5 +1,6 @@
 /** La partie est gardée sur l'appareil : écus, achats, missions, histoire, sac. */
 import { LOOTS } from "./bestiaire/species";
+import { beatenIn } from "./late/book";
 import { picksIn } from "./late/stars";
 import { LEVELS } from "./missions";
 import { FRESH, type Save } from "./quest";
@@ -16,7 +17,7 @@ export function readSave(): Save {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Save> | null, save = { ...FRESH, ...kept };
     const sound = COUNTS.every((key) => Number.isInteger(save[key]) && save[key] >= 0) && LEVELS.includes(save.level) && Array.isArray(save.owned);
-    return sound ? { ...save, bag: readCounts(save.bag), album: readCounts(save.album), loots: lootsIn(save.loots), camp: campIn(save.camp), picks: picksIn(save.picks), seen: townsIn(save.seen) } : FRESH;
+    return sound ? { ...save, bag: readCounts(save.bag), album: readCounts(save.album), loots: lootsIn(save.loots), camp: campIn(save.camp), picks: picksIn(save.picks), beaten: beatenIn(save.beaten), seen: townsIn(save.seen) } : FRESH;
   } catch {
     return FRESH;
   }
