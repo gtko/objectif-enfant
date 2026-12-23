@@ -6,11 +6,11 @@ import { type Matter, matterOf } from "../matter";
 import { castKid, type Kid } from "./body";
 import { BODIES, type Look } from "./look";
 
-/** Cadrages : le corps entier, ou le visage de près. */
-const FRAMES = { body: { y: 0.68, far: 3.9 }, face: { y: 1.17, far: 1.6 } } as const;
+/** Cadrages : le corps entier, le visage de près, ou tout le camp vu d'un peu plus haut. */
+const FRAMES = { body: { y: 0.68, far: 3.9, up: 0.1 }, face: { y: 1.17, far: 1.6, up: 0.1 }, camp: { y: 0.62, far: 6.1, up: 1.75 } } as const;
 export type Frame = keyof typeof FRAMES;
 /** Ce qui entoure le héros. `step` avance avec les images. */
-export interface Setting { root: Group; step(dt: number): void }
+export interface Setting { root: Group; step(dt: number): void; /** Sa place dans un vrai décor ; on tourne alors autour de lui. Sans elle, c'est lui qui tourne sur son socle. */ stance?: { x: number; z: number; heading: number } }
 export type Scenery = (matter: Matter, paint: Paint) => Promise<Setting>;
 export interface Stand {
   wear(look: Look, cloth?: number): void;
@@ -31,13 +31,13 @@ export const pedestal: Scenery = async (matter) => {
   root.add(stone);
   return { root, step: () => undefined };
 };
-function lights(scene: Scene): void {
+function lights(scene: Scene, reach: number): void {
   const sun = new DirectionalLight(0xffe2b8, 3.6), back = new DirectionalLight(0x8fc4ff, 1.6);
-  sun.position.set(1.6, 3, 2.6);
+  sun.position.set(1.6, 3, 2.6).multiplyScalar(reach / 2.4);
   back.position.set(-2, 2, -2.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 0.5, far: 9 });
+  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5, far: 9 + reach });
   sun.shadow.normalBias = 0.02;
   scene.add(sun, back, new HemisphereLight(0xdfe9ff, 0xb08a60, 1.9));
 }
@@ -57,10 +57,11 @@ export async function openStand(canvas: HTMLCanvasElement, look: Look, { scenery
   const paint = openPaint(), matter = matterOf(paint.texture), scene = new Scene(), camera = new PerspectiveCamera(30, 1, 0.1, 40);
   const bodies = await loadBodies(BODIES), kids = { girl: castKid({ ...bodies, matter }, { ...look, body: "girl" }), boy: castKid({ ...bodies, matter }, { ...look, body: "boy" }) }, [setting, { renderer, programs }] = await Promise.all([scenery(matter, paint), openRenderer(canvas)]);
   await paint.settled();
-  lights(scene);
+  const { stance } = setting;
+  lights(scene, stance ? 4 : 2.4);
   scene.add(setting.root, kids.girl.root, kids.boy.root);
-  let kid = kids[look.body], move = "Idle_Loop", last = 0, frame = 0, heading = 0.18, want: Frame = "body", size = "", calm = 0;
-  const view = { ...FRAMES.body };
+  let kid = kids[look.body], move = "Idle_Loop", last = 0, frame = 0, heading = 0.18, want: Frame = stance ? "camp" : "body", size = "", calm = 0;
+  const view: { y: number; far: number; up: number } = { ...FRAMES[want] };
   const wear = (next: Look, cloth?: number): void => {
     kid = kids[next.body];
     kids.girl.root.visible = kid === kids.girl;
@@ -84,10 +85,12 @@ export async function openStand(canvas: HTMLCanvasElement, look: Look, { scenery
     fit();
     view.y += (FRAMES[want].y - view.y) * t;
     view.far += (FRAMES[want].far - view.far) * t;
-    camera.position.set(0, view.y + 0.1, view.far);
+    view.up += (FRAMES[want].up - view.up) * t;
+    const around = stance ? heading : 0, away = Math.sqrt(view.far ** 2 - view.up ** 2);
+    camera.position.set(-Math.sin(around) * away, view.y + view.up, Math.cos(around) * away);
     camera.lookAt(0, view.y, 0);
     kid.play(move);
-    kid.place(0, 0, 0, heading);
+    kid.place(stance?.x ?? 0, 0, stance?.z ?? 0, stance?.heading ?? heading);
     kid.update(dt);
     setting.step(dt);
     renderer.render(scene, camera);

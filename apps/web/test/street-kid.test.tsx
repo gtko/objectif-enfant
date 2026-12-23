@@ -1,16 +1,21 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { AnimationClip, Bone, BoxGeometry, Group, Mesh, MeshBasicMaterial, Texture } from "three/webgpu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CampView } from "../src/ui/street/kid/CampView";
+import { campsite } from "../src/ui/street/kid/campsite";
 import { castKid, isWorn } from "../src/ui/street/kid/body";
 import { anyLook, BODIES, colorOf, FIRST_LOOK, HAIRS, type Look, lookIn, SKINS } from "../src/ui/street/kid/look";
 import { Maker } from "../src/ui/street/kid/Maker";
 import { openStand, type Stand } from "../src/ui/street/kid/stand";
 import { useStand } from "../src/ui/street/kid/useStand";
-import { FRESH } from "../src/ui/street/quest";
+import { FRESH, type Save } from "../src/ui/street/quest";
 import { keepSave, readSave } from "../src/ui/street/save";
 
 const read = vi.hoisted(() => vi.fn());
 const store = vi.hoisted(() => ({ fail: false }));
+const asked: string[] = [], PIECES = ["tent", "campfire", "ble", "canne", "flotteur", "gardon", "perche", "slime", "slime-face", "hat-crown", "sword", "champignon"];
+const noise = vi.hoisted(() => vi.fn());
+vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), music: vi.fn(), sfx: noise }));
 vi.mock("../src/ui/street/reading/aloud", () => ({ readAloud: read }));
 const piece = (name: string, kind: string): Mesh => { const made = new Mesh(new BoxGeometry(), new MeshBasicMaterial({ name: kind })); made.name = name; return made; };
 const body = (): Group => {
@@ -21,7 +26,7 @@ const body = (): Group => {
   return root.add(head, face, piece("face_yeux", "MI_Eyes"), piece("ranger_tenue", "MI_Ranger"), piece("peasant_tenue", "MI_Peasant"), piece("hood_tissu", "MI_Ranger"), piece("open_col", "MI_Ranger"), piece("hair-longue_1", "MI_Hair_1"), piece("socle", "MI_Wood")) as Group;
 };
 const moves = [new AnimationClip("Idle_Loop", 1, []), new AnimationClip("Interact", 1, [])], bodies = { people: { girl: body(), boy: body() }, moves: { girl: moves, boy: moves } };
-vi.mock("../src/ui/street/assets", () => ({ loadBodies: async () => { if (store.fail) throw new Error("hors ligne"); return bodies; }, openPaint: () => ({ texture: () => new Texture(), settled: async () => [] }) }));
+vi.mock("../src/ui/street/assets", () => ({ loadBodies: async () => { if (store.fail) throw new Error("hors ligne"); return bodies; }, loadModels: async (...names: string[]) => { asked.push(...names); return Object.fromEntries(names.map((name) => [name, new Group().add(...PIECES.map((one) => piece(one, "MI_Painted")))])); }, openPaint: () => ({ texture: () => new Texture(), settled: async () => [] }) }));
 const drawn = vi.hoisted(() => ({ render: vi.fn(), dispose: vi.fn(), setSize: vi.fn() }));
 vi.mock("three/webgpu", async (original) => ({
   ...(await original<typeof import("three/webgpu")>()),
@@ -141,5 +146,51 @@ describe("« Crée ton héros »", () => {
     expect(angle()).toBeCloseTo(start + 1.2);
     unmount();
     expect(drawn.dispose).toHaveBeenCalled();
+  });
+});
+
+describe("le camp en 3D", () => {
+  const matter = (kind: string) => new MeshBasicMaterial({ name: kind }), away = (job: Save["camp"]["job"], more: Partial<Save> = {}): Save => ({ ...FRESH, look: FIRST_LOOK, camp: { ...FRESH.camp, job }, ...more });
+  it("chaque travail a son décor ; le héros agit quand on l'aide, et tout seul sinon", async () => {
+    const site = await campsite(matter), kid = castKid({ ...bodies, matter }, FIRST_LOOK), acts = vi.spyOn(kid, "once"), shown = (name: string): boolean => { let found = false; site.root.traverse((o) => { if (o.name === name) found = true; }); return found; }, live = (seconds: number): void => { for (let i = 0; i < seconds * 20; i++) site.step(0.05); };
+    await site.equip(kid, away("recolte"));
+    expect([shown("ble"), shown("canne")]).toEqual([true, false]);
+    site.help(false);
+    live(1);
+    site.help(true);
+    expect(acts.mock.calls).toEqual([["Sword_Attack", 1.3], ["Sword_Attack", 1.3]]);
+    live(4);
+    expect(acts).toHaveBeenCalledTimes(3);
+    await site.equip(kid, away("peche"));
+    expect([shown("ble"), shown("canne")]).toEqual([false, true]);
+    site.help(false);
+    live(1);
+    site.help(true);
+    live(0.2);
+    expect(shown("perche")).toBe(true);
+    site.help(false);
+    live(3);
+    expect(shown("perche")).toBe(false);
+    expect(asked).not.toContain("bestiaire");
+    await site.equip(kid, away("chasse", { worn: { hat: "hat-crown" } }));
+    expect(asked).toContain("bestiaire");
+    expect(kid.root.getObjectByName("Head")?.children).toHaveLength(1);
+    site.help(false);
+    site.help(true);
+    live(4);
+    expect(acts).toHaveBeenLastCalledWith("Sword_Attack", 1.7);
+  });
+  it("un appui : un geste, un bruit, et « Trouvé ! » au dixième", async () => {
+    const onHelp = vi.fn(), show = (taps: number) => <CampView save={away("peche", { camp: { ...FRESH.camp, job: "peche", taps } })} disabled={false} onHelp={onHelp}>Tapote</CampView>, { rerender } = render(show(3));
+    for (let i = 0; i < 12; i++) { await act(async () => { await new Promise((go) => { setTimeout(go, 0); }); }); act(() => roll(1)); }
+    expect(document.querySelector("canvas.on")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByText("+1")).toBeTruthy();
+    expect(noise.mock.calls).toEqual([["plouf", 0.35]]);
+    rerender(show(9));
+    fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByText("Trouvé !")).toBeTruthy();
+    expect(noise).toHaveBeenLastCalledWith("ecus", 0.35);
+    expect(onHelp).toHaveBeenCalledTimes(2);
   });
 });

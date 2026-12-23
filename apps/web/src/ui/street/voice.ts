@@ -8,7 +8,7 @@ const BASE = "/rue/";
 const RATE = 20;
 const LOUD = { village: 0.2, chasse: 0.26 } as const;
 export type Tune = keyof typeof LOUD;
-export type Noise = "pas" | "gelee" | "grogne" | "epee" | "coup" | "ecus";
+export type Noise = "pas" | "gelee" | "grogne" | "epee" | "coup" | "ecus" | "cueille" | "plouf";
 export interface Lips { /** De 0 (fermée) à 1. */ open: number; /** 0 ronde, 1 ouverte, 2 étirée. */ shape: number }
 
 /** Le conteur parle sans être là ; le dragon et le roi n'existent que dans les cinématiques. */
