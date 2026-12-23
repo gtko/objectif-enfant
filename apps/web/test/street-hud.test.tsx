@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Guide } from "../src/ui/street/Guide";
+import { Guide } from "../src/ui/street/GuideHud";
 import { buy, drink, pick, radar, resetStreet, speakTo, store, streetNow, tell } from "../src/ui/street/link";
 import { FRESH, type Save } from "../src/ui/street/quest";
 import { hasSave, keepSave, readSave } from "../src/ui/street/save";
-import { Shop } from "../src/ui/street/Shop";
+import { Shop } from "../src/ui/street/ShopPanel";
 import { Speech } from "../src/ui/street/Speech";
 import { hush, lipsOf, music, say, sfx } from "../src/ui/street/voice";
 import { Welcome } from "../src/ui/street/Welcome";

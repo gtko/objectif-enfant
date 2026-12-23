@@ -1,6 +1,7 @@
 // Gardes d'hygiène, actives dès le premier commit :
 // - actions GitHub épinglées par SHA complet (une étiquette peut être déplacée par un attaquant) ;
 // - variables d'environnement lues à un seul endroit par application (le Worker reçoit les siennes en bindings) ;
+// - noms de fichiers distincts sans regarder les majuscules (Windows, d'où part la mise en ligne, confond Shop.tsx et shop.ts) ;
 // - clés de stockage local préfixées « oe. » (pas de collision, purge facile).
 import test from 'node:test';
 
@@ -37,4 +38,14 @@ test(`hygiène : clés de stockage local préfixées « ${STORAGE_PREFIX} »`, (
     }
   }
   listRatchet('storage-keys-without-prefix', `Clés localStorage sans le préfixe ${STORAGE_PREFIX}`, violations);
+});
+
+test('hygiène : deux fichiers sources ne diffèrent jamais que par la majuscule', () => {
+  const seen = new Map(), violations = [];
+  for (const f of sourceFiles()) {
+    const stem = f.replace(/\.[^./]+$/, ''), twin = seen.get(stem.toLowerCase());
+    if (twin && twin !== stem) violations.push(`${twin} / ${stem}`);
+    seen.set(stem.toLowerCase(), stem);
+  }
+  assertExactRatchet({ label: 'Noms confondus par Windows (renommer un des deux fichiers)', actual: violations, baseline: [] });
 });
