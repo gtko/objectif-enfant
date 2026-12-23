@@ -2,6 +2,29 @@
 
 Toutes les nouveautés d'Objectif Enfant, version par version.
 
+## [0.7.0] - 2026-12-23
+
+L'aventure commence : chaque enfant a son héros en 3D, et toute l'app passe en heroic fantasy.
+
+### Le héros de l'enfant
+- Nouvel onglet **« Héros »** sur la tablette : l'enfant choisit un **ninja**, un **chevalier**, un **mage** ou une **fée**, et lui donne un nom.
+- **Chaque point gagné donne une pièce et un point d'expérience.** Le héros devient plus fort, apprend une technique par niveau et change d'équipement aux niveaux 3, 5, 7 et 10. L'expérience déjà gagnée compte.
+- Il **combat des monstres** : un appui donne un coup, cinq coups rechargent la technique spéciale. Un nouveau monstre s'ouvre tous les 5 points gagnés.
+- On s'en occupe : il **mange** et il **dort**. Chaque combat le fatigue, et une sieste complète dure 30 minutes.
+- Le héros ne meurt jamais et ne perd jamais de niveau. Ses combats ne rapportent **aucun point** : seules les bonnes actions le font grandir.
+
+### Une interface de jeu d'aventure
+- Un **décor 3D animé** derrière toute l'app : une vallée, un château, un dragon et des îles flottantes. Le ciel suit l'heure de la journée.
+- Parchemin, ardoise et bronze sur tous les écrans, côté enfants et côté parents. Pépite porte un casque et une épée.
+- Si l'appareil peine, le décor se simplifie tout seul pour que l'app reste fluide.
+
+### Pour les parents
+- Une bonne action peut valoir **plus d'un point** : choisissez le nombre de points en un appui, 1 par défaut.
+
+### Installer ou mettre à jour l'app
+- **Android (téléphone et tablette)** : télécharger le fichier `.apk` joint à cette version et l'ouvrir sur l'appareil. Il remplace la version précédente sans perdre la connexion.
+- **Web** : https://objectif-enfant.gtux-prog.workers.dev
+
 ## [0.6.0] - 2026-12-13
 
 Les pièces tombent toutes seules pendant la nuit : plus rien à valider à la main.
