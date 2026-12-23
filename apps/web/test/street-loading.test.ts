@@ -1,0 +1,48 @@
+import { gzipSync } from "node:zlib";
+import { Group, Mesh } from "three/webgpu";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { readPack } from "../src/data/pack";
+import { openReveal } from "../src/ui/street/reveal";
+import { QUIET } from "../src/ui/street/wild/quiet";
+import { DEPART } from "../src/ui/street/hero";
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("lire un décor", () => {
+  const serve = (body: Uint8Array | null): void => vi.stubGlobal("fetch", async () => new Response(body as BodyInit | null, { status: body ? 200 : 404 }));
+  it("décompresse ce qui est compressé, laisse le reste tel quel", async () => {
+    const plain = new TextEncoder().encode("glTF, un moulin et trois maisons"), text = async (): Promise<string> => new TextDecoder().decode(await readPack("/rue/street.glb"));
+    serve(plain);
+    expect(await text()).toBe("glTF, un moulin et trois maisons");
+    serve(new Uint8Array(gzipSync(plain)));
+    expect(await text()).toBe("glTF, un moulin et trois maisons");
+  });
+  it("un fichier absent se signale", async () => {
+    serve(null);
+    await expect(readPack("/rue/rien.glb")).rejects.toThrow("Fichier absent : /rue/rien.glb");
+  });
+});
+
+describe("montrer le décor peu à peu", () => {
+  it("quelques objets par image ; ce qui était caché le reste", () => {
+    const reveal = openReveal(2), root = new Group(), all = Array.from({ length: 5 }, () => new Mesh()), seen = (): number => all.filter((m) => m.visible).length;
+    (all[4] as Mesh).visible = false;
+    root.add(...all);
+    reveal.add(root);
+    expect(seen()).toBe(0);
+    expect([reveal.step(), seen(), all[0]?.frustumCulled]).toEqual([4, 2, false]);
+    expect([reveal.step(), seen(), all[0]?.frustumCulled]).toEqual([2, 4, true]);
+    expect([reveal.step(), seen()]).toEqual([0, 4]);
+  });
+});
+
+describe("avant l'arrivée du royaume", () => {
+  it("ni bête, ni récolte, ni monture : le héros marche en ville", () => {
+    const { pack, harvest, angler, fox, mount } = QUIET;
+    pack.summon(null);
+    pack.hide(true);
+    angler.show(null, null, 0.1);
+    fox.step(DEPART.at, null, { shown: true, dt: 0.1 });
+    expect([pack.step(DEPART, 0.1).hurt, pack.hit(DEPART, 1), pack.resting("a"), harvest.step(DEPART.at, 0.1), harvest.resting("a"), harvest.cut(true), mount.carry("flocon", DEPART, 0.1)]).toEqual([false, [], false, null, false, null, 0]);
+  });
+});

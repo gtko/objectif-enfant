@@ -127,7 +127,7 @@ const SEEN = 270;
 export function buildHamlets(land: Land, parts: PartsOf, matter: Matter): Hamlets {
   const root = new Group(), towns = everyPiece(land).map((pieces) => castHamlet(land, pieces, parts, matter)), wheels = towns.flatMap((t) => t.spinners), span = castBridge(parts, matter), old = castCity(land, parts, matter), wall = castFresco(land, matter);
   let pull = 0.5, pace = 0.5, up = false, awake = false;
-  root.add(...towns.map((t) => t.root), castRampart(parts, matter), wall.root, old.root, span.root);
+  root.add(...towns.map((t) => t.root), wall.root, old.root, span.root);
   return {
     root,
     sails: (turn) => { pull = turn ? 0.5 : 0; },

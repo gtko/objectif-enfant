@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startEngine } from "../src/ui/street/engine";
 import { daylight, SUN } from "../src/ui/street/sky";
 
-const calls = vi.hoisted(() => ({ ratio: [] as number[], size: [] as number[][], renders: 0, freed: 0, webgl: [] as boolean[], outputs: [] as unknown[] }));
+const calls = vi.hoisted(() => ({ ratio: [] as number[], size: [] as number[][], renders: 0, freed: 0, webgl: [] as boolean[], outputs: [] as unknown[], drawn: [] as unknown[], ready: [] as (() => void)[] }));
 vi.mock("three/webgpu", async (original) => ({
   ...(await original<typeof import("three/webgpu")>()),
   WebGPURenderer: class {
     shadowMap = {};
     backend: object;
-    constructor({ forceWebGL }: { forceWebGL: boolean }) { calls.webgl.push(forceWebGL); this.backend = forceWebGL ? {} : { isWebGPUBackend: true }; }
+    constructor({ forceWebGL }: { forceWebGL: boolean }) { calls.webgl.push(forceWebGL); this.backend = forceWebGL ? { createRenderPipeline: (_target: unknown, promises: Promise<unknown>[]) => { promises.push(new Promise<void>((go) => calls.ready.push(go))); } } : { isWebGPUBackend: true }; calls.drawn.push(this.backend); }
     async init() { /* pas de carte graphique dans les tests */ }
     setPixelRatio(ratio: number) { calls.ratio.push(ratio); }
     setSize(...size: number[]) { calls.size.push(size); }
@@ -26,7 +26,7 @@ const start = (options: Parameters<typeof startEngine>[3]) => startEngine(docume
 
 describe("moteur de la rue", () => {
   beforeEach(() => {
-    Object.assign(calls, { ratio: [], size: [], renders: 0, freed: 0, webgl: [], outputs: [] });
+    Object.assign(calls, { ratio: [], size: [], renders: 0, freed: 0, webgl: [], outputs: [], drawn: [], ready: [] });
     vi.stubGlobal("devicePixelRatio", 3);
   });
   it("prend WebGPU, puis baisse la définition avec la qualité", async () => {
@@ -39,6 +39,20 @@ describe("moteur de la rue", () => {
     expect(calls.outputs).toHaveLength(2);
     engine.dispose();
     expect(calls.freed).toBe(3);
+  });
+  it("change de qualité derrière l'ancienne image, une fois les programmes prêts", async () => {
+    const engine = await start({ tier: "high", webgl: true }), backend = calls.drawn[0] as { createRenderPipeline(target: unknown, promises: null): void };
+    backend.createRenderPipeline({}, null);
+    expect(engine.pending).toBe(1);
+    engine.setTier("low");
+    for (let i = 0; i < 4; i++) engine.render();
+    expect(calls).toMatchObject({ renders: 8, freed: 0 });
+    calls.ready[0]?.();
+    await new Promise((go) => { setTimeout(go, 0); });
+    expect(engine.pending).toBe(0);
+    engine.render();
+    engine.render();
+    expect(calls).toMatchObject({ renders: 10, freed: 1 });
   });
   it("sait se passer de WebGPU", async () => {
     expect((await start({ tier: "medium", webgl: true })).api).toBe("WebGL 2");

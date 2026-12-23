@@ -13,6 +13,8 @@ export interface Engine {
   resize(width: number, height: number): void;
   setTier(tier: Tier): void;
   render(): void;
+  /** Programmes graphiques encore en préparation : ce qui en dépend ne se voit pas encore. */
+  readonly pending: number;
   dispose(): void;
 }
 
@@ -34,6 +36,18 @@ function finish(renderer: WebGPURenderer, scene: Scene, camera: Camera, tier: Ti
   return pipeline;
 }
 
+interface Backend { createRenderPipeline?(target: unknown, promises: Promise<unknown>[] | null): void }
+/** Prépare les programmes graphiques en parallèle, sans jamais bloquer une image : un objet se montre quand le sien est prêt. */
+function compileAside(backend: Backend): { left: number } {
+  const count = { left: 0 }, make = backend.createRenderPipeline?.bind(backend);
+  if (make) backend.createRenderPipeline = (target, promises) => {
+    const own = promises ?? [], before = own.length;
+    make(target, own);
+    for (const one of own.slice(before)) { count.left++; one.finally(() => { count.left--; }).catch(() => undefined); }
+  };
+  return count;
+}
+
 export async function startEngine(canvas: HTMLCanvasElement, scene: Scene, camera: Camera, options: { tier: Tier; webgl?: boolean }): Promise<Engine> {
   const renderer = new WebGPURenderer({ canvas, antialias: true, powerPreference: "high-performance", forceWebGL: options.webgl ?? false });
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -41,7 +55,8 @@ export async function startEngine(canvas: HTMLCanvasElement, scene: Scene, camer
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   await renderer.init();
-  let pipeline = finish(renderer, scene, camera, options.tier);
+  const programs = compileAside(renderer.backend as Backend);
+  let pipeline = finish(renderer, scene, camera, options.tier), next: { pipeline: RenderPipeline; frames: number } | null = null;
   const setRatio = (tier: Tier): void => renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIERS[tier].ratio));
   setRatio(options.tier);
   return {
@@ -49,10 +64,18 @@ export async function startEngine(canvas: HTMLCanvasElement, scene: Scene, camer
     resize: (width, height) => renderer.setSize(width, height, false),
     setTier: (tier) => {
       setRatio(tier);
-      pipeline.dispose();
-      pipeline = finish(renderer, scene, camera, tier);
+      next?.pipeline.dispose();
+      next = { pipeline: finish(renderer, scene, camera, tier), frames: 0 };
     },
-    render: () => { pipeline.render(); },
-    dispose: () => { pipeline.dispose(); renderer.dispose(); },
+    render: () => {
+      // La nouvelle qualité se prépare derrière l'ancienne : l'image ne clignote pas.
+      if (next) {
+        next.pipeline.render();
+        if (++next.frames > 2 && programs.left === 0) { pipeline.dispose(); ({ pipeline } = next); next = null; return; }
+      }
+      pipeline.render();
+    },
+    get pending() { return programs.left; },
+    dispose: () => { next?.pipeline.dispose(); pipeline.dispose(); renderer.dispose(); },
   };
 }

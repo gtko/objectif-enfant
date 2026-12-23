@@ -23,11 +23,13 @@ import { PLACES } from "./tale/places";
 import { castLamp } from "./tale/lamp";
 import { buildTown } from "./town";
 import { sfx } from "./voice";
+import { openReveal } from "./reveal";
 import { openAngler } from "./wild/angler";
 import { openMount } from "./wild/mount";
 import { openFox } from "./wild/fox";
 import { openHarvest } from "./wild/harvest";
 import { openPack } from "./wild/pack";
+import { QUIET } from "./wild/quiet";
 import { openAtlas } from "./wild/wilds";
 
 export interface StageOptions { tier?: Tier | undefined; webgl?: boolean }
@@ -35,11 +37,11 @@ export interface Stage { step(dt: number): void; render(): void; stop(): void; /
 
 const townOf = ({ layout }: Assets): Town => ({ boxes: layout.solids.filter((s) => s[2] !== 30).map(boxOf), bakery: { x: layout.bakery[0], z: layout.bakery[1], turn: (layout.bakery[2] * Math.PI) / 180 } });
 
-interface Drive { engine: Engine; camera: PerspectiveCamera; step(dt: number): void; /** Qualité imposée dans l'adresse. */ fixed: Tier | undefined }
-/** Boucle d'images : taille de l'écran, pas de temps, mesure de fluidité. */
-function drive(canvas: HTMLCanvasElement, { engine, camera, step, fixed }: Drive): () => void {
+interface Drive { engine: Engine; camera: PerspectiveCamera; step(dt: number): void; /** Décor qui se montre peu à peu ; rend ce qu'il reste. */ reveal(): number; /** Qualité imposée dans l'adresse. */ fixed: Tier | undefined }
+/** Boucle d'images : taille de l'écran, pas de temps, mesure de fluidité. `calm` attend que tout ce qui a été ajouté se voie. */
+function drive(canvas: HTMLCanvasElement, { engine, camera, step, reveal, fixed }: Drive): { halt(): void; calm(): Promise<void> } {
   const gauge = new Gauge(40);
-  let last = 0, frame = 0, size = "";
+  let last = 0, frame = 0, size = "", quiet = 0, waiting: (() => void)[] = [];
   const fit = (): void => {
     const { clientWidth: w, clientHeight: h } = canvas, next = `${w}x${h}`;
     if (next === size || !w || !h) return;
@@ -49,14 +51,16 @@ function drive(canvas: HTMLCanvasElement, { engine, camera, step, fixed }: Drive
     camera.fov = w > h ? 52 : 66;
     camera.updateProjectionMatrix();
   };
-  const tick = (now: number): void => {
-    frame = requestAnimationFrame(tick);
-    fit();
-    const gap = now - last;
-    last = now;
-    if (gap > 1000) { gauge.reset(); return; }
-    step(Math.min(0.05, gap / 1000));
-    engine.render();
+  /** Pendant une arrivée, l'image saccade un peu : on ne juge pas la tablette là-dessus. */
+  const settling = (): boolean => {
+    quiet = reveal() + engine.pending > 0 ? 0 : quiet + 1;
+    if (quiet < 3) { gauge.reset(); return true; }
+    const done = waiting;
+    waiting = [];
+    for (const go of done) go();
+    return false;
+  };
+  const measure = (gap: number): void => {
     const reading = gauge.push(gap);
     if (!reading) return;
     const tier = streetNow().tier, next = fixed ?? nextTier(tier, reading);
@@ -65,8 +69,18 @@ function drive(canvas: HTMLCanvasElement, { engine, camera, step, fixed }: Drive
     engine.setTier(next);
     gauge.reset(40);
   };
+  const tick = (now: number): void => {
+    frame = requestAnimationFrame(tick);
+    fit();
+    const gap = now - last;
+    last = now;
+    if (gap > 1000) gauge.reset();
+    step(Math.min(0.05, gap / 1000));
+    engine.render();
+    if (!settling() && gap <= 1000) measure(gap);
+  };
   frame = requestAnimationFrame(tick);
-  return () => cancelAnimationFrame(frame);
+  return { halt: () => cancelAnimationFrame(frame), calm: () => new Promise((go) => { quiet = 0; waiting.push(go); }) };
 }
 
 /** Tout ce qui vit hors des murs : troupeaux, plantes, pêche. */
@@ -77,24 +91,51 @@ function wildlife(scene: Scene, town: Town, region: Region, { assets, matter }: 
   return { pack, harvest, wilds, mount: openMount(scene, bestiary, matter), angler: openAngler(scene, models, matter), fox: openFox(scene, bestiary, matter, { floor: (p) => floorAt(town, p), free: (p) => isClear(town, p) }) };
 }
 
-export async function startStreet(canvas: HTMLCanvasElement, options: StageOptions = {}): Promise<Stage> {
-  const tier = options.tier ?? "high", scene = new Scene(), camera = new PerspectiveCamera(52, 16 / 9, 0.12, 1300);
-  const assets = await loadAssets((part) => tell({ part })), matter = matterOf(assets.texture), region = buildRegion(assets, matter), town = { ...townOf(assets), wide: region.ground }, light = daylight(scene, TIERS[tier].shadow);
+/** Images de décor montrées d'un coup : beaucoup derrière l'écran d'attente, peu quand on joue. */
+const RUSH = 24, CALM = 4;
+/** La ville et ses habitants : tout ce qu'il faut pour commencer à jouer. */
+function openTown(assets: Assets, { scene, camera, tier }: { scene: Scene; camera: PerspectiveCamera; tier: Tier }): { cast: Cast; region: Region; matter: Matter; town: Town } {
+  const matter = matterOf(assets.texture), region = buildRegion(assets, matter), town = { ...townOf(assets), wide: region.ground }, light = daylight(scene, TIERS[tier].shadow);
   const streets = buildTown(assets, matter, light.sun), stock = { props: assets.props, beasts: assets.beasts, matter };
   const hero = castActor(assets.people.hero, assets.moves.hero, matter, { size: 0.76, head: 1.4, cloth: 0x4a5ea8, hair: 0x3a2618 }), beacon = castBeacon(), lamp = castLamp(), clouds = castClouds(floorAt(town, PLACES.trone)), burst = castBurst(), folks = settle(streets, town, assets, matter);
   scene.add(streets, region.root, hero.root, beacon.root, lamp.root, clouds.root, burst.root);
   const cast: Cast = {
-    town, region, folks, hero, beacon, lamp, clouds, burst, camera, light,
-    parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock), ...wildlife(scene, town, region, { assets, matter }),
+    whole: false, town, region, folks, hero, beacon, lamp, clouds, burst, camera, light, ...QUIET, wilds: openAtlas(region.land, () => false),
+    parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock),
     director: createDirector({ town, folks, hero, camera, scene, models: assets.bestiary, matter, flames: region.flames, sails: region.sails, bridge: region.bridge, city: region.city, fresco: region.fresco }),
   };
   radar.houses = assets.layout.houses;
-  const play = createPlay(cast);
+  return { cast, region, matter, town };
+}
+
+/** Le reste du royaume : sur une mauvaise connexion, on réessaie tant que le jeu est ouvert. */
+async function fetchRest(assets: Assets, gone: () => boolean): Promise<void> {
+  for (let wait = 2000; !gone(); wait = Math.min(30_000, wait * 2)) {
+    try { await assets.rest(); return; } catch { tell({ shout: "Le reste du royaume arrive bientôt" }); }
+    await new Promise((go) => { setTimeout(go, wait); });
+  }
+}
+
+export async function startStreet(canvas: HTMLCanvasElement, options: StageOptions = {}): Promise<Stage> {
+  const tier = options.tier ?? "high", scene = new Scene(), camera = new PerspectiveCamera(52, 16 / 9, 0.12, 1300);
+  const assets = await loadAssets((part) => tell({ part })), { cast, region, matter, town } = openTown(assets, { scene, camera, tier }), play = createPlay(cast);
   play.step(0.001);
   await assets.settled();
-  const engine = await startEngine(canvas, scene, camera, { tier, webgl: options.webgl ?? false });
-  const halt = drive(canvas, { engine, camera, step: play.step, fixed: options.tier });
+  const engine = await startEngine(canvas, scene, camera, { tier, webgl: options.webgl ?? false }), rush = openReveal(RUSH), trickle = openReveal(CALM);
+  let gone = false;
+  rush.add(scene);
+  const { halt, calm } = drive(canvas, { engine, camera, step: play.step, reveal: () => rush.step() + trickle.step(), fixed: options.tier });
+  await calm();
   tell({ status: "ready", api: engine.api, tier });
   Object.assign(pad, { hit: false, jump: false });
-  return { step: play.step, render: engine.render, put: play.put, stop: () => { halt(); engine.dispose(); } };
+  const settleRealm = async (): Promise<void> => {
+    await fetchRest(assets, () => gone);
+    if (gone) return;
+    const life = wildlife(scene, town, region, { assets, matter }), fresh = region.settle();
+    await assets.settled();
+    for (const root of fresh) trickle.add(root);
+    Object.assign(cast, life, { whole: true });
+  };
+  void settleRealm();
+  return { step: play.step, render: engine.render, put: play.put, stop: () => { gone = true; halt(); engine.dispose(); } };
 }

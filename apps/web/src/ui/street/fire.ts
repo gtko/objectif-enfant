@@ -27,7 +27,7 @@ export function fireParts(): Mesh[] {
 
 /** Jaune clair au cœur, orange, puis rouge au bord ; la pointe se déchire et danse. */
 export function flame(): Material {
-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide }), side = uv().x.mul(2).sub(1), high = uv().y, place = positionWorld.x.add(positionWorld.z);
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true }), side = uv().x.mul(2).sub(1), high = uv().y, place = positionWorld.x.add(positionWorld.z);
   const slow = mx_noise_float(vec3(side.mul(0.9), high.mul(1.6).sub(time.mul(1.5)), place.mul(0.7))), quick = mx_noise_float(vec3(side.mul(2.6), high.mul(3.2).sub(time.mul(2.7)), place)), bent = side.add(slow.mul(high).mul(0.75));
   const wide = float(1).sub(high).max(0).pow(0.75).mul(0.66).mul(smoothstep(-0.12, 0.16, high)).add(0.001), body = float(1).sub(bent.abs().div(wide)).add(quick.mul(high.mul(1.1).add(0.15))), facing = smoothstep(0.12, 0.6, normalView.dot(positionViewDirection).abs());
   const heat = body.sub(high.mul(0.35)), tone = mix(mix(color(0xe0280a), color(0xff7a14), smoothstep(0, 0.32, heat)), mix(color(0xffb52e), color(0xfff0a0), smoothstep(0.5, 0.95, heat)), smoothstep(0.22, 0.6, heat));
@@ -42,7 +42,7 @@ export function ember(): Material {
   return m;
 }
 export function spark(): Material {
-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending }), seed = attribute("seed", "vec2") as unknown as ReturnType<typeof vec2>, life = fract(time.mul(0.45).add(seed.x));
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true, blending: AdditiveBlending }), seed = attribute("seed", "vec2") as unknown as ReturnType<typeof vec2>, life = fract(time.mul(0.45).add(seed.x));
   const sway = vec3(sin(life.mul(9).add(seed.y.mul(TAU))).mul(0.12), life.mul(1.5).add(0.15), sin(life.mul(7).add(seed.x.mul(TAU))).mul(0.12)), from = vec3(seed.y.sub(0.5).mul(0.35), 0, seed.x.sub(0.5).mul(0.3));
   m.positionNode = positionGeometry.mul(float(1).sub(life)).add(from).add(sway);
   m.colorNode = color(0xffa030).mul(2);
