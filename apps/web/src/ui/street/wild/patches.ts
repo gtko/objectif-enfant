@@ -4,7 +4,7 @@ import { RESOURCES, type Resource } from "../recolte/catalogue";
 import { biomeAt, type Land, steepAt, townAt } from "../region/land";
 import { hash } from "../region/noise";
 import { awayFrom, inClearing } from "../tale/places";
-import { dangerAt } from "./herds";
+import { dangerAt, onIslet } from "./herds";
 
 export interface Patch { key: string; id: string; at: Spot; y: number; turn: number }
 const PLOT = 26;
@@ -14,10 +14,12 @@ const WET: ReadonlySet<string> = new Set(["roseau", "nenuphar"]);
 const FIELDS: readonly (readonly [id: string, x: number, z: number, r: number, count: number])[] = [
   ["ble", 27, 50, 11, 34], ["ble", 62, 66, 7, 14], ["marguerite", -28, 88, 12, 16], ["marguerite", 30, 104, 9, 8], ["lin", -36, 50, 7, 16], ["miel", 40, 122, 10, 5], ["miel", -76, 100, 10, 4],
   ["bois", 128, 176, 13, 9], ["bois", 150, 182, 12, 8], ["myrtille", 118, 192, 12, 10], ["champignon", 140, 168, 12, 9], ["myrtille", 196, 190, 12, 8], ["champignon", 190, 178, 12, 8],
+  // Le bois mort de Pontbrume, pour les planches de Barnabé.
+  ["bois", 214, 404, 13, 8],
 ];
 function dry(land: Land, id: string, p: Spot): number | null {
   const y = land.height(p), depth = land.water(p) - y;
-  if (land.road(p) < 1.6 || townAt(p, 3) >= 0 || inClearing(p) || steepAt(land, p) > 0.9) return null;
+  if (land.road(p) < 1.6 || townAt(p, 3) >= 0 || inClearing(p) || onIslet(p) || steepAt(land, p) > 0.9) return null;
   if (!WET.has(id)) return depth > -0.2 ? null : y;
   return depth < 0.05 || depth > 0.7 ? null : id === "nenuphar" ? land.water(p) : y;
 }

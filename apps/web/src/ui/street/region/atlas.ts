@@ -63,6 +63,8 @@ export const LAKES: readonly Lake[] = [
 ];
 /** Baies creusées dans la côte. */
 export const BAYS: readonly { x: number; z: number; r: number }[] = [{ x: -430, z: 130, r: 78 }, { x: 330, z: 520, r: 60 }];
+/** Terres ajoutées dans l'eau : l'îlot de la grande grenouille, et la butte où s'appuie le pont. */
+export const ISLETS: readonly Lake[] = [{ x: 300, z: 508, r: 19, level: -1.5 }, { x: 300, z: 466, r: 7, level: -1.5 }];
 /** Milieu et rayon de l'île. */
 export const ISLE = { x: 60, z: 30, r: 545 } as const;
 export const SEA = -2.5;

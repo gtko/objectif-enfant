@@ -7,10 +7,11 @@ import { RESOURCES } from "../src/ui/street/recolte/catalogue";
 import { LAKES, TOWNS } from "../src/ui/street/region/atlas";
 import { castFlames } from "../src/ui/street/region/flames";
 import { biomeAt, raiseLand, townAt } from "../src/ui/street/region/land";
+import { QUESTS } from "../src/ui/street/tale/chapters";
 import { awayFrom, inClearing, PLACES } from "../src/ui/street/tale/places";
 import { openAngler } from "../src/ui/street/wild/angler";
 import { openHarvest } from "../src/ui/street/wild/harvest";
-import { dangerAt, type Herd, herdsOf, isWild, settleNear } from "../src/ui/street/wild/herds";
+import { dangerAt, type Herd, herdsOf, isWild, onIslet, settleNear } from "../src/ui/street/wild/herds";
 import { BACK, openPack } from "../src/ui/street/wild/pack";
 import { patchesOf } from "../src/ui/street/wild/patches";
 import { castWay, nearestShore } from "../src/ui/street/wild/shore";
@@ -63,6 +64,21 @@ describe("au bord de l'eau", () => {
     expect(Math.sin(castWay(pond, { x: 0, z: 0 }, 0) ?? 0)).toBeGreaterThan(0.7);
     expect(castWay(pond, { x: -90, z: 0 }, 0)).toBeNull();
     expect(castWay(pond, { x: 9, z: 0 }, 0)).toBeNull();
+  });
+  it("à Pontbrume, on pêche dans la baie du vieux pont", () => {
+    const land = raiseLand(), shore = nearestShore(PLACES.pontbrume);
+    expect(awayFrom(shore, PLACES.pontbrume)).toBeLessThan(90);
+    expect(land.height(shore) - land.water(shore)).toBeGreaterThan(-0.85);
+    expect(castWay(land, shore, 0)).not.toBeNull();
+  });
+  it("tout ce que l'histoire demande se trouve sans traverser le pont coulé", () => {
+    const land = raiseLand(), herds = herdsOf(land), patches = patchesOf(land);
+    expect([...herds, ...patches].filter((h) => onIslet(h.at))).toEqual([]);
+    const near = (list: readonly { id: string; at: { x: number; z: number } }[], id: string, from: { x: number; z: number }): number => list.filter((h) => h.id === id && awayFrom(h.at, from) < 190).length;
+    for (const id of ["crapaud", "croco"]) expect(near(herds, id, PLACES.pontbrume), id).toBeGreaterThan(0);
+    expect(patches.filter((h) => h.id === "bois" && awayFrom(h.at, PLACES.pontbrume) < 110).length).toBeGreaterThan(4);
+    for (const id of ["bois", "roseau", "nenuphar", "champignon"]) expect(near(patches, id, PLACES.pontbrume), id).toBeGreaterThan(1);
+    for (const step of QUESTS.flatMap((q) => q.steps)) if (step.do === "beat" && IDS.includes(step.id)) expect(herds.some((h) => h.id === step.id), step.id).toBe(true);
   });
   it("la canne apparaît le temps de la pêche", () => {
     const scene = new Scene(), angler = openAngler(scene, models, matter), foot = { x: 1, y: 2, z: 3, heading: 1, drop: 0.5 };

@@ -40,6 +40,10 @@ export const isNight = (save: Save, at: Spot): boolean => save.tale >= NIGHTFALL
 const FREED = { quest: QUESTS.findIndex((q) => q.id === "roi"), stage: QUESTS.find((q) => q.id === "roi")?.steps.findIndex((s) => s.do === "scene" && s.id === "ami") ?? 0 };
 export const sailsTurn = (save: Save): boolean => !isDone(save, 1) || save.tale > FREED.quest || (save.tale === FREED.quest && save.stage > FREED.stage);
 
+/** Le vieux pont reste au fond de l'eau jusqu'à ce que Barnabé et le héros le remontent. */
+const RAISED = QUESTS.findIndex((q) => q.id === "planches") + 1;
+export const bridgeStands = (save: Save): boolean => save.tale >= RAISED;
+
 /** Range un cadeau dans l'équipement et le met tout de suite. */
 function reward(save: Save, { coins, xp, gift }: Quest): Save {
   const won = { ...save, coins: save.coins + coins, xp: save.xp + xp }, good = goodOf(gift);

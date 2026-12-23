@@ -5,6 +5,7 @@ import { matterOf } from "../src/ui/street/matter";
 import { SEA, TOWNS } from "../src/ui/street/region/atlas";
 import { buildFlora, REACH } from "../src/ui/street/region/flora";
 import { buildHamlets, castHamlet, castRampart } from "../src/ui/street/region/hamlet";
+import { BRIDGE } from "../src/ui/street/region/villages";
 import { raiseLand } from "../src/ui/street/region/land";
 import { buildRegion, shelf } from "../src/ui/street/region/region";
 import { CROPS, Garden } from "../src/ui/street/region/sow";
@@ -42,6 +43,21 @@ describe("les villes à l'écran", () => {
     expect(seen()[9]).toBe(true);
     expect(seen()[4]).toBe(false);
     expect(castRampart(parts, matter).children.length).toBeGreaterThan(30);
+  });
+});
+
+describe("le vieux pont à l'écran", () => {
+  it("dort de travers sous l'eau, puis remonte tout doucement", () => {
+    const hamlets = buildHamlets(land, box("MI_Painted"), matter), span = hamlets.root.children.at(-1) as Group;
+    hamlets.follow(BRIDGE, 0.1);
+    expect(span.position.y).toBeLessThan(BRIDGE.foot - 2);
+    expect(span.rotation.z).toBeGreaterThan(0.1);
+    hamlets.bridge(true);
+    hamlets.follow(BRIDGE, 0.5);
+    expect(span.position.y).toBeLessThan(BRIDGE.foot);
+    for (let i = 0; i < 80; i++) hamlets.follow(BRIDGE, 0.1);
+    expect(span.position.y).toBeCloseTo(BRIDGE.foot);
+    expect(span.rotation.z).toBeCloseTo(0);
   });
 });
 

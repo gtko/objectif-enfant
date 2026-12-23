@@ -5,13 +5,15 @@ import type { Teller } from "../voice";
 import { SCENES_2 } from "./chapter2";
 import { SCENES_3 } from "./chapter3";
 import { SCENES_4 } from "./chapter4";
+import { SCENES_5 } from "./chapter5";
+import { SCENES_6 } from "./chapter6";
 import type { Place } from "./chapters";
 
-export type SceneId = "ouverture" | "nuit" | "sanglier" | "etincelle" | "aube" | keyof typeof SCENES_2 | keyof typeof SCENES_3 | keyof typeof SCENES_4;
+export type SceneId = "ouverture" | "nuit" | "sanglier" | "etincelle" | "aube" | keyof typeof SCENES_2 | keyof typeof SCENES_3 | keyof typeof SCENES_4 | keyof typeof SCENES_5 | keyof typeof SCENES_6;
 /** Caméra : où elle est, puis ce qu'elle regarde. */
 export type View = readonly [x: number, y: number, z: number, lookX: number, lookY: number, lookZ: number];
-/** Ce qui change pendant le plan. off : la Flamme s'éteint. on : elle se rallume. ombre : le dragon passe. fuite : la bête s'en va. lueur : l'étincelle apparaît. sort : la bête bondit de sa cachette. file : elle s'enfuit sans rien laisser. ailes, coince : le moulin tourne, puis se bloque. envol : cent lanternes montent dans le ciel. */
-export type Effect = "off" | "on" | "ombre" | "lueur" | "fuite" | "roi" | "coup" | "sort" | "file" | "ailes" | "coince" | "envol";
+/** Ce qui change pendant le plan. off : la Flamme s'éteint. on : elle se rallume. ombre : le dragon passe. fuite : la bête s'en va. lueur : l'étincelle apparaît. sort : la bête bondit de sa cachette. file : elle s'enfuit sans rien laisser. ailes, coince : le moulin tourne, puis se bloque. envol : cent lanternes montent dans le ciel. pont : le vieux pont sort de l'eau. */
+export type Effect = "off" | "on" | "ombre" | "lueur" | "fuite" | "roi" | "coup" | "sort" | "file" | "ailes" | "coince" | "envol" | "pont";
 export interface Shot { from: View; to: View; /** Durée au moins, en secondes. */ secs: number; who?: Teller; text?: string; fx?: Effect; /** Repère propre à ce plan. */ at?: readonly [x: number, z: number]; /** Ce plan se passe la nuit. */ night?: boolean }
 export interface Scene {
   /** Repère des positions ; sans lui, celles du monde. */
@@ -62,6 +64,6 @@ export const SCENES: Readonly<Record<SceneId, Scene>> = {
     { from: [0.9, 1.6, 0.8, 2.3, 1.5, 2.4], to: [1.2, 1.6, 1.1, 2.3, 1.5, 2.4], secs: 7, who: "mage", text: "Ce n'est qu'une petite flamme. La grande Flamme des Prairies est à Port-Mouette, au bord de la mer." },
     { at: [-32, -258], from: [4.5, 3.6, -7.5, 0, 2.4, 0], to: [2.2, 3.2, -5.6, 0, 1.4, 6], secs: 8, who: "conteur", text: "Tout là-haut, sur la montagne, quelqu'un regardait cette lumière. Quelqu'un de très seul.", fx: "roi" },
   ] },
-  ...SCENES_2, ...SCENES_3, ...SCENES_4,
+  ...SCENES_2, ...SCENES_3, ...SCENES_4, ...SCENES_5, ...SCENES_6,
 };
 export const sceneVoice = (id: SceneId, shot: number): string => `s-${id}-${shot + 1}`;

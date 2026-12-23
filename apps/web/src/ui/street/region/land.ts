@@ -1,6 +1,6 @@
 /** Le relief de l'île : hauteur du sol, biomes, routes, lacs. Calculé une fois au démarrage, sans aucun rendu. */
 import type { Spot } from "../ground";
-import { BAYS, type Biome, BIOMES, ISLE, type Lake, LAKES, REALMS, ROADS, SEA, TOWN_R, TOWNS, WALLS } from "./atlas";
+import { BAYS, type Biome, BIOMES, ISLE, ISLETS, type Lake, LAKES, REALMS, ROADS, SEA, TOWN_R, TOWNS, WALLS } from "./atlas";
 import { lerp, noise, step01 } from "./noise";
 
 /** Une mesure tous les 4 mètres, sur un carré de 1 200 mètres. */
@@ -50,6 +50,9 @@ const dug = (p: Spot, high: number): number => LAKES.reduce((h, l) => {
   return far > l.r + 28 ? h : lerp(bed, h, step01(l.r + 4, l.r + 28, far));
 }, high);
 
+/** Remonte la terre d'un îlot : plat au milieu, en pente douce jusqu'à l'eau. */
+const raised = (p: Spot, high: number): number => ISLETS.reduce((h, l) => Math.max(h, lerp(l.level + noise(p.x / 9, p.z / 9, 16) * 0.12, SEA - 7, step01(l.r, l.r + 13, Math.hypot(p.x - l.x, p.z - l.z)))), high);
+
 export interface Paved { x: number; z: number; y: number }
 /** Une route : courbe douce entre les points, un repère tous les 2 mètres, pente adoucie. */
 function pave(points: readonly Spot[]): Paved[] {
@@ -96,7 +99,7 @@ export function raiseLand(): Land {
   if (known) return known;
   const paths = ROADS.map(pave), post = signposts(paths), grid = new Float32Array(WIDE * WIDE);
   for (let j = 0; j < WIDE; j++) for (let i = 0; i < WIDE; i++) {
-    const p = { x: WEST + i * CELL, z: NORTH + j * CELL }, { far, y } = post(p), free = dug(p, settled(p, wild(p)));
+    const p = { x: WEST + i * CELL, z: NORTH + j * CELL }, { far, y } = post(p), free = raised(p, dug(p, settled(p, wild(p))));
     grid[j * WIDE + i] = far < 16 ? lerp(y, free, step01(3.5, 16, far)) : free;
   }
   const at = (i: number, j: number): number => grid[Math.min(SIDE, Math.max(0, j)) * WIDE + Math.min(SIDE, Math.max(0, i))] ?? SEA;

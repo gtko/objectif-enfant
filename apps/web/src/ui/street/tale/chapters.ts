@@ -4,6 +4,8 @@ import type { Level, Npc, Riddle } from "../missions";
 import { QUESTS_2 } from "./chapter2";
 import { QUESTS_3 } from "./chapter3";
 import { QUESTS_4 } from "./chapter4";
+import { QUESTS_5 } from "./chapter5";
+import { QUESTS_6 } from "./chapter6";
 import type { SceneId } from "./scenes";
 
 /** Ce qu'il faut faire sur le terrain. */
@@ -11,7 +13,7 @@ export type Chore =
   | { do: "gather"; id: string; count: number }
   | { do: "beat"; id: SpeciesId; count: number }
   | { do: "fish"; count: number };
-export type Place = "flamme" | "taniere" | "port" | "moulin" | "pre" | "chenevert" | "souche" | "rocher" | "clairiere" | "lanterne" | "cabane" | "toile";
+export type Place = "flamme" | "taniere" | "port" | "moulin" | "pre" | "chenevert" | "souche" | "rocher" | "clairiere" | "lanterne" | "cabane" | "toile" | "pontbrume" | "pont" | "ilot" | "roseline" | "hutte" | "brumes";
 export interface Talk {
   do: "talk"; who: Npc; lines: readonly string[];
   /** Ce que l'habitant prend dans le sac. */
@@ -21,7 +23,7 @@ export interface Talk {
 export type Step = Chore | Talk | { do: "go"; place: Place; /** Roussette montre le chemin. */ fox?: true } | { do: "scene"; id: SceneId } | { do: "boss"; id: string; /** Son repaire. */ place: Place };
 export interface Quest { id: string; chapter: number; name: string; steps: readonly Step[]; coins: number; xp: number; /** Objet gagné. */ gift?: string }
 
-export const CHAPTERS: readonly string[] = ["La nuit sans couleur", "Le moulin muet", "Les arbres qui chuchotent", "La nuit des lanternes"];
+export const CHAPTERS: readonly string[] = ["La nuit sans couleur", "Le moulin muet", "Les arbres qui chuchotent", "La nuit des lanternes", "Le pont englouti", "La sorcière qui soigne"];
 const QUESTS_1: readonly Quest[] = [
   { id: "pain", chapter: 1, name: "La fête du pain", coins: 15, xp: 30, steps: [
     { do: "scene", id: "ouverture" },
@@ -72,7 +74,7 @@ const QUESTS_1: readonly Quest[] = [
     { do: "scene", id: "aube" },
   ] },
 ];
-export const QUESTS: readonly Quest[] = [...QUESTS_1, ...QUESTS_2, ...QUESTS_3, ...QUESTS_4];
+export const QUESTS: readonly Quest[] = [...QUESTS_1, ...QUESTS_2, ...QUESTS_3, ...QUESTS_4, ...QUESTS_5, ...QUESTS_6];
 
 /** Avant chaque livraison, un petit travail dehors ; dans l'ordre des vingt missions. */
 export const ERRANDS: readonly { chore: Chore; ask: string }[] = [

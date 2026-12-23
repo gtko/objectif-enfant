@@ -15,7 +15,7 @@ import type { Cast, State } from "./roster";
 import { heartsOf } from "./shop";
 import type { Daylight } from "./sky";
 import { awayFrom as away, PLACES, reached } from "./tale/places";
-import { advance, isGloomy, isNight, litFlames, lostChild, sailsTurn, sceneNow, stepNow } from "./tale/story";
+import { advance, bridgeStands, isGloomy, isNight, litFlames, lostChild, sailsTurn, sceneNow, stepNow } from "./tale/story";
 import { music, sfx } from "./voice";
 
 /** Force de la nuit : on doit toujours voir où l'on marche. */
@@ -163,6 +163,7 @@ function chronicle(cast: Cast, state: State, dt: number): void {
   const { save, line } = streetNow(), step = stepNow(save);
   cast.region.flames.light(litFlames(save));
   cast.region.sails(sailsTurn(save));
+  cast.region.bridge(bridgeStands(save));
   const night = isNight(save, state.runner.at);
   darken(night ? DARK * 0.8 : 0, dt);
   cast.lamp.follow(state.runner, night, dt);

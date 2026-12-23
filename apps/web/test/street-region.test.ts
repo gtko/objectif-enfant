@@ -7,7 +7,7 @@ import { footing, inWalls, RAMPART } from "../src/ui/street/region/footing";
 import { biomeAt, raiseLand, realms, steepAt, townAt } from "../src/ui/street/region/land";
 import { dice, hash, lerp, noise, step01 } from "../src/ui/street/region/noise";
 import { Garden, PLOT, plotOf } from "../src/ui/street/region/sow";
-import { DECKS, everyPiece, gatesOf, planOf, SIGHTS, solidOf, standsOf } from "../src/ui/street/region/villages";
+import { archOf, BRIDGE, DECKS, everyPiece, gatesOf, planOf, SIGHTS, solidOf, standsOf } from "../src/ui/street/region/villages";
 import { PLACES } from "../src/ui/street/tale/places";
 
 const land = raiseLand(), garden = new Garden(land), ground = footing(land, garden);
@@ -113,6 +113,30 @@ describe("marcher dans la campagne", () => {
     let p = { x: 0, z: 50 };
     for (let i = 0; i < 60; i++) p = stepTo(steps, p, 0.1, 0);
     expect(p.x).toBeLessThan(1.4);
+  });
+});
+
+describe("le vieux pont de Pontbrume", () => {
+  const cross = (up: boolean): Spot => {
+    const over: Town = { ...town, wide: footing(land, garden, { up }) };
+    let p: Spot = { x: BRIDGE.x, z: BRIDGE.z - BRIDGE.hd - 4 };
+    for (let i = 0; i < 260; i++) p = stepTo(over, p, 0, 0.1);
+    return p;
+  };
+  it("coulé, l'îlot ne s'atteint pas ; remonté, on traverse", () => {
+    expect(cross(false).z).toBeLessThan(BRIDGE.z);
+    expect(cross(true).z).toBeGreaterThan(BRIDGE.z + BRIDGE.hd);
+  });
+  it("on marche sur l'arche, plus haute au milieu", () => {
+    expect(archOf(0)).toBeGreaterThan(archOf(BRIDGE.hd) + 1.5);
+    expect(archOf(-BRIDGE.hd - 5)).toBeCloseTo(archOf(BRIDGE.hd + 5));
+    const up = footing(land, garden, { up: true });
+    expect([up.height(BRIDGE), ground.height(BRIDGE)]).toEqual([archOf(0), land.height(BRIDGE)]);
+    expect([up.open(BRIDGE), ground.open(BRIDGE)]).toEqual([true, false]);
+  });
+  it("rien à récolter sur l'îlot tant que le pont dort", () => {
+    const crops = garden.around(PLACES.ilot, 19, "crop");
+    expect(crops).toEqual([]);
   });
 });
 

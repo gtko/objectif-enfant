@@ -12,7 +12,7 @@ import { type Land, raiseLand } from "./land";
 import { Garden } from "./sow";
 import { buildTerrain, grain } from "./terrain";
 
-export interface Region { root: Group; ground: Ground; land: Land; flames: Flames; sails: Hamlets["sails"]; follow(at: Spot, tier: Tier, dt: number): void }
+export interface Region { root: Group; ground: Ground; land: Land; flames: Flames; sails: Hamlets["sails"]; bridge: Hamlets["bridge"]; follow(at: Spot, tier: Tier, dt: number): void }
 
 /** Retrouve un modèle par son nom dans les trois fichiers de décor. */
 export function shelf(assets: Pick<Assets, "plants" | "props" | "region">): PartsOf {
@@ -28,10 +28,11 @@ export function shelf(assets: Pick<Assets, "plants" | "props" | "region">): Part
 export function buildRegion(assets: Assets, matter: Matter): Region {
   const land = raiseLand(), garden = new Garden(land), parts = shelf(assets), root = new Group();
   const hamlets = buildHamlets(land, parts, matter), flora = buildFlora(garden, parts, { matter, atlas: assets.texture("far") });
-  const flames = castFlames(land, parts, matter);
+  const flames = castFlames(land, parts, matter), crossing = { up: false };
   root.add(buildTerrain(land, grain()), hamlets.root, flora.root, flames.root);
   return {
-    root, land, flames, sails: hamlets.sails, ground: footing(land, garden),
+    root, land, flames, sails: hamlets.sails, ground: footing(land, garden, crossing),
+    bridge: (up) => { crossing.up = up; hamlets.bridge(up); },
     follow: (at, tier, dt) => { hamlets.follow(at, dt); flames.step(dt); flora.follow(at, REACH[tier]); },
   };
 }
