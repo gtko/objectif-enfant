@@ -6,7 +6,7 @@ import mouths from "./mouths.json";
 const BASE = "/rue/";
 /** Ouverture des lèvres mesurée sur l'enregistrement, 20 fois par seconde. */
 const RATE = 20;
-export type Noise = "gelee" | "grogne" | "epee" | "coup" | "ecus" | "cueille" | "plouf";
+export type Noise = "gelee" | "grogne" | "epee" | "coup" | "ecus" | "cueille" | "plouf" | "envol";
 export interface Lips { /** De 0 (fermée) à 1. */ open: number; /** 0 ronde, 1 ouverte, 2 étirée. */ shape: number }
 
 /** Le conteur parle sans être là ; le dragon et le roi n'existent que dans les cinématiques. */

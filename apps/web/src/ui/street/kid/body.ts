@@ -1,5 +1,5 @@
 /** Le personnage de l'enfant : un corps, deux tenues, cinq coiffures et une capuche dans le même fichier. On montre ce qui est choisi. */
-import { type AnimationClip, type Group, type Material, type Mesh, Vector3 } from "three/webgpu";
+import { type AnimationClip, type Group, type Material, type Mesh } from "three/webgpu";
 import { type Actor, castActor, type Shape } from "../actor";
 import type { Matter } from "../matter";
 import { type Body, colorOf, type Look } from "./look";
@@ -24,7 +24,7 @@ const dyeOf = (kind: string, look: Look, cloth: number): number | undefined => {
   return /Hair/.test(kind) ? colorOf(look, "tone") : undefined;
 };
 
-export function castKid({ people, moves, matter }: KidStock, look: Look, shape: Pick<Shape, "size" | "head"> = { size: 0.76, head: 1.55 }): Kid {
+export function castKid({ people, moves, matter }: KidStock, look: Look, shape: Pick<Shape, "size" | "head"> = { size: 0.8, head: 1.36 }): Kid {
   const actor = castActor(people[look.body], moves[look.body], matter, shape), pieces: { mesh: Mesh; piece: string; kind: string }[] = [];
   actor.root.traverse((o) => {
     if (!("isMesh" in o)) return;
@@ -32,8 +32,6 @@ export function castKid({ people, moves, matter }: KidStock, look: Look, shape: 
     if (mesh.morphTargetInfluences?.length === 3) mesh.morphTargetInfluences[WIDE] = SMILE;
     if (piece) pieces.push({ mesh, piece, kind: ((mesh.material as Material).name.split("|")[0] ?? "") });
   });
-  // Des épaules d'enfant, et un léger sourire au repos.
-  actor.root.children[0]?.scale.multiply(new Vector3(look.body === "boy" ? 0.88 : 0.94, 1, 0.94));
   const wear = (next: Look, cloth = colorOf(next, "cloth")): void => {
     for (const { mesh, piece, kind } of pieces) {
       const dye = dyeOf(kind, next, cloth);

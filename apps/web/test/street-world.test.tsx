@@ -113,6 +113,7 @@ describe("équipement", () => {
   });
 });
 
+const life = vi.fn(() => false);
 describe("partie complète", () => {
   let play: Play, cast: Cast;
   /** Au sud de la porte, une campagne plate et sans obstacle. */
@@ -125,7 +126,7 @@ describe("partie complète", () => {
     const herds = [{ key: "h", id: "slime" as const, count: 1, at: { x: -34, z: 116 }, r: 11, seed: 3 }], patches = [{ key: "p", id: "ble", at: { x: 60, z: 60 }, y: 0, turn: 0 }];
     cast = {
       whole: true, town: open, region: { follow: vi.fn(), flames, sails, bridge, city, fresco }, folks, hero, gear: castGear(scene, hero, { props, beasts, matter }), beacon: castBeacon(), parcel: castParcel(scene, props, matter), camera, light,
-      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), luck: () => 1, den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), burst: castBurst(), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(),
+      pack: openPack(scene, { herds, models, matter, noise: vi.fn(), luck: () => 1, den: (at, r) => ({ ...at, r, boxes: [], floor: () => 0 }) }), harvest: openHarvest(scene, { patches, models, matter }), angler: openAngler(scene, models, matter), mount: openMount(scene, models, matter), clouds: castClouds(0), burst: castBurst(), fox: openFox(scene, models, matter, { floor: () => 0, free: () => true }), lamp: castLamp(), life: { step: life },
       director: createDirector({ town: open, folks, camera, scene, models, matter, flames, sails, bridge, city, fresco }),
       wilds: { herds, patches, plant: () => ({ x: 60, z: 60 }), herd: () => ({ x: -34, z: 116 }), shore: () => ({ x: 200, z: 60 }), landing: () => ({ x: 0, z: 25 }), haven: () => "valdore" },
     };

@@ -221,6 +221,7 @@ export function createPlay(cast: Cast): Play {
     if (cast.whole) outdoors(cast, state, dt);
     liven(cast.town, cast.folks, state.runner.at, { who: streetNow().line?.who ?? null, dt, lost: lostChild(streetNow().save) });
     companion(cast, state, dt);
+    if (cast.life.step({ ...state.runner.at, y: state.runner.y }, isNight(streetNow().save, state.runner.at), dt)) sfx("envol", 0.25);
     parcels(cast, state, dt);
     chronicle(cast, state, dt);
     rest();
