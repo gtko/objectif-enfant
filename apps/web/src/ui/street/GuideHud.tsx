@@ -60,7 +60,7 @@ function paintMap(pen: Pen, size: number): void {
   pen.clip();
   pen.fillStyle = "#8fae5a";
   pen.fillRect(-half, -half, size, size);
-  paintHouses(pen, half);
+  if (Math.hypot(hero.x, hero.z) < 90) paintHouses(pen, half);
   for (const f of folks) { const p = at(f); if (!p.edge) dot(pen, p, 5, "#fff6e0"); }
   for (const b of beasts) dot(pen, at(b), 7, "#e2483c");
   pen.restore();

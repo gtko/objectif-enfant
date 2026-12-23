@@ -16,7 +16,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
   Leaves_Pine: { map: "LeafPine", rough: 0.8, tint: 0xd8ffc0, cut: 0.4, sway: 0.03 }, Leaves: { map: "Leaves", rough: 0.75, tint: 0xffffff, glow: 0.35, cut: 0.4, sway: 0.08 },
   Flowers: { map: "Flowers", rough: 0.7, glow: 0.35, cut: 0.4, sway: 0.08 }, Grass: { map: "Grass", rough: 0.8, cut: 0.4, sway: 0.1 }, MI_Vine: { map: "Vine", rough: 0.75, tint: 0xb9f060, glow: 0.08, cut: 0.4, sway: 0.02 },
   Bark_TwistedTree: { map: "BarkTwisted", rough: 0.9 }, Leaves_TwistedTree: { map: "LeafTwisted", rough: 0.8, tint: 0xffd0e8, glow: 0.25, cut: 0.4, sway: 0.05 }, Bark_DeadTree: { map: "BarkDead", rough: 0.9 },
-  Rocks: { map: "Rocks", rough: 0.9, tint: 0xffffff }, Mushrooms: { map: "Mushrooms", rough: 0.6 }, MI_Page_Empty: { rough: 0.9, tint: 0xf3e2ba },
+  Rocks: { map: "Rocks", rough: 0.9, glow: 0.45 }, Mushrooms: { map: "Mushrooms", rough: 0.6 }, MI_Page_Empty: { rough: 0.9, tint: 0xf3e2ba },
   MI_Beast: { rough: 0.8, painted: true }, MI_Gloss: { rough: 0.14, painted: true }, MI_Gold: { rough: 0.28, metal: 0.9, painted: true }, MI_Steel: { rough: 0.35, metal: 0.8, painted: true },
   MI_Ranger: { map: "Ranger", rough: 0.75 }, MI_Peasant: { map: "Peasant", rough: 0.85 }, MI_Superhero_Male: { map: "SkinM", rough: 0.55 }, MI_Superhero_Female: { map: "SkinF", rough: 0.55 },
   MI_Mouth: { rough: 0.45, painted: true }, MI_Eyes: { map: "Eye", rough: 0.15 }, MI_Hair_1: { map: "Hair1", rough: 0.6 }, MI_Hair_2: { map: "Hair2", rough: 0.6 },

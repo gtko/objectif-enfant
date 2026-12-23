@@ -1,7 +1,7 @@
 /** L'étal de Mélusine : on achète avec les écus gagnés, on met ou on enlève ce que l'on a. */
 import type { Save } from "./quest";
-import { buy, tell } from "./link";
-import { type Good, GOODS, POTIONS_MAX } from "./shop";
+import { buy, sellLoot, tell } from "./link";
+import { type Good, GOODS, POTIONS_MAX, worthOf } from "./shop";
 
 /** Ce que dit le bouton d'un article, et s'il est actif. */
 function offer(save: Save, good: Good): { label: string; off: boolean } {
@@ -22,14 +22,16 @@ function Ware({ good, save }: { good: Good; save: Save }) {
   );
 }
 export function Shop({ save }: { save: Save }) {
+  const worth = worthOf(save);
   return (
     <div className="st-shop" role="dialog" aria-label="La boutique de Mélusine">
       <header>
         <h2>La boutique de Mélusine</h2>
         <span className="st-price" aria-label={`${save.coins} écus`}>{save.coins}</span>
+        <button type="button" className="btn gold" disabled={!worth} onClick={sellLoot}>{worth ? `Vendre butin et poissons : ${worth} écus` : "Rien à vendre"}</button>
         <button type="button" className="btn" onClick={() => tell({ shop: false })}>Fermer</button>
       </header>
-      <ul>{GOODS.map((good) => <Ware key={good.id} good={good} save={save} />)}</ul>
+      <ul>{GOODS.filter((good) => !good.gift || save.owned.includes(good.id)).map((good) => <Ware key={good.id} good={good} save={save} />)}</ul>
     </div>
   );
 }

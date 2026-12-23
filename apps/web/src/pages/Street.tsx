@@ -3,20 +3,29 @@ import { Icon, JUMP, LookPad, press, Stick, useKeyboard } from "../ui/Pads";
 import { muted, setMuted } from "../ui/scene/sound";
 import type { Tier } from "../ui/street/gauge";
 import { goalText } from "../ui/street/guide";
+import { Cinema } from "../ui/street/Cinema";
 import { Guide } from "../ui/street/GuideHud";
-import { drink, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet } from "../ui/street/link";
+import { drink, endFishing, isBusy, orders, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet } from "../ui/street/link";
+import { MapPanel } from "../ui/street/MapPanel";
 import { NAMES } from "../ui/street/missions";
+import type { Track } from "../ui/street/quest";
+import { Rank } from "../ui/street/Rank";
+import { BagPanel } from "../ui/street/recolte/BagPanel";
+import { Fishing } from "../ui/street/recolte/FishingPanel";
+import { GatherRing } from "../ui/street/recolte/GatherRing";
 import { readSave } from "../ui/street/save";
 import { Shop } from "../ui/street/ShopPanel";
 import { heartsOf } from "../ui/street/shop";
 import { Speech } from "../ui/street/Speech";
+import { levelOf } from "../ui/street/tale/ranks";
+import { nextTrack } from "../ui/street/tale/story";
 import { hush, music } from "../ui/street/voice";
 import { Welcome } from "../ui/street/Welcome";
 import "./world.css";
 import "./street.css";
 
 const QUALITY: Readonly<Record<Tier, string>> = { high: "belle", medium: "moyenne", low: "légère" };
-const TALK = "M4 4h16v11H11l-5 5v-5H4z", SWORD = "M21 3l-1.5 5-7.5 7.5 1.5 1.5-1.5 1.5-2.2-2.2L5.5 20 4 18.5l3.7-3.8L5.5 12.5 7 11l1.5 1.5 8-8z", FLASK = "M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z";
+const TALK = "M4 4h16v11H11l-5 5v-5H4z", SWORD = "M21 3l-1.5 5-7.5 7.5 1.5 1.5-1.5 1.5-2.2-2.2L5.5 20 4 18.5l3.7-3.8L5.5 12.5 7 11l1.5 1.5 8-8z", ROD = "M4 21L18 3l1.5 1.2L6 21zM19 5v9a2.5 2.5 0 1 1-2.5 2.5h1.6a1 1 0 1 0 1-1V5z", FLASK = "M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z";
 
 /** Réglages d'essai dans l'adresse : `?qualite=high|medium|low` et `?webgpu`. WebGL 2 d'office : c'est le seul rendu vérifié pour l'instant. */
 function wishes(): { tier?: Tier | undefined; webgl: boolean } {
@@ -41,39 +50,57 @@ function Purse({ hud: { save, place, hearts } }: { hud: StreetHud }) {
     <div className="st-purse">
       <span className="st-price" aria-label={`${save.coins} écus`}>{save.coins}</span>
       {place === "wild" && <Hearts now={hearts} full={heartsOf(save)} />}
+      <Rank xp={save.xp} />
+      <button type="button" onClick={() => tell({ panel: "bag" })}>Sac</button>
+      <button type="button" onClick={() => tell({ panel: "map" })}>Carte</button>
       <Sound place={place} />
     </div>
   );
 }
-function Actions({ hud: { near, place, save, hearts } }: { hud: StreetHud }) {
+function Actions({ hud: { near, place, save, hearts, beside, shore } }: { hud: StreetHud }) {
   return (
     <div className="w-actions">
       {near && <button type="button" className="st-talk" onClick={() => speakTo(near)}><Icon d={TALK} /><span>{NAMES[near]}</span></button>}
+      {!near && beside && <GatherRing resource={beside.id} growth={beside.growth} level={levelOf(save.xp)} onStrike={(neat) => { orders.cut = neat; }} />}
+      {!near && !beside && shore && <button type="button" className="st-talk" onClick={() => tell({ fishing: shore })}><Icon d={ROD} /><span>Pêcher</span></button>}
       {place === "wild" && save.potions > 0 && <button type="button" className="st-drink" disabled={hearts >= heartsOf(save)} aria-label={`Boire une potion, il en reste ${save.potions}`} onClick={drink}><Icon d={FLASK} /><b>{save.potions}</b></button>}
       {place === "wild" && <button type="button" className="w-hit" aria-label="Frapper" {...press("hit")}><Icon d={SWORD} /></button>}
       <button type="button" className="w-jump" aria-label="Sauter" {...press("jump")}><Icon d={JUMP} /></button>
     </div>
   );
 }
+const TRACKS: Readonly<Record<Track, string>> = { tale: "Histoire", mission: "Livraisons", hunt: "Chasse" };
+/** Écrans ouverts par-dessus le jeu. */
+function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud }) {
+  return (
+    <>
+      {line && <Speech line={line} />}
+      {shop && <Shop save={save} />}
+      {panel === "bag" && <BagPanel bag={save.bag} album={save.album} onClose={() => tell({ panel: null })} />}
+      {panel === "map" && <MapPanel save={save} />}
+      {fishing && <Fishing grade={save.level} biome={fishing} level={levelOf(save.xp)} onEnd={endFishing} onChange={(c) => { orders.line = c; }} />}
+    </>
+  );
+}
 function Game({ hud }: { hud: StreetHud }) {
-  const { save, place, line, shop, shout } = hud, busy = line !== null || shop, hunting = save.track === "hunt";
+  const { save, place, shout } = hud, busy = isBusy(hud), next = nextTrack(save);
+  if (hud.film !== null) return <Cinema text={hud.film} />;
   return (
     <>
       <LookPad />
-      <Purse hud={hud} />
-      {!busy && <Guide goal={goalText(save, place)} swap={hunting ? "Livraisons" : "Chasse"} onSwap={() => store({ ...save, track: hunting ? "mission" : "hunt" })} />}
-      {hud.foe !== null && !busy && <progress className="st-foe" max={1} value={hud.foe} aria-label="Vie du sanglier" />}
+      {!hud.fishing && <Purse hud={hud} />}
+      {!busy && <Guide goal={goalText(save, place)} swap={TRACKS[next]} onSwap={() => store({ ...save, track: next })} />}
+      {hud.foe !== null && !busy && <div className="st-foe"><b>{hud.foeName}</b><progress max={1} value={hud.foe} aria-label={`Vie : ${hud.foeName}`} /></div>}
       {shout && <p className="st-shout" role="status">{shout}</p>}
-      <p className="st-gauge">{hud.fps ? `${Math.round(hud.fps)} images/s · au pire ${Math.round(hud.worst)}` : "Mesure en cours"} · {hud.api} · qualité {QUALITY[hud.tier]}</p>
-      {line && <Speech line={line} />}
-      {shop && <Shop save={save} />}
+      {!busy && <p className="st-gauge">{hud.fps ? `${Math.round(hud.fps)} images/s · au pire ${Math.round(hud.worst)}` : "Mesure en cours"} · {hud.api} · qualité {QUALITY[hud.tier]}</p>}
+      <Screens hud={hud} />
       {!busy && <Stick />}
       {!busy && <Actions hud={hud} />}
     </>
   );
 }
 
-/** La ville médiévale : livraisons à énigmes, boutique et chasse. */
+/** La ville médiévale : histoire, livraisons à énigmes, chasse, récolte et pêche. */
 export function Street() {
   const canvas = useRef<HTMLCanvasElement>(null), hud = useStreet();
   useKeyboard();

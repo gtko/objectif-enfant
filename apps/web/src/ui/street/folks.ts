@@ -22,6 +22,17 @@ export function settle(parent: Group, town: Town, assets: Assets, matter: Matter
     return { folk, actor, walk: { at: folk.at, heading: folk.heading, next: 0 }, mouth: castMouth(actor.root) };
   });
 }
+/** Pendant une cinématique, ceux qui sont conviés se tiennent à leur place et regardent le milieu. */
+export function gather(town: Town, folks: readonly Neighbour[], places: ReadonlyMap<string, Spot>, { middle, who, dt }: { middle: Spot; who: string | null; dt: number }): void {
+  for (const n of folks) {
+    const at = places.get(n.folk.id), speaks = n.folk.id === who;
+    if (!at) continue;
+    n.actor.play(speaks ? "Idle_Talking_Loop" : "Idle_Loop");
+    n.actor.place(at.x, floorAt(town, at), at.z, facing(at, middle));
+    n.actor.update(dt);
+    n.mouth.move(lipsOf(n.folk.id), dt);
+  }
+}
 /** Celui qui parle s'arrête, se tourne vers le héros et bouge les lèvres. */
 export function liven(town: Town, folks: readonly Neighbour[], hero: Spot, talking: { who: Npc | null; dt: number }): void {
   const { who, dt } = talking;

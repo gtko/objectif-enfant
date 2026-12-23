@@ -3,24 +3,32 @@ import { describe, expect, it } from "vitest";
 import type { Layout } from "../src/ui/street/assets";
 import { folkOf } from "../src/ui/street/crowd";
 import { boxOf, type Spot, type Town, walkable } from "../src/ui/street/ground";
-import { ARCH, bearing, DENS, dropSpot, goalText, onRadar, type Place, PORCH, targetOf, wayTo, type World } from "../src/ui/street/guide";
-import { type Arena, type Beast, bites, bump, HP, spawn, stepBeast, strike } from "../src/ui/street/hunt";
-import { HUNTS, LEVELS, MISSIONS, type Npc, PROPS, voiceLines } from "../src/ui/street/missions";
+import { type Beast, spawnBoss, spawnHerd } from "../src/ui/street/bestiaire/rules";
+import { bossOf, speciesOf } from "../src/ui/street/bestiaire/species";
+import { ARCH, bearing, dropSpot, goalText, onRadar, type Place, PORCH, targetOf, wayTo, type World } from "../src/ui/street/guide";
+import { HUNTS, LEVELS, MISSIONS, type Npc, PROPS } from "../src/ui/street/missions";
 import mouths from "../src/ui/street/mouths.json";
-import { type Act, beaten, choose, FRESH, huntOf, missionOf, PAY, pickUp, propOf, type Save, talk } from "../src/ui/street/quest";
-import { GOODS, goodOf, heartsOf, POTIONS_MAX, powerOf, trade } from "../src/ui/street/shop";
+import { type Act, choose, deedDone, errandOf, FRESH, huntOf, missionOf, PAY, pickUp, propOf, readyParcel, type Save, takeFrom, talk } from "../src/ui/street/quest";
+import { resourceOf } from "../src/ui/street/recolte/catalogue";
+import { GOODS, goodOf, heartsOf, LOOT_PRICE, POTIONS_MAX, powerOf, sellAll, trade, worthOf } from "../src/ui/street/shop";
+import { ERRANDS } from "../src/ui/street/tale/chapters";
+import { PLACES } from "../src/ui/street/tale/places";
+import { script } from "../src/ui/street/tale/script";
 
 const layout = JSON.parse(readFileSync(new URL("../public/rue/layout.json", import.meta.url), "utf8")) as Layout;
 const [bx, bz, deg] = layout.bakery;
 const town: Town = { boxes: layout.solids.map(boxOf), bakery: { x: bx, z: bz, turn: (deg * Math.PI) / 180 } };
 const folks = folkOf(town), here = { x: 0, z: 10 };
-const world = (more: Partial<World> = {}): World => ({ place: "town", folks, beasts: [], item: null, ...more });
-const den: Arena = { x: 300, z: 0, r: 16, boxes: [{ x: 306, z: 5, hw: 1, hd: 1, turn: 0 }], floor: () => 0 };
+const world = (more: Partial<World> = {}): World => ({ place: "town", folks, beasts: [], item: null, plant: () => ({ x: 40, z: 60 }), herd: () => ({ x: -30, z: 90 }), shore: () => ({ x: 80, z: 80 }), ...more });
+const den = { x: 300, z: 0, r: 16, boxes: [], floor: () => 0 };
+const going: Save = { ...FRESH, track: "mission" };
+/** Fait le petit travail demandé avant la livraison. */
+const work = (save: Save): Save => { const { chore } = errandOf(save); return chore.do === "gather" ? readyParcel({ ...save, bag: { [chore.id]: chore.count } }) : deedDone(save, chore); };
 const answerTo = (save: Save): Act => ({ do: "answer", rank: missionOf(save).riddles[save.level][2] });
 
 describe("textes et voix", () => {
   it("chaque phrase a son enregistrement et le mouvement de ses lèvres", () => {
-    const lines = voiceLines(), files = lines.map((l) => l.file);
+    const lines = script(), files = lines.map((l) => l.file);
     expect(new Set(files).size).toBe(files.length);
     for (const file of files) {
       expect(existsSync(new URL(`../public/rue/voix/${file}.mp3`, import.meta.url)), file).toBe(true);
@@ -40,11 +48,15 @@ describe("textes et voix", () => {
 describe("livraisons", () => {
   it("les vingt missions se jouent à la suite, dans les trois classes", () => {
     for (const level of LEVELS) {
-      let save: Save = { ...FRESH, level };
+      let save: Save = { ...going, level };
       for (let i = 0; i < 20; i++) {
         const { from, to } = missionOf(save);
-        save = pickUp(talk(save, from).save);
-        expect(save.step).toBe("carry");
+        const asked0 = talk(save, from);
+        expect(asked0.line?.choices[0]?.act).toEqual({ do: "need" });
+        expect(choose(asked0.save, { do: "need" }).line?.text).toBe(errandOf(save).ask);
+        expect(talk(asked0.save, from).line?.voice).toBe(`m${i + 1}-need`);
+        save = pickUp(work(asked0.save));
+        expect(save).toMatchObject({ step: "carry", bag: {} });
         const asked = talk(save, to);
         expect(asked.line?.choices).toHaveLength(3);
         const end = choose(asked.save, answerTo(save));
@@ -52,12 +64,12 @@ describe("livraisons", () => {
         expect(end.line?.voice).toBe(`m${i + 1}-thanks`);
         save = end.save;
       }
-      expect(save).toMatchObject({ coins: 20 * PAY.first, mission: 20 });
+      expect(save).toMatchObject({ coins: 20 * PAY.first, mission: 20, xp: 500 });
       expect(missionOf(save)).toBe(MISSIONS[0]);
     }
   });
   it("une erreur : on encourage, on rappelle la question, et la suite rapporte moins", () => {
-    const carry: Save = { ...FRESH, step: "carry" }, wrong = choose(carry, { do: "answer", rank: 0 });
+    const carry: Save = { ...going, step: "carry" }, wrong = choose(carry, { do: "answer", rank: 0 });
     expect(wrong).toMatchObject({ event: "wrong", save: { missed: true, coins: 0 }, line: { voice: "seller-again", recall: missionOf(carry).riddles.cp[0] } });
     expect(choose(wrong.save, answerTo(carry)).save).toMatchObject({ coins: PAY.later, missed: false });
   });
@@ -73,50 +85,50 @@ describe("livraisons", () => {
   });
 });
 
+describe("petits travaux avant une livraison", () => {
+  it("un par mission, faisable, et raconté avec le bon nombre", () => {
+    expect(ERRANDS).toHaveLength(20);
+    for (const { chore, ask } of ERRANDS) {
+      if (chore.count > 1) expect(ask).toContain(String(chore.count));
+      if (chore.do === "gather") expect(resourceOf(chore.id), chore.id).toBeDefined();
+      if (chore.do === "beat") expect(speciesOf(chore.id).level).toBeLessThanOrEqual(3);
+    }
+  });
+  it("seul le bon travail compte, et la récolte est donnée en échange du colis", () => {
+    const need: Save = { ...going, step: "need" }, wheat = { ble: 5, bois: 1 };
+    expect(deedDone(need, { do: "fish", count: 1 })).toMatchObject({ step: "need", chore: 0 });
+    expect(deedDone(need, { do: "gather", id: "bois", count: 9 }).step).toBe("need");
+    const ready = readyParcel({ ...need, bag: wheat });
+    expect(ready.step).toBe("fetch");
+    expect(pickUp(ready).bag).toEqual({ ble: 2, bois: 1 });
+    expect(talk(ready, "baker").line?.voice).toBe("m1-ask");
+    expect(takeFrom({ ble: 1 }, "ble", 4)).toEqual({});
+  });
+});
+
 describe("chasses", () => {
   it("accepter, vaincre trois gelées, être payé, puis le sanglier", () => {
     const track: Save = { ...FRESH, track: "hunt" };
     expect(talk(track, "hunter").line?.voice).toBe("h1-ask");
     let save = choose(track, { do: "hunt" }).save;
     expect(talk(save, "hunter").line?.voice).toBe("hunter-hello");
-    for (let i = 0; i < 3; i++) save = beaten(save);
+    save = deedDone(save, { do: "beat", id: "taupe", count: 1 });
+    expect(save.kills).toBe(0);
+    for (let i = 0; i < 3; i++) save = deedDone(save, { do: "beat", id: "slime", count: 1 });
     expect(save.prey).toBe("back");
-    expect(beaten(save)).toBe(save);
+    expect(deedDone(save, { do: "beat", id: "slime", count: 1 }).kills).toBe(3);
     const paid = talk(save, "hunter");
     expect(paid).toMatchObject({ event: "paid", save: { coins: HUNTS[0].reward, hunt: 1, prey: "ask", kills: 0 } });
     expect(huntOf(paid.save).beast).toBe("boar");
   });
-  it("la gelée bondit vers le héros et mord en l'air, sauf s'il saute", () => {
-    let [slime] = spawn("slime", 1, den) as [Beast];
-    const hero = { x: slime.at.x, z: slime.at.z + 4 }, seen = new Set<string>();
-    let bitten = false;
-    for (let i = 0; i < 400; i++) { slime = stepBeast(slime, hero, 0.02); seen.add(slime.mode); bitten ||= bites(slime, { at: hero, y: 0 }); }
-    expect(seen).toEqual(new Set(["roam", "hop"]));
-    expect(bitten).toBe(true);
-    expect(bites({ ...slime, mode: "hop", at: hero, y: 0.1 }, { at: hero, y: 1.2 })).toBe(false);
-  });
-  it("le sanglier vise, charge, puis reste étourdi contre un obstacle", () => {
-    let [boar] = spawn("boar", 1, den) as [Beast];
-    const hero = { x: den.x, z: 6 }, seen: string[] = [];
-    for (let i = 0; i < 900; i++) { boar = stepBeast(boar, hero, 0.02); if (seen.at(-1) !== boar.mode) seen.push(boar.mode); expect(Math.hypot(boar.at.x - den.x, boar.at.z)).toBeLessThan(den.r); }
-    expect(seen.slice(0, 5)).toEqual(["roam", "aim", "rush", "daze", "roam"]);
-    expect(bites({ ...boar, mode: "rush", at: hero }, { at: hero, y: 0 })).toBe(true);
-  });
-  it("l'épée touche devant seulement, et le sanglier étourdi prend double dégât", () => {
-    const [slime] = spawn("slime", 1, den) as [Beast], [boar] = spawn("boar", 1, den) as [Beast];
-    const from = (b: Beast, heading: number) => ({ at: { x: b.at.x, z: b.at.z - 1.5 }, heading });
-    expect(strike(slime, from(slime, Math.PI), 1)).toBe(slime);
-    const hurt = strike(slime, from(slime, 0), 1);
-    expect(hurt.hp).toBe(HP.slime - 1);
-    expect(hurt.at.z).toBeGreaterThan(slime.at.z);
-    expect(strike({ ...boar, mode: "daze" }, from(boar, 0), 2).hp).toBe(HP.boar - 4);
-    const gone = strike({ ...slime, hp: 1 }, from(slime, 0), 1);
-    expect(gone).toMatchObject({ mode: "gone", hp: 0 });
-    expect(strike(gone, from(slime, 0), 1)).toBe(gone);
-    expect(stepBeast(gone, here, 0.1)).toMatchObject({ mode: "gone", t: 0.1 });
-    expect(bump(gone, gone.at)).toBe(gone.at);
-    const pushed = bump(boar, { x: boar.at.x + 0.2, z: boar.at.z });
-    expect(pushed.x).toBeCloseTo(boar.at.x + 0.95);
+  it("ensuite Gontran trouve toujours une chasse à la force du héros", () => {
+    for (const [xp, most] of [[0, 2], [900, 7], [3600, 11]] as const) for (let hunt = 2; hunt < 40; hunt++) {
+      const next = huntOf({ ...FRESH, xp, hunt }), prey = speciesOf(next.beast);
+      expect(prey.animal ?? false).toBe(false);
+      expect(prey.level).toBeLessThanOrEqual(most);
+      expect(next.reward).toBeGreaterThan(15);
+      expect(next.voice).toBe("hunt-new");
+    }
   });
 });
 
@@ -138,6 +150,17 @@ describe("boutique", () => {
     for (let i = 0; i < 9; i++) save = trade(save, "potion");
     expect(save).toMatchObject({ potions: POTIONS_MAX, coins: 175 });
   });
+  it("Brillelame est offerte, jamais vendue, et le niveau rend plus fort", () => {
+    expect(trade(rich, "brillelame")).toBe(rich);
+    expect(powerOf({ ...FRESH, worn: { weapon: "brillelame" } })).toBe(2);
+    expect([powerOf({ ...FRESH, xp: 3600 }), heartsOf({ ...FRESH, xp: 3600 })]).toEqual([4, 8]);
+  });
+  it("Mélusine rachète le butin et les poissons, pas les récoltes", () => {
+    const full: Save = { ...FRESH, loots: { gel: 3 }, bag: { ble: 4, gardon: 2 } }, worth = worthOf(full);
+    expect(worth).toBeGreaterThan(3 * LOOT_PRICE);
+    expect(sellAll(full)).toMatchObject({ coins: worth, loots: {}, bag: { ble: 4 } });
+    expect(worthOf(sellAll(full))).toBe(0);
+  });
   it("chaque article a sa vignette", () => {
     for (const { id } of GOODS) expect(existsSync(new URL(`../public/rue/objets/${id}.webp`, import.meta.url)), id).toBe(true);
     expect(goodOf(undefined)).toBeUndefined();
@@ -146,29 +169,45 @@ describe("boutique", () => {
 
 describe("guidage", () => {
   const whoAt = (id: Npc): Spot | undefined => folks.find((f) => f.id === id)?.at;
-  it("la flèche montre l'habitant, le colis, puis le destinataire", () => {
-    expect(targetOf(FRESH, world(), here)).toMatchObject({ kind: "npc", at: whoAt("baker") });
-    expect(targetOf({ ...FRESH, step: "fetch" }, world({ item: here }), here)).toMatchObject({ kind: "item", at: here });
-    expect(targetOf({ ...FRESH, step: "carry" }, world(), here)).toMatchObject({ kind: "npc", at: whoAt("seller") });
-    expect(targetOf(FRESH, world({ folks: [] }), here)).toBeNull();
+  it("la flèche montre l'habitant, le travail, le colis, puis le destinataire", () => {
+    expect(targetOf(going, world(), here)).toMatchObject({ kind: "npc", at: whoAt("baker") });
+    expect(targetOf({ ...going, step: "need" }, world(), here)).toMatchObject({ kind: "item", at: { x: 40, z: 60 } });
+    expect(targetOf({ ...going, step: "need", mission: 9 }, world(), here)).toMatchObject({ kind: "place", at: { x: 80, z: 80 } });
+    expect(targetOf({ ...going, step: "need" }, world({ plant: () => null }), here)).toBeNull();
+    expect(targetOf({ ...going, step: "fetch" }, world({ item: here }), here)).toMatchObject({ kind: "item", at: here });
+    expect(targetOf({ ...going, step: "carry" }, world(), here)).toMatchObject({ kind: "npc", at: whoAt("seller") });
+    expect(targetOf(going, world({ folks: [] }), here)).toBeNull();
   });
-  it("pendant la chasse : Gontran, le repaire, la bête la plus proche, le retour", () => {
-    const hunt: Save = { ...FRESH, track: "hunt" }, fight: Save = { ...hunt, prey: "fight" }, beasts = spawn("slime", 3, den), last = beasts[2] as Beast;
+  it("pendant la chasse : Gontran, le troupeau, la bête la plus proche, le retour", () => {
+    const hunt: Save = { ...FRESH, track: "hunt" }, fight: Save = { ...hunt, prey: "fight" }, beasts = spawnHerd(den, "slime", 3, 4), last = beasts[2] as Beast;
     expect(targetOf(hunt, world(), here)?.at).toEqual(whoAt("hunter"));
-    expect(targetOf(fight, world(), here)).toMatchObject({ kind: "place", at: DENS.slime });
+    expect(targetOf(fight, world(), here)).toMatchObject({ kind: "place", at: { x: -30, z: 90 } });
     expect(targetOf(fight, world({ place: "wild", beasts }), last.at)).toMatchObject({ kind: "beast", at: last.at });
     expect(targetOf({ ...fight, prey: "back" }, world({ place: "wild" }), here)?.at).toEqual(whoAt("hunter"));
   });
+  it("pendant l'histoire : habitant, lieu, chef, et rien pendant une cinématique", () => {
+    const boss = bossOf("grand-sanglier"), tale = (n: number, stage: number): Save => ({ ...FRESH, tale: n, stage });
+    if (!boss) throw new Error("chef inconnu");
+    expect(targetOf(FRESH, world(), here)).toBeNull();
+    expect(goalText(FRESH, "town")).toBe("");
+    expect(targetOf(tale(0, 1), world(), here)?.at).toEqual(whoAt("baker"));
+    expect(targetOf(tale(0, 2), world(), here)).toMatchObject({ kind: "item" });
+    expect(targetOf(tale(3, 0), world(), here)?.at).toBe(PLACES.flamme);
+    expect(targetOf(tale(5, 3), world(), here)?.at).toBe(PLACES.taniere);
+    const chief = spawnBoss({ ...den, ...PLACES.taniere }, boss);
+    expect(targetOf(tale(5, 3), world({ beasts: [chief] }), here)).toMatchObject({ kind: "beast", at: chief.at });
+    expect([tale(0, 1), tale(0, 2), tale(1, 2), tale(2, 1), tale(3, 0), tale(5, 3)].map((s) => goalText(s, "wild"))).toEqual(["Va parler à Maître Froment", "Récolte des épis de blé : 0 sur 6", "Chasse, Taupe casquée : 0 sur 3", "Pêche au bord de l'eau : 0 sur 2", "Va jusqu'à la Flamme de Valdoré", "Bats le grand sanglier de mousse"]);
+    expect(targetOf(tale(6, 0), world(), here)?.at).toEqual(whoAt("baker"));
+  });
   it("le but est dit en clair à chaque étape", () => {
-    const said = (more: Partial<Save>, place: Place = "town"): string => goalText({ ...FRESH, ...more }, place);
-    expect([said({}), said({ step: "fetch" }), said({ step: "carry" })]).toEqual(["Va parler à Maître Froment", "Ramasse : un pain chaud", "Apporte un pain chaud à Capucine"]);
+    const said = (more: Partial<Save>, place: Place = "town"): string => goalText({ ...going, ...more }, place);
+    expect([said({}), said({ step: "need", bag: { ble: 2 } }), said({ step: "fetch" }), said({ step: "carry" })]).toEqual(["Va parler à Maître Froment", "Récolte des épis de blé : 2 sur 3", "Va chercher un pain chaud chez Maître Froment", "Apporte un pain chaud à Capucine"]);
     const hunt = { track: "hunt" } as const;
     expect(said(hunt)).toContain("Gontran");
     expect(said({ ...hunt, prey: "back" })).toContain("Retourne voir");
     expect(said({ ...hunt, prey: "back" }, "wild")).toContain("Rentre à Valdoré");
-    expect(said({ ...hunt, prey: "fight" })).toContain("grande porte");
     expect(said({ ...hunt, prey: "fight", kills: 1 }, "wild")).toContain("1 sur 3");
-    expect(said({ ...hunt, prey: "fight", hunt: 1 }, "wild")).toContain("sanglier");
+    expect(said({ ...hunt, prey: "fight", hunt: 1 }, "wild")).toContain("anglier");
   });
   it("on passe par la porte de la boulangerie, jamais par le mur", () => {
     const inside = whoAt("baker") as Spot;

@@ -2,6 +2,7 @@
 import type { Box, Spot } from "../ground";
 import { TOWN_R, TOWNS, type TownSite } from "./atlas";
 import type { Land } from "./land";
+import { PLACES } from "../tale/places";
 
 export interface Piece { model: string; x: number; z: number; turn: number; scale: number; /** Hauteur au-dessus du sol. */ lift?: number; roof?: number | undefined; wall?: number | undefined }
 /** Demi-largeur et demi-profondeur de ce qui arrête le héros. */
@@ -51,6 +52,7 @@ export const standsOf = (land: Land, town: TownSite): Spot[] => { const first = 
 
 /** Moulins, ruines, épaves : ce qui donne envie de quitter la route. */
 export const SIGHTS: readonly Piece[] = [
+  { model: "shrine", x: PLACES.flamme.x, z: PLACES.flamme.z, turn: 0, scale: 1 },
   { model: "mill", x: -196, z: 62, turn: 0.5, scale: 1.3 }, { model: "mill-sails", x: -196 + Math.sin(0.5) * 4.1, z: 62 + Math.cos(0.5) * 4.1, turn: 0.5, scale: 1.3, lift: 10.3 },
   { model: "house-d", x: -214, z: 74, turn: 1.2, scale: 1 }, { model: "hay", x: -186, z: 74, turn: 0, scale: 1 }, { model: "hay", x: -183, z: 77, turn: 1, scale: 0.8 }, { model: "wagon", x: -190, z: 80, turn: 2, scale: 1 },
   { model: "sign", x: 4.5, z: 66, turn: 0.4, scale: 1.2 }, { model: "bench", x: -5, z: 68, turn: 2.6, scale: 1 }, { model: "sign", x: 165, z: 205, turn: 0.4, scale: 1.2 }, { model: "sign", x: 455, z: 247, turn: 2, scale: 1.2 },

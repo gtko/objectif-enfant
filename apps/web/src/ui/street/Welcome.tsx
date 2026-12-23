@@ -10,10 +10,13 @@ const TIPS = [
   "Une bonne réponse du premier coup rapporte plus d'écus.",
   "Quand une gelée bondit, saute !",
   "Le sanglier gratte le sol avant de charger. Écarte-toi !",
+  "Récolte quand l'aiguille est dans la zone dorée : tu gagnes une pièce de plus.",
+  "Ouvre la carte pour voyager vers une ville déjà découverte.",
+  "Une bête étourdie prend deux fois plus de dégâts.",
   "Mélusine vend des chapeaux, des armes et un petit compagnon.",
   "Glisse ton doigt sur le paysage pour regarder autour de toi.",
 ];
-const TITLE = "La ville des Boulangers";
+const TITLE = "Le royaume des cinq Flammes";
 
 function Sword({ part }: { part: number }) {
   const percent = Math.round(part * 100);
@@ -52,7 +55,7 @@ export function Welcome({ part, ready, save }: { part: number; ready: boolean; s
         <div className="st-levels" role="radiogroup" aria-label="Classe">
           {LEVELS.map((level) => <button key={level} type="button" role="radio" aria-checked={save.level === level} onClick={() => store({ ...save, level })}>{LEVEL_NAMES[level]}</button>)}
         </div>
-        {ready ? <button type="button" className="btn gold st-play" onClick={enter}>{save.mission > 0 || save.coins > 0 ? "Continuer" : "Jouer"}</button> : <Sword part={part} />}
+        {ready ? <button type="button" className="btn gold st-play" onClick={enter}>{save.stage > 0 || save.tale > 0 || save.mission > 0 || save.coins > 0 ? "Continuer" : "Jouer"}</button> : <Sword part={part} />}
         <p key={tip} className="st-tip">{TIPS[tip % TIPS.length]}</p>
       </div>
     </div>

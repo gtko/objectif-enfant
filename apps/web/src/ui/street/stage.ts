@@ -1,23 +1,28 @@
-/** Fait vivre la ville et la clairière : charge le décor, anime les personnages, suit les commandes et mesure la fluidité. */
+/** Fait vivre la ville et la région : charge le décor, anime les personnages, suit les commandes et mesure la fluidité. */
 import { PerspectiveCamera, Scene } from "three/webgpu";
 import { pad } from "../scene/game";
 import { type Assets, loadAssets } from "./assets";
 import { castBeacon, castParcel } from "./beacon";
 import { type Engine, startEngine } from "./engine";
-import { openFight } from "./fight";
 import { Gauge, nextTier, TIERS, type Tier } from "./gauge";
 import { castGear } from "./gear";
-import { boxOf, type Town } from "./ground";
+import { boxOf, floorAt, type Town } from "./ground";
 import { type Eye, type Runner } from "./hero";
 import { castActor } from "./actor";
 import { radar, streetNow, tell } from "./link";
-import { matterOf } from "./matter";
-import { type Cast, createPlay } from "./play";
+import { type Matter, matterOf } from "./matter";
+import { createPlay } from "./play";
 import { settle } from "./folks";
-import { buildRegion } from "./region/region";
+import { buildRegion, type Region } from "./region/region";
+import type { Cast } from "./roster";
 import { daylight } from "./sky";
+import { createDirector } from "./tale/director";
 import { buildTown } from "./town";
 import { sfx } from "./voice";
+import { openAngler } from "./wild/angler";
+import { openHarvest } from "./wild/harvest";
+import { openPack } from "./wild/pack";
+import { openAtlas } from "./wild/wilds";
 
 export interface StageOptions { tier?: Tier | undefined; webgl?: boolean }
 export interface Stage { step(dt: number): void; render(): void; stop(): void; /** Pour les captures : place le héros et la caméra. */ put(runner: Partial<Runner>, eye?: Partial<Eye>): void }
@@ -58,6 +63,14 @@ function drive(canvas: HTMLCanvasElement, { engine, camera, step, fixed }: Drive
   return () => cancelAnimationFrame(frame);
 }
 
+/** Tout ce qui vit hors des murs : troupeaux, plantes, pêche. */
+function wildlife(scene: Scene, town: Town, region: Region, { assets, matter }: { assets: Assets; matter: Matter }): Pick<Cast, "pack" | "harvest" | "angler" | "wilds"> {
+  const busy = { of: (_key: string): boolean => false }, wilds = openAtlas(region.land, (key) => busy.of(key)), { bestiary, harvest: models } = assets;
+  const pack = openPack(scene, { herds: wilds.herds, models: bestiary, matter, noise: sfx, den: (at, r) => ({ ...at, r, boxes: region.ground.near(at), floor: (p) => floorAt(town, p) }) }), harvest = openHarvest(scene, { patches: wilds.patches, models, matter });
+  busy.of = (key) => pack.resting(key) || harvest.resting(key);
+  return { pack, harvest, wilds, angler: openAngler(scene, models, matter) };
+}
+
 export async function startStreet(canvas: HTMLCanvasElement, options: StageOptions = {}): Promise<Stage> {
   const tier = options.tier ?? "high", scene = new Scene(), camera = new PerspectiveCamera(52, 16 / 9, 0.12, 1300);
   const assets = await loadAssets((part) => tell({ part })), matter = matterOf(assets.texture), region = buildRegion(assets, matter), town = { ...townOf(assets), wide: region.ground }, light = daylight(scene, TIERS[tier].shadow);
@@ -66,7 +79,8 @@ export async function startStreet(canvas: HTMLCanvasElement, options: StageOptio
   scene.add(streets, region.root, hero.root, beacon.root);
   const cast: Cast = {
     town, region, folks, hero, beacon, camera, light,
-    parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock), fight: openFight(scene, stock, sfx),
+    parcel: castParcel(scene, assets.props, matter), gear: castGear(scene, hero, stock), ...wildlife(scene, town, region, { assets, matter }),
+    director: createDirector({ town, folks, hero, camera, scene, models: assets.bestiary, matter, flames: region.flames }),
   };
   radar.houses = assets.layout.houses;
   const play = createPlay(cast);

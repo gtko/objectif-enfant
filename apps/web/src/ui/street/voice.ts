@@ -11,7 +11,10 @@ export type Tune = keyof typeof LOUD;
 export type Noise = "pas" | "gelee" | "grogne" | "epee" | "coup" | "ecus";
 export interface Lips { /** De 0 (fermée) à 1. */ open: number; /** 0 ronde, 1 ouverte, 2 étirée. */ shape: number }
 
-let speech: { who: Npc; file: string; from: number; sound: HTMLAudioElement | null } | null = null;
+/** Le conteur parle sans être là. */
+export type Teller = Npc | "conteur";
+
+let speech: { who: Teller; file: string; from: number; sound: HTMLAudioElement | null } | null = null;
 let song: { name: Tune; sound: HTMLAudioElement } | null = null;
 
 function start(url: string, volume: number, loop = false): HTMLAudioElement | null {
@@ -30,7 +33,7 @@ export function hush(): void {
   speech = null;
   duck();
 }
-export function say(file: string, who: Npc): void {
+export function say(file: string, who: Teller): void {
   hush();
   speech = { who, file, from: performance.now(), sound: muted() ? null : start(`voix/${file}.mp3`, 1) };
   duck();
@@ -42,6 +45,9 @@ export function lipsOf(who: Npc): Lips | null {
   const code = (mouths as Readonly<Record<string, string>>)[speech.file]?.charCodeAt(Math.floor(heard * RATE));
   return code === undefined || Number.isNaN(code) ? null : { open: Math.floor((code - 97) / 3) / 7, shape: (code - 97) % 3 };
 }
+
+/** Durée d'une phrase enregistrée, en secondes. */
+export const lengthOf = (file: string): number => ((mouths as Readonly<Record<string, string>>)[file]?.length ?? 0) / RATE;
 
 export function music(name: Tune | null): void {
   if (song && song.name === name) { if (!muted()) song.sound.play()?.catch(() => undefined); return; }

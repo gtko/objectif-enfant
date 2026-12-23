@@ -112,7 +112,7 @@ export const CHATTER: Readonly<Record<Npc, readonly [hello: string, again: strin
   weaver: ["Chaque fil compte, comme chaque ami.", "Non, mais tu y es presque. Essaie encore !"],
   colin: ["Tu ne m'attraperas pas !", "Perdu ! Allez, essaie encore !"],
   lison: ["On joue à chat autour de la fontaine ?", "Non, c'est pas ça ! Essaie encore !"],
-  hunter: ["La clairière est juste derrière la grande porte.", "Raté ! Un bon chasseur vise deux fois."],
+  hunter: ["Les bêtes sont dehors, derrière la grande porte. Bonne chasse !", "Raté ! Un bon chasseur vise deux fois."],
   mage: ["Bienvenue dans ma boutique ! Des épées, des chapeaux, et même un petit compagnon.", "Mes bulles disent non. Regarde bien, et recommence."],
   mayor: ["Bienvenue dans notre belle ville, jeune héros.", "Ce n'est pas cela. Réfléchis, la ville croit en toi !"],
   gardener: ["Bonjour ! Regarde comme mes fleurs sont belles.", "Pas encore. Une bonne réponse pousse doucement !"],
@@ -120,10 +120,9 @@ export const CHATTER: Readonly<Record<Npc, readonly [hello: string, again: strin
 
 /** Les deux premières chasses, données par Gontran. */
 export const HUNTS = [
-  { beast: "slime", count: 3, ask: "Des gelées géantes ont envahi la clairière ! Passe la grande porte et chasses-en trois. Saute quand elles bondissent !", thanks: "Trois gelées, bravo ! Tu as l'âme d'un grand chasseur.", reward: 30 },
-  { beast: "boar", count: 1, ask: "Le sanglier de mousse est dans la clairière. Quand il gratte le sol, il va charger. Écarte-toi, puis frappe !", thanks: "Tu as vaincu le sanglier de mousse ! Toute la ville va parler de toi.", reward: 60 },
+  { beast: "slime", count: 3, ask: "Des gelées géantes ont envahi les prés ! Passe la grande porte et chasses-en trois. Saute quand elles bondissent !", thanks: "Trois gelées, bravo ! Tu as l'âme d'un grand chasseur.", reward: 30 },
+  { beast: "boar", count: 1, ask: "Un sanglier de mousse rôde du côté de la forêt. Quand il gratte le sol, il va charger. Écarte-toi, puis frappe !", thanks: "Tu as vaincu le sanglier de mousse ! Toute la ville va parler de toi.", reward: 60 },
 ] as const;
-export type Beast = (typeof HUNTS)[number]["beast"];
 
 /** Toutes les phrases à enregistrer : nom du fichier, qui parle, texte. */
 export function voiceLines(): { file: string; who: Npc; text: string }[] {

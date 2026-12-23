@@ -2,31 +2,39 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Street } from "../src/pages/Street";
 import { pad } from "../src/ui/scene/game";
-import { resetStreet, tell } from "../src/ui/street/link";
-import { FRESH } from "../src/ui/street/quest";
+import { orders, resetStreet, streetNow, tell } from "../src/ui/street/link";
+import { Cinema } from "../src/ui/street/Cinema";
+import { Rank } from "../src/ui/street/Rank";
+import { pinAt } from "../src/ui/street/MapPanel";
+import { FRESH, type Save } from "../src/ui/street/quest";
+import { keepSave } from "../src/ui/street/save";
 
 const stage = vi.hoisted(() => ({ start: vi.fn(), stop: vi.fn() }));
-const voice = vi.hoisted(() => ({ say: vi.fn(), hush: vi.fn(), sfx: vi.fn(), music: vi.fn(), lipsOf: () => null }));
+const voice = vi.hoisted(() => ({ say: vi.fn(), hush: vi.fn(), sfx: vi.fn(), music: vi.fn(), lipsOf: () => null, lengthOf: () => 1 }));
 vi.mock("../src/ui/street/voice", () => voice);
 vi.mock("../src/ui/street/stage", () => ({ startStreet: stage.start }));
 
+const errand: Save = { ...FRESH, tale: 9, track: "mission" };
 describe("<Street>", () => {
   beforeEach(() => { localStorage.clear(); stage.stop.mockClear(); stage.start.mockReset().mockResolvedValue({ stop: stage.stop }); resetStreet(); });
   afterEach(() => { cleanup(); window.history.replaceState(null, "", "/"); });
   it("montre le chargement, puis la mission jusqu'au bout", async () => {
     window.history.replaceState(null, "", "/rue?qualite=low&webgpu");
+    keepSave(errand);
     const { unmount } = render(<Street />);
     act(() => tell({ part: 0.5 }));
     expect(screen.getByRole("progressbar").getAttribute("value")).toBe("50");
     await vi.waitFor(() => expect(stage.start).toHaveBeenCalledWith(expect.anything(), { tier: "low", webgl: false }));
     act(() => tell({ status: "ready", api: "WebGL 2", fps: 41.6, worst: 30, near: "baker" }));
-    fireEvent.click(screen.getByRole("button", { name: "Jouer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
     expect(screen.getByText(/42 images\/s · au pire 30 · WebGL 2/)).toBeTruthy();
     expect(screen.getByText("Va parler à Maître Froment")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Maître Froment" }));
     expect(screen.getByText(/Porte ce pain/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
-    expect(screen.getByText("Ramasse : un pain chaud")).toBeTruthy();
+    expect(screen.getByText(/il me manque 3 épis de blé/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
+    expect(screen.getByText("Récolte des épis de blé : 0 sur 3")).toBeTruthy();
     unmount();
     await vi.waitFor(() => expect(stage.stop).toHaveBeenCalled());
   });
@@ -34,8 +42,8 @@ describe("<Street>", () => {
     render(<Street />);
     act(() => tell({ status: "ready", playing: true }));
     expect(screen.queryByRole("button", { name: "Frapper" })).toBeNull();
-    act(() => tell({ place: "wild", foe: 0.4, hearts: 1, shout: "Bien joué !", save: { ...FRESH, potions: 1 } }));
-    expect(screen.getByRole("progressbar", { name: "Vie du sanglier" }).getAttribute("value")).toBe("0.4");
+    act(() => tell({ place: "wild", foe: 0.4, foeName: "Sanglier", hearts: 1, shout: "Bien joué !", save: { ...errand, potions: 1 } }));
+    expect(screen.getByRole("progressbar", { name: "Vie : Sanglier" }).getAttribute("value")).toBe("0.4");
     expect(screen.getByText("Bien joué !")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Boire une potion/ }));
     expect(screen.getByRole("img", { name: "3 cœurs sur 4" })).toBeTruthy();
@@ -46,6 +54,46 @@ describe("<Street>", () => {
     act(() => tell({ shop: true }));
     expect(screen.getByRole("dialog", { name: "La boutique de Mélusine" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Frapper" })).toBeNull();
+  });
+  it("cinématique : le sous-titre seul, et un bouton pour passer", () => {
+    render(<Street />);
+    act(() => tell({ status: "ready", playing: true, film: "Il était une fois" }));
+    expect(screen.getByRole("status").textContent).toBe("Il était une fois");
+    expect(screen.queryByRole("button", { name: "Sauter" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Passer" }));
+    expect(orders.skip).toBe(true);
+    act(() => tell({ film: "" }));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+  it("niveau, sac, carte et voyage vers une ville découverte", () => {
+    render(<Street />);
+    act(() => tell({ status: "ready", playing: true, save: { ...errand, xp: 110, seen: ["valdore", "mouette"] } }));
+    expect(screen.getByLabelText("Niveau 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Sac" }));
+    expect(screen.getByRole("dialog").textContent).toContain("Mon sac");
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    fireEvent.click(screen.getByRole("button", { name: "Carte" }));
+    expect(screen.getByText("2 villes sur 10")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Ville inconnue" })[0] as HTMLElement);
+    expect(screen.getByText(/^Ville à découvrir/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Y aller" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Port-Mouette" }));
+    fireEvent.click(screen.getByRole("button", { name: "Y aller" }));
+    expect(orders.travel).toBe("mouette");
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(streetNow().panel).toBeNull();
+    expect([pinAt({ x: 60, z: 30 }), pinAt({ x: 9999, z: -9999 })]).toEqual([{ left: "50.0%", top: "50.0%" }, { left: "99.0%", top: "1.0%" }]);
+  });
+  it("récolter et pêcher depuis l'écran", () => {
+    render(<Street />);
+    act(() => tell({ status: "ready", playing: true, place: "wild", save: errand, beside: { key: "a", id: "ble", growth: { hits: 0, neat: 0, rest: 0 } }, shore: "prairie" }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: /Épi de blé/ }));
+    expect(orders.cut).not.toBeNull();
+    act(() => tell({ beside: null }));
+    fireEvent.click(screen.getByRole("button", { name: "Pêcher" }));
+    expect(streetNow().fishing).toBe("prairie");
+    fireEvent.click(screen.getByRole("button", { name: "Arrêter" }));
+    expect(streetNow().fishing).toBeNull();
   });
   it("le bouton du son et l'écran en veille coupent la musique", () => {
     render(<Street />);
@@ -68,5 +116,10 @@ describe("<Street>", () => {
     render(<Street />);
     expect(await screen.findByText("La rue ne s'affiche pas")).toBeTruthy();
     expect(stage.start).toHaveBeenCalledWith(expect.anything(), { tier: undefined, webgl: true });
+  });
+  it("le sous-titre et le niveau se montrent seuls", () => {
+    render(<><Cinema text="Brille !" /><Rank xp={0} /></>);
+    expect(screen.getByRole("status").textContent).toBe("Brille !");
+    expect(screen.getByRole("progressbar").getAttribute("value")).toBe("0");
   });
 });
