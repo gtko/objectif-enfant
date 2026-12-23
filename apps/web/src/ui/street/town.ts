@@ -1,7 +1,8 @@
 /** Assemble le décor : maisons et objets éclairés d'avance, plantes répétées, ombres portées des toits. */
-import { BoxGeometry, BufferGeometry, type DirectionalLight, Float32BufferAttribute, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicNodeMaterial, type MeshStandardNodeMaterial } from "three/webgpu";
+import { BoxGeometry, BufferGeometry, type DirectionalLight, Float32BufferAttribute, Group, InstancedMesh, type Material, Matrix4, Mesh, MeshBasicNodeMaterial, type MeshStandardNodeMaterial, PlaneGeometry } from "three/webgpu";
 import { lights } from "three/tsl";
 import { type Assets, type Layout, meshesOf } from "./assets";
+import { toWorld } from "./ground";
 import type { Matter } from "./matter";
 
 /** Zone de Blender (nom du groupe) et image de lumière qui la concerne. */
@@ -57,6 +58,14 @@ export function shadowBlocks({ houses, towers }: Layout): Group {
   return group;
 }
 
+/** Fond du four, noir de suie et rougi par les braises : sans lui, on verrait dehors à travers la bouche. */
+function hearth({ bakery: [x, z, degrees] }: Layout): Mesh {
+  const turn = (degrees * Math.PI) / 180, at = toWorld({ x, z, turn }, { x: -2.41, z: -3.02 }), back = new Mesh(new PlaneGeometry(1.7, 1.95), new MeshBasicNodeMaterial({ color: 0x3a1206 }));
+  back.position.set(at.x, 1.02, at.z);
+  back.rotation.y = turn + 0.21;
+  return back;
+}
+
 /** Les arbres des collines ne portent pas d'ombre : on ne les voit que de loin. */
 const inTown = ({ elements: e }: Matrix4): boolean => Math.abs(e[12] ?? 0) < 13 && Math.abs((e[14] ?? 0) + 4) < 30;
 
@@ -85,5 +94,5 @@ function buildPlants(assets: Assets, matter: Matter): Group {
 }
 
 export function buildTown(assets: Assets, matter: Matter, sun: DirectionalLight): Group {
-  return new Group().add(buildStreet(assets, matter, sun), shadowBlocks(assets.layout), buildPlants(assets, matter));
+  return new Group().add(buildStreet(assets, matter, sun), shadowBlocks(assets.layout), hearth(assets.layout), buildPlants(assets, matter));
 }
