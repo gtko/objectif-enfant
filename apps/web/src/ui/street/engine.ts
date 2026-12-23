@@ -27,7 +27,7 @@ function finish(renderer: WebGPURenderer, scene: Scene, camera: Camera, tier: Ti
     shade.scale.value = 1.25;
     lit = lit.mul(vec3(denoise(shade.getTextureNode(), { depth, normal, camera }).r));
   }
-  const graded = vec4(saturation(lit, 1.12), 1);
+  const graded = vec4(saturation(lit, 1.06), 1);
   pipeline.outputNode = spec.bloom ? graded.add(bloom(graded, 0.14, 0.5, 0.92)) : graded;
   return pipeline;
 }

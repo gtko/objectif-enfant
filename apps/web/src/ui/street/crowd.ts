@@ -1,0 +1,57 @@
+/** Qui est où dans la rue, et comment chacun se déplace. Aucun rendu ici. */
+import { type Spot, toWorld, type Town } from "./ground";
+import type { Who } from "./assets";
+
+export interface Folk {
+  /** Nom dans l'histoire. */
+  id: string;
+  body: Who;
+  at: Spot;
+  /** Direction du regard, en radians. */
+  heading: number;
+  /** Mouvement sur place. */
+  move: string;
+  size: number;
+  /** Grossissement de la tête : les enfants ont une plus grosse tête. */
+  head: number;
+  cloth?: number; hair?: number;
+  /** Chemin parcouru en boucle. */
+  path?: readonly Spot[];
+  pace?: number;
+}
+const RAD = Math.PI / 180;
+const ring = (r: number, turns: number): Spot[] => Array.from({ length: turns }, (_, i) => ({ x: Math.sin((i / turns) * 2 * Math.PI) * r, z: -24 + Math.cos((i / turns) * 2 * Math.PI) * r }));
+
+export function folkOf(town: Town): Folk[] {
+  const spot = (x: number, z: number): Spot => ({ x, z });
+  return [
+    { id: "baker", body: "baker", at: toWorld(town.bakery, { x: -0.5, z: -0.75 }), heading: town.bakery.turn, move: "Idle_Talking_Loop", size: 1, head: 1.14, cloth: 0xfff4e0, hair: 0x9a5a2c },
+    { id: "seller", body: "seller", at: spot(3.7, 6.1), heading: -80 * RAD, move: "Idle_Loop", size: 0.94, head: 1.16, cloth: 0xffd0c0, hair: 0xd9803a },
+    { id: "smith", body: "smith", at: spot(3.7, -1.3), heading: 105 * RAD, move: "Interact", size: 1.04, head: 1.1, cloth: 0xb9c4d8, hair: 0x3a2c26 },
+    { id: "walker", body: "walker", at: spot(-1.8, 14), heading: 0, move: "Idle_Loop", size: 0.95, head: 1.15, cloth: 0xc4b0ff, hair: 0x5a3320, pace: 1.25, path: [spot(-1.9, 16), spot(-1.9, 2), spot(-2.2, -11), spot(-1.4, 2), spot(-1.2, 14)] },
+    { id: "walker", body: "seller", at: spot(1.4, -9), heading: 0, move: "Idle_Loop", size: 0.92, head: 1.16, cloth: 0xa8e0b8, hair: 0x2e2220, pace: 1.1, path: [spot(1.4, -12), spot(1.9, 8), spot(1.2, 18), spot(1.6, 6)] },
+    { id: "child", body: "walker", at: spot(3.3, -24), heading: 0, move: "Idle_Loop", size: 0.66, head: 1.38, cloth: 0xffc070, hair: 0xe0a050, pace: 2.6, path: ring(3.3, 16) },
+    { id: "child", body: "smith", at: spot(-3.3, -24), heading: 0, move: "Idle_Loop", size: 0.68, head: 1.38, cloth: 0x8fd0ff, hair: 0x4a2c1a, pace: 2.6, path: [...ring(3.3, 16).slice(8), ...ring(3.3, 16).slice(0, 8)] },
+  ];
+}
+
+export interface Walk { at: Spot; heading: number; next: number }
+const turnTo = (from: number, to: number, t: number): number => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
+export const facing = (from: Spot, to: Spot): number => Math.atan2(to.x - from.x, to.z - from.z);
+
+/** Avance sur le chemin ; s'arrête et regarde le héros quand il est tout près. */
+export function stroll(folk: Folk, walk: Walk, hero: Spot, dt: number): { walk: Walk; moving: boolean } {
+  const away = Math.hypot(hero.x - walk.at.x, hero.z - walk.at.z);
+  if (away < 1.5) return { walk: { ...walk, heading: turnTo(walk.heading, facing(walk.at, hero), Math.min(1, dt * 6)) }, moving: false };
+  const goal = folk.path?.[walk.next];
+  if (!goal) return { walk: { ...walk, heading: turnTo(walk.heading, away < 3 && folk.id !== "smith" ? facing(walk.at, hero) : folk.heading, Math.min(1, dt * 4)) }, moving: false };
+  const left = Math.hypot(goal.x - walk.at.x, goal.z - walk.at.z), heading = turnTo(walk.heading, facing(walk.at, goal), Math.min(1, dt * 5)), step = (folk.pace ?? 1) * dt;
+  const next = left < 0.6 ? (walk.next + 1) % (folk.path?.length ?? 1) : walk.next;
+  return { walk: { at: { x: walk.at.x + Math.sin(heading) * step, z: walk.at.z + Math.cos(heading) * step }, heading, next }, moving: true };
+}
+
+/** L'habitant à qui parler : le plus proche, à moins de deux mètres et demi. */
+export function nearest(folks: readonly { id: string; at: Spot }[], hero: Spot): string | null {
+  const [best] = folks.map((f) => ({ id: f.id, d: Math.hypot(f.at.x - hero.x, f.at.z - hero.z) })).filter((f) => f.d < 2.5).sort((a, b) => a.d - b.d);
+  return best?.id ?? null;
+}

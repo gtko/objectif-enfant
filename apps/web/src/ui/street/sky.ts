@@ -2,7 +2,8 @@
 import { BackSide, Color, DirectionalLight, FogExp2, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, type Scene, SphereGeometry, Vector3 } from "three/webgpu";
 import { color, dot, float, max, mix, mx_fractal_noise_float, normalize, positionLocal, pow, smoothstep, time, vec3 } from "three/tsl";
 
-export const SUN = new Vector3(30, 26, 12);
+/** Même direction que dans Blender : la lumière indirecte a été calculée avec ce soleil. */
+export const SUN = new Vector3(14, 27, 16);
 const HAZE = 0xd8e2ea;
 
 function dome(): Mesh {
@@ -18,17 +19,19 @@ function dome(): Mesh {
   return mesh;
 }
 
-export interface Daylight { group: Group; sun: DirectionalLight; follow(x: number, z: number): void }
+export interface Daylight { group: Group; sun: DirectionalLight; /** Lumière du ciel, pour ce qui bouge. */ ambient: HemisphereLight; follow(x: number, z: number): void }
 
 /** `shadow` : définition de la carte d'ombres. Le soleil suit le héros pour garder des ombres nettes autour de lui. */
 export function daylight(scene: Scene, shadow: number): Daylight {
-  const group = new Group(), sky = dome(), sun = new DirectionalLight(0xffcf94, 4.6);
+  const group = new Group(), sky = dome(), sun = new DirectionalLight(0xffffff, 5.2);
+  sun.color.setRGB(1, 0.83, 0.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadow, shadow);
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 110 });
   sun.shadow.normalBias = 0.04;
   sun.shadow.radius = 3;
-  group.add(sky, sun, sun.target, new HemisphereLight(0xa9c8ff, 0x9a8a62, 1.5));
+  const ambient = new HemisphereLight(0xa9c8ff, 0x9a8a62, 1.5);
+  group.add(sky, sun, sun.target, ambient);
   scene.background = new Color(HAZE);
   scene.fog = new FogExp2(HAZE, 0.009);
   scene.add(group);
@@ -36,9 +39,9 @@ export function daylight(scene: Scene, shadow: number): Daylight {
   const snap = (v: number): number => Math.round(v / 4) * 4;
   const follow = (x: number, z: number): void => {
     sun.target.position.set(snap(x), 0, snap(z));
-    sun.position.copy(SUN).multiplyScalar(1.3).add(sun.target.position);
+    sun.position.copy(SUN).multiplyScalar(1.6).add(sun.target.position);
     sky.position.set(x, 0, z);
   };
   follow(0, 0);
-  return { group, sun, follow };
+  return { group, sun, ambient, follow };
 }
