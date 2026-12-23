@@ -4,8 +4,8 @@
  */
 import { useEffect } from "react";
 
-/** `hero` : l'écran du personnage a sa propre scène 3D, le décor se met en pause. */
-export type Place = "welcome" | "kid" | "shop" | "history" | "hero" | "parent";
+/** `world` : le jeu, la caméra suit le héros. `hero` : l'écran du personnage a sa propre scène 3D, le décor se met en pause. */
+export type Place = "welcome" | "world" | "kid" | "shop" | "history" | "hero" | "parent";
 export interface SceneState {
   place: Place;
   /** Part des points de la période déjà en poche (0 à 1) : plus elle monte, plus le phare du château brille. */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./backdrop.css";
+import { setHud } from "./game";
 
 const reduced = (): boolean => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -17,7 +18,7 @@ export function Backdrop() {
       if (gone || !canvas.current) return;
       stop = startStage(canvas.current, { hour: new Date().getHours(), still: reduced() });
       setReady(true);
-    }).catch(() => undefined);
+    }).catch(() => setHud({ status: "failed" }));
     return () => { gone = true; stop?.(); };
   }, []);
   return (

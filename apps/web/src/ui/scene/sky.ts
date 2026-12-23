@@ -1,9 +1,10 @@
-/** Le ciel et ce qui y vit : dégradé, étoiles, astre, nuages, îles flottantes, dragon, lucioles et feux d'artifice. */
+/** Le ciel et ce qui y vit : dégradé, étoiles, astre, nuages, îles flottantes, lucioles et feux d'artifice. */
 import {
-  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshLambertMaterial, Points, PointsMaterial, ShaderMaterial,
+  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, Group, Mesh, Points, PointsMaterial, ShaderMaterial,
   SphereGeometry, Vector3,
 } from "three";
 import { dice, halo, Kit } from "./kit";
+import { look } from "./look";
 import type { Palette } from "./palette";
 
 const SKY_VERTEX = `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -42,34 +43,39 @@ export function skyDome(p: Palette): Living {
   return { object, update: (t) => { time.value = t; } };
 }
 
+/** Gros nuages joufflus : boules lisses, dessous bleuté. */
 export function clouds(color: number): Living {
-  const object = new Group();
-  const roll = dice(5);
+  const object = new Group(), roll = dice(5), puff = look({ edge: 0.2 });
+  puff.emissive.setHex(color).multiplyScalar(0.42);
+  puff.fog = false;
   for (let i = 0; i < 9; i++) {
-    const kit = new Kit();
-    for (let k = 0; k < 5; k++) kit.rock(1.6 + roll() * 1.6, color, { at: [(k - 2) * 2.1, roll() * 0.9, roll() * 2], size: [1.3, 0.6, 1] });
-    const cloud = kit.mesh();
+    const kit = new Kit(), wide = 4 + Math.floor(roll() * 3);
+    for (let k = 0; k < wide; k++) {
+      const mid = 1 - Math.abs(k / (wide - 1) - 0.5) * 1.3, r = 1.5 + mid * 2 + roll() * 0.7;
+      kit.ball(r, color, { at: [(k - wide / 2) * 2.5, r * 0.55, roll() * 1.6], size: [1.1, 0.95, 0.9] });
+      kit.ball(r * 0.62, color, { at: [(k - wide / 2) * 2.5 + 1.2, r * 0.32, 1.9 + roll()] });
+    }
+    const cloud = kit.mesh(puff);
     cloud.castShadow = cloud.receiveShadow = false;
-    cloud.position.set(-70 + i * 17, 25 + roll() * 13, -52 - roll() * 34);
+    cloud.position.set(-76 + i * 19, 25 + roll() * 15, -58 - roll() * 30);
     object.add(cloud);
   }
-  return { object, update: (_t, dt) => { for (const c of object.children) c.position.x = c.position.x > 78 ? -78 : c.position.x + dt * 0.55; } };
+  return { object, update: (_t, dt) => { for (const c of object.children) c.position.x = c.position.x > 84 ? -84 : c.position.x + dt * 0.55; } };
 }
 
-/** Îlots de roche suspendus, un arbre et un cristal sur le dos. */
+/** Îlots suspendus : roche en goutte, prairie, arbre rond et cristaux. */
 export function islands(): Living {
-  const object = new Group();
+  const object = new Group(), skin = look({ edge: 0.45 });
   const spots: readonly (readonly [number, number, number, number])[] = [[-17, 17, -36, 1.05], [24, 20, -42, 1.35], [17, 14, -24, 0.55]];
   for (const [x, y, z, s] of spots) {
     const isle = new Kit()
-      .tube([2.6, 1.7, 1.3, 7], 0x9a8d7a, { at: [0, -0.7, 0] })
-      .cone([1.75, 2.4, 6], 0x857966, { turn: [Math.PI, 0.4, 0], at: [0.2, -2.4, 0.1] })
-      .cone([0.7, 1.5, 5], 0x9a8d7a, { turn: [Math.PI, 0, 0.1], at: [-1.2, -1.9, 0.3] })
-      .tube([2.5, 2.65, 0.5, 7], 0x5f8a3e, { at: [0, 0.15, 0] })
-      .tube([0.12, 0.18, 1, 5], 0x5b4029, { at: [-0.6, 0.8, 0] })
-      .rock(0.95, 0x86a53d, { at: [-0.6, 1.9, 0] })
-      .cone([0.3, 1.4, 5], 0x7fe9ff, { at: [1.1, 0.95, 0.4], turn: [0, 0, -0.25] })
-      .mesh();
+      .spin([[0, -4.4], [0.35, -3.7], [0.9, -2.6], [1.7, -1.5], [2.5, -0.6], [2.7, -0.1]], 0xc79a72, {}, 14)
+      .cone([0.8, 1.9], 0xb58763, { turn: [Math.PI, 0, 0.1], at: [-1.3, -2, 0.4] })
+      .spin([[2.6, -0.45], [2.95, -0.1], [2.8, 0.25], [1.8, 0.45], [0, 0.55]], 0x7fd03c, {}, 24)
+      .spin([[0.3, 0.3], [0.18, 0.8], [0.16, 1.6]], 0x9a6238, { at: [-0.7, 0, 0] }, 9)
+      .ball(1.05, 0x5fc23a, { at: [-0.7, 2.3, 0] }).ball(0.75, 0x86d944, { at: [-0.1, 2.75, 0.3] }).ball(0.7, 0x4fae3a, { at: [-1.4, 2.05, 0.3] })
+      .cone([0.32, 1.6], 0x5ff2ff, { at: [1.2, 1.1, 0.4], turn: [0, 0, -0.25] }, 6).cone([0.22, 1], 0x9ff7ff, { at: [1.6, 0.85, 0.7], turn: [0.2, 0, -0.5] }, 6)
+      .mesh(skin);
     isle.castShadow = false;
     isle.position.set(x, y, z);
     isle.scale.setScalar(s);
@@ -79,44 +85,6 @@ export function islands(): Living {
     object,
     update: (t) => object.children.forEach((c, i) => { c.position.y = (spots[i]?.[1] ?? 0) + Math.sin(t * 0.5 + i * 2) * 0.5; c.rotation.y = t * 0.05 + i; }),
   };
-}
-
-function wing(side: 1 | -1): Mesh {
-  const geo = new BufferGeometry();
-  const s = side;
-  geo.setAttribute("position", new BufferAttribute(new Float32Array([
-    0, 0, 0.6, s * 2.2, 0.35, 0.9, s * 1.7, 0, -0.9, 0, 0, 0.6, s * 1.7, 0, -0.9, 0, 0, -0.8,
-    s * 2.2, 0.35, 0.9, s * 4.3, 0, -0.5, s * 3, 0.05, -0.7, s * 2.2, 0.35, 0.9, s * 3, 0.05, -0.7, s * 1.7, 0, -0.9,
-  ]), 3));
-  geo.computeVertexNormals();
-  return new Mesh(geo, new MeshLambertMaterial({ color: 0xc4532f, side: DoubleSide, flatShading: true }));
-}
-
-/** Le dragon tourne autour du château, bat des ailes puis plane. */
-export function dragon(): Living {
-  const RED = 0x8f2f28, DARK = 0x5f1f22;
-  const body = new Kit()
-    .cone([0.55, 3.4, 6], RED, { turn: [-Math.PI / 2, 0, 0], at: [0, 0, -1.5] })
-    .rock(0.68, RED, { size: [0.9, 0.85, 1.5] })
-    .tube([0.24, 0.42, 1.5, 6], RED, { at: [0, 0.35, 1.3], turn: [1.15, 0, 0] })
-    .box([0.42, 0.36, 0.85], RED, { at: [0, 0.68, 2.2] })
-    .cone([0.09, 0.5, 4], 0xe9dcbd, { at: [0.15, 0.95, 1.8], turn: [-0.9, 0, 0] })
-    .cone([0.09, 0.5, 4], 0xe9dcbd, { at: [-0.15, 0.95, 1.8], turn: [-0.9, 0, 0] })
-    .cone([0.4, 0.7, 3], DARK, { at: [0, 0, -3.3], turn: [-Math.PI / 2, 0, 0] })
-    .mesh();
-  body.castShadow = false;
-  const left = wing(1), right = wing(-1);
-  const object = new Group().add(body, left, right);
-  const update = (t: number): void => {
-    const a = t * 0.22;
-    object.position.set(3 + Math.cos(a) * 19, 19 + Math.sin(t * 0.4) * 1.6, -27 + Math.sin(a) * 15);
-    object.rotation.set(0, -a, 0.28, "YXZ");
-    const flap = Math.sin(t * 5.2) * (0.35 + 0.3 * Math.sin(t * 0.55));
-    left.rotation.z = 0.1 + flap;
-    right.rotation.z = -0.1 - flap;
-  };
-  update(0);
-  return { object, update };
 }
 
 function dots(count: number, color: number, size: number): Points<BufferGeometry, PointsMaterial> {
