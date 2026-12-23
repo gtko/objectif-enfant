@@ -64,3 +64,4 @@
   .h-fight .h-scene { height: min(62vh, 520px); }
   .h-change { grid-column: 1 / -1; justify-self: center; }
 }
+.h-kingdom { position: fixed; z-index: 60; inset: 0; background: rgba(20, 10, 10, .55); }

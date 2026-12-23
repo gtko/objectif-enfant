@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { heroStrength, levelFor, monsterAt, type HeroKind } from "@objectif-enfant/core";
 import { api, ApiError } from "../data/api";
 import type { Hero } from "../data/types";
@@ -12,6 +12,8 @@ import { HeroFight } from "./HeroFight";
 import { HeroScene } from "./HeroScene";
 import "./hero.css";
 
+/** Le camp du royaume n'est chargé qu'ici : il apporte les règles du grand jeu. */
+const HeroCamp = lazy(() => import("./HeroCamp"));
 const SEEN_HERO_KEY = "oe.kid.seenHeroLevel";
 
 interface KidHeroProps { hero: Hero | null; xp: number; onHero: (hero: Hero) => void; show: (text: string) => void }
@@ -119,6 +121,7 @@ function Camp({ hero, xp, act, party, onFight, onChange }: CampProps) {
         </div>
       </section>
       <NextFight hero={hero} xp={xp} onFight={onFight} />
+      <Suspense fallback={null}><HeroCamp /></Suspense>
       <Growth xp={xp} sheet={sheet} />
       <Skills sheet={sheet} />
       <button type="button" className="btn ghost small h-change" onClick={onChange}>Changer de héros ou de nom</button>
