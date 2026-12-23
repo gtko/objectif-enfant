@@ -4,3 +4,4 @@ Village, objets, nature, personnages de base, tenues et animations : packs « St
 Pains, four, feu, fontaine, enseigne, guirlandes, assemblage de la rue et lumière calculée par lancer de rayons : réalisés dans Blender pour Objectif Enfant.
 Monstres (gelée, sanglier de mousse), chapeaux et colis des missions : modèles originaux réalisés dans Blender pour Objectif Enfant.
 Voix des habitants, musiques et bruitages : générés avec ElevenLabs pour Objectif Enfant.
+Bestiaire (bestiaire.glb : vingt monstres, dix animaux, géant de glace, roi oublié, couronne) : modèles originaux réalisés dans Blender pour Objectif Enfant.
