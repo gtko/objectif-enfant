@@ -18,10 +18,19 @@ export const LAIRS: readonly { x: number; z: number; kind: MonsterKind }[] = [
 ];
 export const GEM_COUNT = 30;
 
+/** Hauteurs déjà calculées aux nœuds du maillage : le jeu en relit des dizaines par image. */
+const nodes = new Map<number, number>();
+function node(i: number, j: number): number {
+  const key = i * 1000 + j;
+  let y = nodes.get(key);
+  if (y === undefined) nodes.set(key, (y = heightAt(-85 + (i * 170) / 168, -111 + (j * 150) / 148)));
+  return y;
+}
+
 /** Hauteur du sol tel qu'il est dessiné (mailles d'un mètre, voir `ground()`), pour que les pieds touchent l'herbe. */
 export function meshHeight(x: number, z: number): number {
   const sx = 170 / 168, sz = 150 / 148, u = (x + 85) / sx, v = (z + 111) / sz, i = Math.floor(u), j = Math.floor(v), fx = u - i, fz = v - j;
-  const at = (a: number, b: number): number => heightAt(-85 + (i + a) * sx, -111 + (j + b) * sz);
+  const at = (a: number, b: number): number => node(i + a, j + b);
   const left = at(0, 1), right = at(1, 0);
   if (fx + fz <= 1) { const o = at(0, 0); return o + (right - o) * fx + (left - o) * fz; }
   const o = at(1, 1);
