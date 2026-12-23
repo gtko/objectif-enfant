@@ -19,6 +19,13 @@ async function mustChild(db: D1Database, familyId: string, childId: string): Pro
   return (await findChild(db, familyId, childId)) ?? notFound("Enfant");
 }
 
+/** Points d'un appui : ceux de la règle ou de la bonne action, sauf si le parent choisit un autre montant pour une bonne action. */
+function tapPoints(body: Record<string, unknown>, behavior: BehaviorRow | null): number {
+  if (!behavior) return int(body, "points", { min: 1, max: 100 }) as number;
+  const chosen = behavior.kind === "bonus" ? int(body, "points", { min: 1, max: 50 }, true) : null;
+  return chosen ?? behavior.points;
+}
+
 export const childrenRoutes = new Hono<AppEnv>()
   .use(requireParent)
   .get("/", async (c) => {
@@ -86,7 +93,7 @@ export const childrenRoutes = new Hono<AppEnv>()
     await run(c.env.DB, "INSERT INTO pairing_codes (code, family_id, child_id, expires_at) VALUES (?, ?, ?, ?)", code, s.familyId, child.id, expiresAt);
     return c.json({ code, expiresAt });
   })
-  /** Le bouton du parent : -1 pour une règle non respectée, +1 pour une bonne action. */
+  /** Le bouton du parent : -1 pour une règle non respectée, les points choisis (1 par défaut) pour une bonne action. */
   .post("/:id/events", async (c) => {
     const s = c.get("session");
     const db = c.env.DB;
@@ -99,7 +106,7 @@ export const childrenRoutes = new Hono<AppEnv>()
       : null;
     const kind = behavior ? (behavior.kind === "rule" ? "penalty" : "bonus") : reqStr(body, "kind", 10);
     if (kind !== "penalty" && kind !== "bonus") throw new HTTPException(400, { message: "kind doit valoir penalty ou bonus" });
-    const points = behavior?.points ?? (int(body, "points", { min: 1, max: 100 }) as number);
+    const points = tapPoints(body, behavior);
     const label = behavior?.title ?? reqStr(body, "label", 80);
     const emoji = behavior?.emoji ?? str(body, "emoji", { max: 16, optional: true }) ?? (kind === "penalty" ? "😬" : "🌟");
     const week = await ensureOpenWeek(db, await loadFamily(db, s.familyId), child.id, now);

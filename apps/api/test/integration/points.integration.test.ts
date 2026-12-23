@@ -24,6 +24,23 @@ describe("points de la semaine", () => {
     expect(undo.json.child.week.score).toBe(50);
   });
 
+  it("une bonne action vaut ses points habituels ou ceux choisis par le parent, jamais une règle", async () => {
+    const { parent, childId } = await familyWithChild(h, "Zoé");
+    const tap = (body: Record<string, unknown>) => h.call(`/children/${childId}/events`, { token: parent, body });
+    const create = async (kind: string, title: string, points: number) =>
+      (await h.call("/behaviors", { token: parent, body: { kind, title, points } })).json.behavior.id as string;
+    const bonus = await create("bonus", "Mettre la table", 1);
+    const rule = await create("rule", "Cris", 2);
+    await tap({ kind: "penalty", points: 20, label: "Bêtise" });
+    expect((await tap({ behaviorId: bonus })).json.event.delta).toBe(1);
+    const chosen = await tap({ behaviorId: bonus, points: 3 });
+    expect([chosen.json.event.label, chosen.json.event.delta, chosen.json.child.week.score]).toEqual(["Mettre la table", 3, 34]);
+    expect((await tap({ behaviorId: bonus, points: 0 })).status).toBe(400);
+    expect((await tap({ behaviorId: bonus, points: 51 })).status).toBe(400);
+    expect((await tap({ behaviorId: rule, points: 9 })).json.event.delta).toBe(-2);
+    expect((await tap({ behaviorId: bonus, points: 50 })).json.event.delta).toBe(18);
+  });
+
   it("le cron horaire clôture les semaines échues", async () => {
     const { parent, childId } = await familyWithChild(h, "Cron");
     const waits: Promise<unknown>[] = [];

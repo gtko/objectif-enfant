@@ -84,7 +84,7 @@ describe("<KidsTab> tableau de bord", () => {
     m.child.mockResolvedValueOnce({ child: child(), events: [event({ delta: 2, kind: "bonus", label: "A aidé" })] })
       .mockRejectedValueOnce(new Error("réseau"));
     render(<KidsTab ctx={makeCtx({ children: [child(), child({ id: "c2", name: "Emma" })] })} />);
-    expect((await screen.findByText("+2")).className).toBe("plus");
+    expect((await screen.findByText("+2", { selector: "b" })).className).toBe("plus");
   });
 
   it("retire un point et donne un bravo depuis la carte, avec annulation", async () => {
@@ -100,11 +100,26 @@ describe("<KidsTab> tableau de bord", () => {
     expect(text).toBe("Point retiré · -1 pour Léo");
     action?.run();
     await waitFor(() => expect(m.undo).toHaveBeenCalledWith("n1"));
-    fireEvent.click(within(card()).getByRole("button", { name: "+ Bravo" }));
+    fireEvent.click(within(card()).getByRole("button", { name: "Bravo à Léo : +1 point" }));
     await waitFor(() => expect(ctx.toast).toHaveBeenCalledTimes(2));
+    expect(m.tap).toHaveBeenLastCalledWith("c1", { kind: "bonus", points: 1, label: "Bravo", emoji: "🌟" });
     expect(vi.mocked(ctx.toast).mock.calls[1]?.[0]).toBe("Bravo · +1 pour Léo");
     expect(screen.queryByRole("heading", { name: /Règle pas respectée/ })).toBeNull();
     expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("donne le nombre de points choisi en un appui, et dit quand le plafond l'a rogné", async () => {
+    const ctx = makeCtx();
+    m.tap.mockResolvedValueOnce({ event: event({ kind: "bonus", delta: 3 }) }).mockResolvedValueOnce({ event: event({ kind: "bonus", delta: 2 }) });
+    render(<KidsTab ctx={ctx} />);
+    const amounts = within(within(card()).getByRole("group", { name: "Points pour Bravo à Léo" }));
+    expect(amounts.getAllByRole("button").map((b) => b.textContent)).toEqual(["+1", "+2", "+3", "+5"]);
+    fireEvent.click(amounts.getByText("+3"));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Bravo · +3 pour Léo", expect.anything()));
+    expect(m.tap).toHaveBeenCalledWith("c1", { kind: "bonus", points: 3, label: "Bravo", emoji: "🌟" });
+    await waitFor(() => expect((amounts.getByText("+5") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(amounts.getByText("+5"));
+    await waitFor(() => expect(ctx.toast).toHaveBeenCalledWith("Bravo · +2 pour Léo (plafond atteint, 5 demandés)", expect.anything()));
   });
 
   it("désactive les actions rapides aux bornes et signale un échec", async () => {
@@ -112,11 +127,11 @@ describe("<KidsTab> tableau de bord", () => {
     m.tap.mockRejectedValue(new Error("non"));
     render(<KidsTab ctx={ctx} />);
     expect((screen.getByRole("button", { name: "− 1 point" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "+ Bravo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bravo à Léo : +1 point" }));
     await waitFor(() => expect(ctx.fail).toHaveBeenCalled());
     cleanup();
     render(<KidsTab ctx={makeCtx({ children: [child({ week: { id: "w", startAt: 0, endAt: 1, max: 50, score: 50, paused: false } })] })} />);
-    expect((screen.getByRole("button", { name: "+ Bravo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Bravo à Léo : +1 point" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("affiche le prix avec le coup de pouce des parents dans la boutique du tableau de bord", () => {
@@ -153,7 +168,7 @@ describe("<KidsTab> tableau de bord", () => {
     fireEvent.click(screen.getByRole("heading", { name: "Léo" }));
     expect(await screen.findByRole("heading", { name: /Règle pas respectée/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Tous les enfants/ }));
-    fireEvent.keyDown(within(card()).getByRole("button", { name: "+ Bravo" }), { key: "Enter" });
+    fireEvent.keyDown(within(card()).getByRole("button", { name: "Bravo à Léo : +1 point" }), { key: "Enter" });
     expect(screen.queryByRole("heading", { name: /Règle pas respectée/ })).toBeNull();
     fireEvent.keyDown(card(), { key: "a" });
     expect(screen.queryByRole("heading", { name: /Règle pas respectée/ })).toBeNull();
