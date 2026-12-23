@@ -5,7 +5,7 @@
   display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 18px 18px; text-align: center; color: #3b2414; background: #f7e6c4; border: 4px solid #a8763a; border-radius: 22px; box-shadow: 0 12px 34px rgba(20, 10, 10, .5);
 }
 .rf-card p { margin: 0; }
-.rf-quit { align-self: flex-end; flex: none; min-height: 44px; padding: 4px 16px; border-radius: 22px; border: 2px solid #a8763a; background: none; color: #8a3d16; font: 800 16px/1 var(--font-text); cursor: pointer; }
+.rf-quit { flex: none; min-height: 44px; padding: 4px 16px; border-radius: 22px; border: 2px solid #a8763a; background: none; color: #8a3d16; font: 800 16px/1 var(--font-text); cursor: pointer; }
 .rf-say { min-height: 2.5em; display: grid; place-content: center; font-size: 19px; line-height: 1.25; font-weight: 700; text-wrap: balance; }
 .rf-tip { font-size: 17px; line-height: 1.3; text-wrap: balance; }
 .rf-pull { width: 100%; min-height: 84px; font-size: 30px; }
@@ -96,7 +96,6 @@
 /* Écran large : le calcul à gauche, un grand boulier à droite. */
 @media (min-aspect-ratio: 1/1) {
   .rf-card.pull { --bead: clamp(24px, calc((100vh - 150px) / 9.2), 48px); width: auto; display: grid; grid-template: "quit abacus" auto "water abacus" auto "sum abacus" 1fr "say abacus" auto "row abacus" auto / 290px auto; column-gap: 20px; }
-  .pull .rf-quit { grid-area: quit; justify-self: end; }
   .pull .rf-water { grid-area: water; }
   .pull .rf-sum { grid-area: sum; align-self: center; }
   .pull .rf-say { grid-area: say; }
