@@ -42,6 +42,7 @@ function castPassers(root: Group, town: Town, all: readonly Passer[], { assets, 
       one.actor.root.scale.setScalar(Math.max(0.05, one.here));
       one.actor.play(moving ? "Walk_Loop" : met ? "Idle_Talking_Loop" : "Idle_Loop", moving ? one.passer.pace * (one.passer.size < 0.8 ? 1.35 : 1.05) : 1);
       one.actor.place(stroll.at.x, floorAt(town, stroll.at), stroll.at.z, stroll.heading);
+      one.actor.gaze(hero);
       one.actor.update(dt);
     }
   };

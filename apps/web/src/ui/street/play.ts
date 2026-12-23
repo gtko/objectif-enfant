@@ -30,7 +30,7 @@ export interface Play { step(dt: number): void; put(runner: Partial<Runner>, eye
 
 /** Dans la boulangerie, le ciel laisse la place à la lueur du four et des bougies. Un visage qui parle est mieux éclairé. */
 function mood({ ambient, sun }: Daylight, { inside, talking, wild }: { inside: boolean; talking: boolean; wild: boolean }, dt: number): void {
-  const t = Math.min(1, dt * 5), aim = inside ? { sky: [1, 0.8, 0.58], force: talking ? 4.2 : 3.2 } : { sky: [0.5, 0.66, 1], force: talking ? 3.4 : wild ? 2.5 : 2 }, [r = 1, g = 1, b = 1] = aim.sky;
+  const t = Math.min(1, dt * 5), aim = inside ? { sky: [1, 0.8, 0.58], force: talking ? 4.2 : 3.2 } : { sky: [0.5, 0.66, 1], force: talking ? 3.6 : wild ? 2.6 : 2.7 }, [r = 1, g = 1, b = 1] = aim.sky;
   ambient.color.r += (r - ambient.color.r) * t;
   ambient.color.g += (g - ambient.color.g) * t;
   ambient.color.b += (b - ambient.color.b) * t;
@@ -195,6 +195,7 @@ function dress(cast: Cast, state: State, dt: number): void {
   const { runner } = state, { place, line, save, tier, beside } = streetNow(), wild = place === "wild", ride = mounted(state), motion = motionOf(runner, ride), seat = cast.mount.carry(ride ? save.worn.mount ?? null : null, runner, dt);
   cast.hero.play(motion.name, motion.speed);
   cast.hero.place(runner.at.x, runner.y + seat, runner.at.z, runner.heading);
+  cast.hero.gaze(cast.folks.find((n) => n.folk.id === streetNow().near)?.walk.at ?? null);
   cast.hero.update(dt);
   cast.gear.sync(save, wild && !streetNow().fishing, beside && !missingFor(save, beside.id) ? toolFor(beside.id) : null);
   cast.gear.step({ ...runner.at, y: runner.y }, dt);

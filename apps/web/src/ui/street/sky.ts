@@ -1,6 +1,6 @@
 /** Fin d'après-midi : soleil bas et chaud, ciel peint, brume au loin. */
 import { BackSide, Color, DirectionalLight, FogExp2, Group, HemisphereLight, Mesh, MeshBasicNodeMaterial, type Scene, SphereGeometry, Vector3 } from "three/webgpu";
-import { color, dot, float, max, mix, mx_fractal_noise_float, normalize, positionLocal, pow, smoothstep, time, vec3 } from "three/tsl";
+import { cameraPosition, color, densityFogFactor, dot, float, fog, max, mix, mx_fractal_noise_float, normalize, positionLocal, positionWorld, pow, smoothstep, time, vec3 } from "three/tsl";
 
 /** Même direction que dans Blender : la lumière indirecte a été calculée avec ce soleil. */
 export const SUN = new Vector3(14, 27, 16);
@@ -34,6 +34,9 @@ export function daylight(scene: Scene, shadow: number): Daylight {
   group.add(sky, sun, sun.target, ambient);
   scene.background = new Color(HAZE);
   scene.fog = new FogExp2(HAZE, 0.0042);
+  // La brume se dore du côté du soleil et reste bleutée de l'autre.
+  const toward = max(dot(normalize(positionWorld.sub(cameraPosition)), normalize(vec3(SUN.x, SUN.y * 0.35, SUN.z))), 0);
+  scene.fogNode = fog(mix(color(0xcfdfef), color(0xffdfae), pow(toward, float(3))), densityFogFactor(float(0.0046)));
   scene.add(group);
   /** Déplacement par pas : sinon le bord des ombres tremble quand on marche. */
   const snap = (v: number): number => Math.round(v / 4) * 4;
