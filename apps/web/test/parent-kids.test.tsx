@@ -209,6 +209,7 @@ describe("<KidsTab> au rythme d'un jour", () => {
     render(<KidsTab ctx={daily(child({ week: today(tonight() + 86_400_000) }))} />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Journée validée, à demain !");
     expect(screen.getByText(/une nouvelle journée a commencé/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Rouvrir la journée" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Valider la journée" })).toBeNull();
   });
 

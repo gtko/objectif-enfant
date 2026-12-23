@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyDelta, weekScore, canBuy, settleWeek } from "../src/points";
+import { applyDelta, weekScore, canBuy, canTakeBack, settleWeek } from "../src/points";
 
 describe("weekScore", () => {
   it("part du capital de la semaine", () => {
@@ -44,5 +44,11 @@ describe("canBuy", () => {
   });
   it("refuse un coût nul ou négatif", () => {
     expect(canBuy(100, 0)).toBe(false);
+  });
+});
+
+describe("canTakeBack", () => {
+  it("reprend les points d'un bilan tant que la cagnotte les contient encore", () => {
+    expect([canTakeBack(10, 9), canTakeBack(10, 10), canTakeBack(9, 10)]).toEqual([true, true, false]);
   });
 });

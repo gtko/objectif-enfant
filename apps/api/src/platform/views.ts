@@ -85,7 +85,7 @@ export async function childSummary(db: D1Database, child: ChildRow) {
     ? await all<{ delta: number; kind: string }>(db, "SELECT delta, kind FROM events WHERE week_id = ? AND undone_at IS NULL AND kind IN ('penalty','bonus') ORDER BY created_at", week.id)
     : [];
   const family = await first<{ jokers: number }>(db, "SELECT jokers FROM families WHERE id = ?", child.family_id);
-  const last = await first<WeekRow>(db, "SELECT * FROM weeks WHERE child_id = ? AND status = 'settled' ORDER BY end_at DESC LIMIT 1", child.id);
+  const last = await first<WeekRow>(db, "SELECT * FROM weeks WHERE child_id = ? AND status = 'settled' ORDER BY settled_at DESC, end_at DESC LIMIT 1", child.id);
   return {
     id: child.id,
     name: child.name,

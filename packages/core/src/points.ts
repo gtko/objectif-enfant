@@ -39,6 +39,11 @@ export function settleWeek(input: SettlementInput, deltas: readonly number[]): S
   return { earned, wallet: input.wallet + earned };
 }
 
+/** Rouvrir une journée reprend les points versés par son bilan : impossible si l'enfant les a déjà dépensés. */
+export function canTakeBack(wallet: number, earned: number): boolean {
+  return wallet >= earned;
+}
+
 /** Un achat n'est possible que pour un coût positif couvert par la cagnotte. */
 export function canBuy(wallet: number, cost: number): boolean {
   return cost > 0 && wallet >= cost;
