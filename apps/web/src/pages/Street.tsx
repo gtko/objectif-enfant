@@ -20,6 +20,7 @@ import { GatherRing } from "../ui/street/recolte/GatherRing";
 import { readSave } from "../ui/street/save";
 import { Shop } from "../ui/street/ShopPanel";
 import { heartsOf } from "../ui/street/shop";
+import { SKILLS, skillOf } from "../ui/street/skills/skills";
 import { Speech } from "../ui/street/Speech";
 import { levelOf } from "../ui/street/tale/ranks";
 import { nextTrack } from "../ui/street/tale/story";
@@ -29,7 +30,7 @@ import "./world.css";
 import "./street.css";
 
 const QUALITY: Readonly<Record<Tier, string>> = { high: "belle", medium: "moyenne", low: "légère" };
-const TALK = "M4 4h16v11H11l-5 5v-5H4z", SWORD = "M21 3l-1.5 5-7.5 7.5 1.5 1.5-1.5 1.5-2.2-2.2L5.5 20 4 18.5l3.7-3.8L5.5 12.5 7 11l1.5 1.5 8-8z", ROD = "M4 21L18 3l1.5 1.2L6 21zM19 5v9a2.5 2.5 0 1 1-2.5 2.5h1.6a1 1 0 1 0 1-1V5z", FLASK = "M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z";
+const STAR = "M12 2l2.9 6.6 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7z", TALK = "M4 4h16v11H11l-5 5v-5H4z", SWORD = "M21 3l-1.5 5-7.5 7.5 1.5 1.5-1.5 1.5-2.2-2.2L5.5 20 4 18.5l3.7-3.8L5.5 12.5 7 11l1.5 1.5 8-8z", ROD = "M4 21L18 3l1.5 1.2L6 21zM19 5v9a2.5 2.5 0 1 1-2.5 2.5h1.6a1 1 0 1 0 1-1V5z", FLASK = "M9 3h6v2h-1v4l5 9a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l5-9V5H9z";
 
 /** Réglages d'essai dans l'adresse : `?qualite=high|medium|low` et `?webgpu`. WebGL 2 d'office : c'est le seul rendu vérifié pour l'instant. */
 function wishes(): { tier?: Tier | undefined; webgl: boolean } {
@@ -62,13 +63,15 @@ function Purse({ hud: { save, place, hearts } }: { hud: StreetHud }) {
     </div>
   );
 }
-function Actions({ hud: { near, place, save, hearts, beside, shore } }: { hud: StreetHud }) {
+function Actions({ hud: { near, place, save, hearts, beside, shore, wait } }: { hud: StreetHud }) {
+  const skill = skillOf(save);
   return (
     <div className="w-actions">
       {near && <button type="button" className="st-talk" onClick={() => speakTo(near)}><Icon d={TALK} /><span>{NAMES[near]}</span></button>}
       {!near && beside && <GatherRing resource={beside.id} growth={beside.growth} level={levelOf(save.xp)} onStrike={(neat) => { orders.cut = neat; }} />}
       {!near && !beside && shore && <button type="button" className="st-talk" onClick={() => tell({ fishing: shore })}><Icon d={ROD} /><span>Pêcher</span></button>}
       {place === "wild" && save.potions > 0 && <button type="button" className="st-drink" disabled={hearts >= heartsOf(save)} aria-label={`Boire une potion, il en reste ${save.potions}`} onClick={drink}><Icon d={FLASK} /><b>{save.potions}</b></button>}
+      {place === "wild" && skill && <button type="button" className={`st-skill ${skill}`} disabled={wait > 0} aria-label={SKILLS[skill].name} onClick={() => { orders.skill = true; }}><Icon d={STAR} />{wait > 0 && <b>{wait}</b>}</button>}
       {place === "wild" && <button type="button" className="w-hit" aria-label="Frapper" {...press("hit")}><Icon d={SWORD} /></button>}
       <button type="button" className="w-jump" aria-label="Sauter" {...press("jump")}><Icon d={JUMP} /></button>
     </div>

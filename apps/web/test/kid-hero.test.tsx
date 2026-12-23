@@ -2,11 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { api, ApiError } from "../src/data/api";
 import type { Hero } from "../src/data/types";
+import HeroCamp from "../src/pages/HeroCamp";
 import { HeroChoice } from "../src/pages/HeroChoice";
 import { HeroFight } from "../src/pages/HeroFight";
 import { HeroScene } from "../src/pages/HeroScene";
 import { KidHero } from "../src/pages/KidHero";
 import * as loader from "../src/ui/hero3d/load";
+import { resetStreet, streetNow } from "../src/ui/street/link";
+import { FRESH } from "../src/ui/street/quest";
+import { keepSave } from "../src/ui/street/save";
+import { FIND_MS } from "../src/ui/street/tale/camp";
 import type { HeroStage } from "../src/ui/hero3d/stage";
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
@@ -167,5 +172,26 @@ describe("la fenêtre 3D", () => {
     const late = render(<HeroScene kind="ninja" stage={1} world={0} label="Kaze" />);
     late.unmount();
     await waitFor(() => expect(stage.dispose).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("le camp du royaume dans l'onglet Héros", () => {
+  const working = { ...FRESH, camp: { ...FRESH.camp, since: Date.now() - FIND_MS * 3.5 } };
+  beforeEach(resetStreet);
+  it("reste caché tant que l'on n'a pas joué au royaume", () => {
+    const { container } = render(<HeroCamp />);
+    expect(container.innerHTML).toBe("");
+  });
+  it("montre les trouvailles, ouvre le coffre et garde la partie", async () => {
+    keepSave(working);
+    await camp(hero());
+    expect(await screen.findByText("Ton aventurier a rapporté 3 trouvailles.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Partir à l'aventure" }).getAttribute("href")).toBe("/rue");
+    fireEvent.click(screen.getByRole("button", { name: "Voir le coffre" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ouvrir le coffre (3)" }));
+    expect(Object.keys(streetNow().save.bag).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Ton aventurier travaille pendant que tu ne joues pas.")).toBeTruthy();
   });
 });

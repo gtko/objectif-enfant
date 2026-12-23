@@ -1,6 +1,6 @@
 /** Dehors : coups donnés, coups reçus, chefs, récoltes et bord de l'eau. */
 import { pad } from "../scene/game";
-import { type Arena, lifeOf, spawnBoss, traitsOf } from "./bestiaire/rules";
+import { type Arena, type Beast, lifeOf, spawnBoss, traitsOf } from "./bestiaire/rules";
 import { bossOf, speciesOf } from "./bestiaire/species";
 import { floorAt } from "./ground";
 import { summit } from "./late/summit";
@@ -12,6 +12,7 @@ import { climbs } from "./late/tower";
 import { biomeAt } from "./region/land";
 import type { Cast, State } from "./roster";
 import { heartsOf, powerOf } from "./shop";
+import { technique } from "./skills/technique";
 import { defeat, isFull, reap } from "./tale/gains";
 import { awayFrom, PLACES } from "./tale/places";
 import { advance, stepNow } from "./tale/story";
@@ -47,7 +48,11 @@ function swing(cast: Cast, state: State, dt: number): void {
   state.swing -= dt;
   if (pad.hit && state.swing <= 0) { state.swing = 0.62; hero.once("Sword_Attack", 1.7); sfx("epee", 0.5); }
   if (before <= 0.38 || state.swing > 0.38) return;
-  for (const beast of pack.hit(state.runner, powerOf(streetNow().save))) {
+  fell(state, pack.hit(state.runner, powerOf(streetNow().save)));
+}
+/** Ce que rapportent les bêtes vaincues, à l'épée ou par une technique. */
+function fell(state: State, beasts: readonly Beast[]): void {
+  for (const beast of beasts) {
     store(defeat(streetNow().save, beast, Math.floor(state.runner.at.x * 7 + beast.seed * 13 + beast.at.z)));
     if (beast.boss && !climbs(streetNow().save)) state.won = 1.2;
     if (beast.boss) state.falls = 0;
@@ -62,13 +67,14 @@ function foe(cast: Cast, state: State): void {
 export function battle(cast: Cast, state: State, dt: number): void {
   const wild = streetNow().place === "wild";
   lair(cast, state, dt);
+  fell(state, technique(cast, state, dt, courage(state, streetNow().save)));
   if (wild) swing(cast, state, dt);
   const { hurt, at } = cast.pack.step(state.runner, dt);
   if (!wild) return;
   state.runner = { ...state.runner, at };
   foe(cast, state);
   // On ne perd pas de cœur pendant qu'on pêche, qu'on lit ou qu'on range son sac.
-  if (!hurt || isBusy(streetNow())) return;
+  if (!hurt || state.guard > 0 || isBusy(streetNow())) return;
   const { hearts } = streetNow();
   cast.hero.once("Hit_Chest", 1.3);
   tell({ hearts: hearts - 1 });

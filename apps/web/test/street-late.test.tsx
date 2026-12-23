@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Matrix4, Vector3 } from "three/webgpu";
 import { existsSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { lifeOf, spawnHerd } from "../src/ui/street/bestiaire/rules";
+import { lifeOf, spawnHerd, strike } from "../src/ui/street/bestiaire/rules";
 import { BIOMES, BOSSES, IDS, speciesOf } from "../src/ui/street/bestiaire/species";
 import { goalText, targetOf } from "../src/ui/street/guide";
 import { canMake, craft, needsOf, newlyReady } from "../src/ui/street/forge/forge";
@@ -26,6 +26,9 @@ import { goodOf, heartsOf, LOOT_PRICE, powerOf, sellAll, worthOf } from "../src/
 import { CHAPTERS, QUESTS } from "../src/ui/street/tale/chapters";
 import { defeat } from "../src/ui/street/tale/gains";
 import { PLACES } from "../src/ui/street/tale/places";
+import { castBurst, SPARKS } from "../src/ui/street/skills/burst";
+import { chapterName, isLearnt, learnt, SKILL_IDS, SKILLS, skillIn, skillOf } from "../src/ui/street/skills/skills";
+import { SkillList } from "../src/ui/street/skills/SkillList";
 import { STEPS } from "../src/ui/street/tale/ranks";
 
 vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), music: vi.fn(), sfx: vi.fn() }));
@@ -266,5 +269,48 @@ describe("la forge d'Aldric", () => {
     make("epee-pres");
     fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
     expect(streetNow().panel).toBeNull();
+  });
+});
+
+describe("les techniques du héros", () => {
+  /** Histoire arrêtée juste après ce chapitre. */
+  const after = (chapter: number): number => QUESTS.filter((q) => q.chapter <= chapter).length;
+  it("une nouvelle toutes les deux villes, et l'on garde celle que l'on préfère", () => {
+    expect([1, 2, 4, 6, 8, 10].map((n) => learnt({ tale: after(n) }).length)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(isLearnt({ tale: after(2) - 1 }, "tourbillon")).toBe(false);
+    expect([skillOf(FRESH), skillOf(DONE), skillOf({ ...DONE, skill: "soin" }), skillOf({ tale: after(2), skill: "soin" })]).toEqual([null, "souffle", "soin", "tourbillon"]);
+    expect([skillIn("elan"), skillIn("vol"), chapterName("tourbillon")]).toEqual(["elan", null, CHAPTERS[1]]);
+  });
+  it("un coup large touche derrière, un souffle porte loin devant", () => {
+    const [near] = spawnHerd(den, "slime", 1);
+    if (!near) throw new Error("pas de gelée");
+    const behind = { at: { x: near.at.x, z: near.at.z + 2.5 }, heading: 0 }, front = { at: { x: near.at.x, z: near.at.z - 6 }, heading: 0 };
+    expect([strike(near, den, behind, 1), strike(near, den, front, 1)]).toEqual([near, near]);
+    expect(strike(near, den, { ...behind, reach: SKILLS.tourbillon.blow?.reach ?? { far: 0, arc: 0 } }, 1).hp).toBe(near.hp - 1);
+    expect(strike(near, den, { ...front, reach: SKILLS.souffle.blow?.reach ?? { far: 0, arc: 0 } }, 1).hp).toBe(near.hp - 1);
+  });
+  it("les étincelles se rangent autour du héros puis s'éteignent", () => {
+    const burst = castBurst(), at = { x: 5, y: 1, z: 7 };
+    burst.follow(at, 0, 0.1);
+    expect([burst.root.visible, burst.root.count]).toEqual([false, SPARKS]);
+    for (const id of SKILL_IDS) {
+      burst.start(id);
+      burst.follow(at, 1, 0.2);
+      expect([burst.root.visible, burst.root.position.x, burst.root.rotation.y], id).toEqual([true, 5, 1]);
+      burst.follow(at, 1, 5);
+      expect(burst.root.visible).toBe(false);
+    }
+  });
+  it("se choisissent dans le livre, et la nouvelle est annoncée", () => {
+    tell({ playing: true, save: { ...DONE, tale: after(2) - 1 } });
+    store({ ...DONE, tale: after(2) });
+    expect(streetNow().shout).toBe("Nouvelle technique : Tourbillon !");
+    const { rerender } = render(<BookPanel save={{ ...DONE, tale: after(4) }} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Techniques" }));
+    expect(screen.getAllByText("???")).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Choisir : Tourbillon" }));
+    expect(streetNow().save.skill).toBe("tourbillon");
+    rerender(<SkillList save={{ ...DONE, skill: "elan" }} />);
+    expect((screen.getByRole("button", { name: "Choisir : Élan" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

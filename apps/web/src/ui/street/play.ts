@@ -201,7 +201,7 @@ function dress(cast: Cast, state: State, dt: number): void {
 }
 
 export function createPlay(cast: Cast): Play {
-  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, breath: 0, back: null, falls: 0, look: 0, cast: 0, town: "valdore" };
+  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, breath: 0, back: null, wait: 0, guard: 0, dash: 0, falls: 0, look: 0, cast: 0, town: "valdore" };
   const rest = (): void => { Object.assign(pad, { turn: 0, tilt: 0, jump: false, hit: false }); };
   const step = (dt: number): void => {
     fade(state, dt);

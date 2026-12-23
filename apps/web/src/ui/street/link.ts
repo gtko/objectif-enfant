@@ -14,6 +14,7 @@ import type { TownId } from "./region/atlas";
 import { keepSave } from "./save";
 import { goodOf, heartsOf, sellAll, trade } from "./shop";
 import { isFull, land } from "./tale/gains";
+import { learnt, type SkillId, SKILLS } from "./skills/skills";
 import { help, type Job, leaveCamp, openChest, type Prize } from "./tale/camp";
 import { levelOf } from "./tale/ranks";
 import type { SceneId } from "./tale/scenes";
@@ -34,6 +35,8 @@ export interface StreetHud {
   /** Écran ouvert par-dessus le jeu. */
   panel: "bag" | "map" | "chest" | "stars" | "book" | "forge" | null;
   hearts: number;
+  /** Secondes avant de pouvoir refaire sa technique. */
+  wait: number;
   /** Vie de la bête combattue, de 0 à 1, et son nom ; `null` hors combat. */
   foe: number | null; foeName: string;
   /** Ressource à portée de main ; eau où pêcher ; pêche en cours. */
@@ -45,7 +48,7 @@ export interface StreetHud {
   api: string; tier: Tier; fps: number; worst: number;
 }
 const FRESH: StreetHud = {
-  status: "loading", playing: false, part: 0, near: null, place: "town", save: FRESH_SAVE, line: null, shop: false, panel: null, hearts: 4, foe: null, foeName: "",
+  status: "loading", playing: false, part: 0, near: null, place: "town", save: FRESH_SAVE, line: null, shop: false, panel: null, hearts: 4, wait: 0, foe: null, foeName: "",
   beside: null, shore: null, fishing: null, film: null, shout: null, api: "", tier: "high", fps: 0, worst: 0,
 };
 let hud = FRESH;
@@ -58,8 +61,8 @@ export function tell(next: Partial<StreetHud>): void {
   watchers.forEach((run) => run());
 }
 /** Demandes de l'écran, que le monde 3D lit à l'image suivante. */
-export const orders: { /** Coup de récolte, au bon moment ou non. */ cut: boolean | null; travel: TownId | null; skip: boolean; /** Cinématique à revoir. */ replay: SceneId | null; /** Ligne de pêche à montrer. */ line: Catch | null } = { cut: null, travel: null, skip: false, replay: null, line: null };
-export function resetStreet(): void { Object.assign(orders, { cut: null, travel: null, skip: false, replay: null, line: null }); tell(FRESH); }
+export const orders: { /** Coup de récolte, au bon moment ou non. */ cut: boolean | null; travel: TownId | null; skip: boolean; /** Lancer sa technique. */ skill: boolean; /** Cinématique à revoir. */ replay: SceneId | null; /** Ligne de pêche à montrer. */ line: Catch | null } = { cut: null, travel: null, skip: false, skill: false, replay: null, line: null };
+export function resetStreet(): void { Object.assign(orders, { cut: null, travel: null, skip: false, skill: false, replay: null, line: null }); tell(FRESH); }
 const watch = (run: () => void): (() => void) => { watchers.add(run); return () => { watchers.delete(run); }; };
 export const useStreet = (): StreetHud => useSyncExternalStore(watch, streetNow);
 /** Le héros est occupé : il ne marche pas. */
@@ -72,12 +75,16 @@ export function store(save: Save): void {
   if (save.coins > before.coins) sfx("ecus");
   keepSave(save);
   tell({ save });
-  const level = levelOf(save.xp), quest = questNow(before);
-  if (hud.playing && save.tale > before.tale && quest) tell({ shout: `Quête réussie : ${quest.name}` });
-  if (hud.playing && starsOf(save.xp) > starsOf(before.xp)) tell({ shout: "Une étoile de plus ! Touche ton niveau pour choisir" });
-  const plan = hud.playing ? goodOf(newlyReady(before, save)?.id) : undefined;
+  if (hud.playing) celebrate(before, save);
+}
+/** Annonce ce que la partie vient de gagner ; la nouvelle la plus importante passe en dernier et reste affichée. */
+function celebrate(before: Save, save: Save): void {
+  const quest = questNow(before), plan = goodOf(newlyReady(before, save)?.id), skill = learnt(save).find((id) => !learnt(before).includes(id)), level = levelOf(save.xp);
+  if (save.tale > before.tale && quest) tell({ shout: `Quête réussie : ${quest.name}` });
+  if (starsOf(save.xp) > starsOf(before.xp)) tell({ shout: "Une étoile de plus ! Touche ton niveau pour choisir" });
   if (plan) tell({ shout: `La forge peut fabriquer : ${plan.name} !` });
-  if (level > levelOf(before.xp) && hud.playing) { sfx("ecus"); tell({ shout: `Niveau ${level} !`, hearts: heartsOf(save) }); }
+  if (level > levelOf(before.xp)) { sfx("ecus"); tell({ shout: `Niveau ${level} !`, hearts: heartsOf(save) }); }
+  if (skill) tell({ shout: `Nouvelle technique : ${SKILLS[skill].name} !` });
 }
 function follow({ save, line, event }: Turn): void {
   store(save);
@@ -103,6 +110,8 @@ export function openSurprise(): Find | null {
   if (find) sfx("ecus");
   return find;
 }
+/** La technique que lancera le bouton. */
+export const chooseSkill = (skill: SkillId): void => store({ ...hud.save, skill });
 export const wishFor = (id: string): void => store(wish(hud.save, id));
 /** Dépense une étoile ; sans choix, on part pour la tour des nuages. */
 export const chooseStar = (pick: Pick | null): void => { if (pick) store(pickStar(hud.save, pick)); else { store({ ...hud.save, track: "tower" }); tell({ panel: null }); } };
