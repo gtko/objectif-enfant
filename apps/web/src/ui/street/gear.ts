@@ -1,5 +1,5 @@
 /** Ce que porte le héros : tenue, chapeau, arme, bouclier, colis dans le dos, petit compagnon. */
-import { Group, type Object3D, type Scene } from "three/webgpu";
+import { Group, type Object3D } from "three/webgpu";
 import type { Spot } from "./ground";
 import type { Kid } from "./kid/body";
 import { FIRST_LOOK, type Look } from "./kid/look";
@@ -45,7 +45,7 @@ const set = (o: Group, [x, y, z]: readonly [number, number, number], [rx, ry, rz
   return o;
 };
 
-export function castGear(scene: Scene, hero: Kid, { props, beasts, matter }: Stock): Gear {
+export function castGear(scene: Object3D, hero: Kid, { props, beasts, matter }: Stock): Gear {
   const bone = (name: string): Object3D | undefined => hero.root.getObjectByName(name), pet = castProp(beasts, "slime", matter).add(castProp(beasts, "slime-face", matter)), back = new Group();
   hero.root.add(back);
   back.position.set(0, 0.86, -0.27);

@@ -74,6 +74,8 @@ export async function loadBodies<T extends Who>(who: readonly T[], manager = new
   const all = await Promise.all(who.map((one) => bodyOf(one, manager))), each = <V>(take: (one: { body: Group; moves: AnimationClip[] }) => V): Record<T, V> => Object.fromEntries(who.map((one, i) => [one, take(all[i] as { body: Group; moves: AnimationClip[] })])) as Record<T, V>;
   return { people: each((one) => one.body), moves: each((one) => one.moves) };
 }
+/** Quelques fichiers de décor, sans charger la ville. */
+export const loadModels = <T extends string>(...names: readonly T[]): Promise<Record<T, Group>> => Promise.all(names.map(async (name) => [name, (await modelOf(name, new LoadingManager())).scene] as const)).then((all) => Object.fromEntries(all) as unknown as Record<T, Group>);
 
 export async function loadAssets(onPart: Tick): Promise<Assets> {
   const manager = new LoadingManager(undefined, (_url, done, total) => onPart(done / total)), scene = async (name: string): Promise<Group> => (await modelOf(name, manager)).scene as unknown as Group;

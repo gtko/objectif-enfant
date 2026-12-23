@@ -7,7 +7,7 @@ import { FRESH, type Save } from "../src/ui/street/quest";
 import { hasSave, keepSave, readSave } from "../src/ui/street/save";
 import { Shop } from "../src/ui/street/ShopPanel";
 import { Speech } from "../src/ui/street/Speech";
-import { hush, lipsOf, music, say, sfx } from "../src/ui/street/voice";
+import { hush, lipsOf, say, sfx, speaking } from "../src/ui/street/voice";
 import { Welcome } from "../src/ui/street/Welcome";
 
 class FakeAudio {
@@ -16,18 +16,15 @@ class FakeAudio {
   constructor(readonly src: string) { FakeAudio.made.push(this); }
 }
 const heard = (): string[] => FakeAudio.made.map((a) => a.src);
-beforeEach(() => { hush(); music(null); vi.stubGlobal("Audio", FakeAudio); FakeAudio.made = []; localStorage.clear(); resetStreet(); });
+beforeEach(() => { hush(); vi.stubGlobal("Audio", FakeAudio); FakeAudio.made = []; localStorage.clear(); resetStreet(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-describe("voix et musique", () => {
-  it("la bouche suit l'enregistrement, la musique baisse pendant qu'on parle", () => {
-    music("village");
-    const [song] = FakeAudio.made as [FakeAudio];
-    expect(song.loop).toBe(true);
-    const full = song.volume;
+describe("voix et bruitages", () => {
+  it("la bouche suit l'enregistrement, et l'on sait que quelqu'un parle", () => {
+    expect(speaking()).toBe(false);
     say("m1-ask", "baker");
-    expect(song.volume).toBeLessThan(full);
-    const voice = FakeAudio.made[1] as FakeAudio, opens = Array.from({ length: 40 }, (_, i) => { voice.currentTime = i / 20; return lipsOf("baker")?.open ?? 0; });
+    expect(speaking()).toBe(true);
+    const voice = FakeAudio.made[0] as FakeAudio, opens = Array.from({ length: 40 }, (_, i) => { voice.currentTime = i / 20; return lipsOf("baker")?.open ?? 0; });
     expect(Math.max(...opens)).toBeGreaterThan(0.5);
     expect(Math.min(...opens)).toBeLessThan(0.3);
     expect(lipsOf("seller")).toBeNull();
@@ -35,23 +32,18 @@ describe("voix et musique", () => {
     expect(lipsOf("baker")).toBeNull();
     hush();
     expect(voice.pause).toHaveBeenCalled();
-    expect(song.volume).toBe(full);
-    music("village");
-    expect(song.play).toHaveBeenCalledTimes(2);
-    music("chasse");
-    expect(song.pause).toHaveBeenCalled();
+    expect(speaking()).toBe(false);
   });
   it("son coupé : rien ne joue, mais les lèvres bougent quand même", () => {
     localStorage.setItem("oe.sound", "off");
-    music("village");
-    sfx("pas");
+    sfx("coup");
     say("m1-ask", "baker");
     expect(heard()).toEqual([]);
     expect(lipsOf("baker")).not.toBeNull();
   });
   it("sans lecteur audio, aucun plantage", () => {
     vi.stubGlobal("Audio", undefined);
-    expect(() => { say("m1-ask", "baker"); music("village"); sfx("epee"); }).not.toThrow();
+    expect(() => { say("m1-ask", "baker"); sfx("epee"); }).not.toThrow();
   });
 });
 
@@ -122,7 +114,6 @@ describe("accueil", () => {
     rerender(<Welcome part={1} ready save={{ ...FRESH, coins: 3 }} />);
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
     expect(streetNow().playing).toBe(true);
-    expect(heard()).toContain("/rue/son/village.mp3");
   });
 });
 

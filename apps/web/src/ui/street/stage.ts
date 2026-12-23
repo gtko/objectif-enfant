@@ -13,6 +13,7 @@ import { castKid } from "./kid/body";
 import { FIRST_LOOK } from "./kid/look";
 import { radar, streetNow, tell } from "./link";
 import { castBurst } from "./skills/burst";
+import { openLife } from "./life/life";
 import { castClouds } from "./late/clouds";
 import { type Matter, matterOf } from "./matter";
 import { createPlay } from "./play";
@@ -88,11 +89,11 @@ function drive(canvas: HTMLCanvasElement, { engine, camera, step, reveal, onLeft
 }
 
 /** Tout ce qui vit hors des murs : troupeaux, plantes, pêche. */
-function wildlife(scene: Scene, town: Town, region: Region, { assets, matter }: { assets: Assets; matter: Matter }): Pick<Cast, "pack" | "harvest" | "angler" | "wilds" | "fox" | "mount"> {
+function wildlife(scene: Scene, town: Town, region: Region, { assets, matter }: { assets: Assets; matter: Matter }): Pick<Cast, "pack" | "harvest" | "angler" | "wilds" | "fox" | "mount" | "life"> {
   const busy = { of: (_key: string): boolean => false }, wilds = openAtlas(region.land, (key) => busy.of(key)), { bestiary, harvest: models } = assets;
   const pack = openPack(scene, { herds: wilds.herds, models: bestiary, matter, noise: sfx, den: (at, r) => ({ ...at, r, boxes: region.ground.near(at), floor: (p) => floorAt(town, p) }) }), harvest = openHarvest(scene, { patches: wilds.patches, models, matter });
   busy.of = (key) => pack.resting(key) || harvest.resting(key);
-  return { pack, harvest, wilds, mount: openMount(scene, bestiary, matter), angler: openAngler(scene, models, matter), fox: openFox(scene, bestiary, matter, { floor: (p) => floorAt(town, p), free: (p) => isClear(town, p) }) };
+  return { pack, harvest, wilds, life: openLife(scene, { town, land: region.land, assets, matter }), mount: openMount(scene, bestiary, matter), angler: openAngler(scene, models, matter), fox: openFox(scene, bestiary, matter, { floor: (p) => floorAt(town, p), free: (p) => isClear(town, p) }) };
 }
 
 /** Images de décor montrées d'un coup : beaucoup derrière l'écran d'attente, peu quand on joue. */

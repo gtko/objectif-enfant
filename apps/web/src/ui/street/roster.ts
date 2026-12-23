@@ -7,6 +7,7 @@ import type { Spot, Town } from "./ground";
 import type { Eye, Runner } from "./hero";
 import type { Kid } from "./kid/body";
 import type { Clouds } from "./late/clouds";
+import type { Life } from "./life/life";
 import type { Region } from "./region/region";
 import type { Burst } from "./skills/burst";
 import type { Daylight } from "./sky";
@@ -23,7 +24,7 @@ export interface Cast {
   /** Tout le royaume est là. Avant, on ne joue qu'en ville : ni cinématique, ni bête, ni récolte. */ whole: boolean;
   town: Town; region: Pick<Region, "follow" | "flames" | "sails" | "bridge" | "city" | "fresco">;
   folks: readonly Neighbour[]; hero: Kid; gear: Gear; beacon: Beacon; parcel: Parcel; camera: PerspectiveCamera; light: Daylight;
-  pack: Pack; harvest: Harvest; angler: Angler; fox: Fox; mount: Mount; /** Lanterne portée la nuit. */ lamp: Lamp; clouds: Clouds; burst: Burst; director: Director; wilds: Atlas;
+  pack: Pack; harvest: Harvest; angler: Angler; fox: Fox; mount: Mount; /** Passants, oiseaux, papillons. */ life: Life; /** Lanterne portée la nuit. */ lamp: Lamp; clouds: Clouds; burst: Burst; director: Director; wilds: Atlas;
 }
 export interface View { x: number; y: number; z: number; lx: number; ly: number; lz: number }
 export interface State {

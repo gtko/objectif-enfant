@@ -1,5 +1,6 @@
 /** Le camp à l'écran : le héros travaille pendant l'absence de l'enfant, qui peut l'aider en tapotant. S'ouvre sans attendre la 3D. */
 import { useEffect, useState } from "react";
+import { CampView } from "./kid/CampView";
 import { emptyChest, helpHero, sendHero } from "./link";
 import type { Save } from "./quest";
 import { CHEST, findsAt, JOBS, type Job, PEP, pepAt, type Prize, TAPS } from "./tale/camp";
@@ -26,11 +27,10 @@ export function CampPanel({ save, onClose }: { save: Save; onClose: () => void }
         {JOBS.map((job) => <button key={job} type="button" role="radio" aria-checked={camp.job === job} onClick={() => sendHero(job)}>{NAMES[job][0]}</button>)}
       </div>
       {found ? <Prizes found={found} /> : (
-        <button type="button" className="st-help" disabled={pep < 1 || finds >= CHEST} onClick={() => { helpHero(); setNow(Date.now()); }}>
-          <img src={`/rue/objets/${save.worn.cloth ?? "violet"}.webp`} alt="" key={camp.taps} />
+        <CampView save={save} disabled={pep < 1 || finds >= CHEST} onHelp={() => { helpHero(); setNow(Date.now()); }}>
           <strong>{pep < 1 ? "Ton héros se repose" : finds >= CHEST ? "Le coffre est plein !" : "Tapote pour l'aider !"}</strong>
           <progress max={TAPS} value={camp.taps % TAPS} aria-label="Prochaine trouvaille" />
-        </button>
+        </CampView>
       )}
       <footer>
         <span>Énergie <progress max={PEP} value={pep} aria-label="Énergie du héros" /></span>

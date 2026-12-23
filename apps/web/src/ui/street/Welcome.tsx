@@ -7,7 +7,6 @@ import { Maker } from "./kid/Maker";
 import type { Save } from "./quest";
 import { readSave } from "./save";
 import { findsAt } from "./tale/camp";
-import { music } from "./voice";
 
 const TIPS = [
   "Suis la flèche dorée : elle flotte au-dessus de ton but.",
@@ -50,7 +49,7 @@ export function Welcome({ part, ready, save }: { part: number; ready: boolean; s
     return () => clearInterval(timer);
   }, []);
   /** Ce que le héros a rapporté pendant l'absence va dans le sac, même si l'on n'est pas passé par le camp. */
-  const enter = (): void => { music("village"); emptyChest(); tell({ playing: true, ...(finds > 0 ? { shout: `Ton héros a rapporté ${finds} trouvaille${finds > 1 ? "s" : ""} !` } : {}) }); };
+  const enter = (): void => { emptyChest(); tell({ playing: true, ...(finds > 0 ? { shout: `Ton héros a rapporté ${finds} trouvaille${finds > 1 ? "s" : ""} !` } : {}) }); };
   if (making) return <Maker start={save.look} part={ready ? 1 : part} onDone={(look) => { store({ ...save, look }); setMaking(false); }} />;
   return (
     <div className="st-welcome">
