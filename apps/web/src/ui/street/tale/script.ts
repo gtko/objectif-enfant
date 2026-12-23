@@ -1,8 +1,13 @@
 /** Le cahier des voix : tout ce qui est dit dans le jeu, avec le nom de son enregistrement et celui qui parle. */
-import { LEVELS, MISSIONS, voiceLines } from "../missions";
+import { BOSSES, IDS, speciesOf } from "../bestiaire/species";
+import { choreText, ORDERS } from "../guide";
+import { LEVELS, MISSIONS, NAMES, type Npc, voiceLines } from "../missions";
 import type { Teller } from "../voice";
 import { ERRANDS, NEW_HUNT, QUESTS, voiceOf } from "./chapters";
-import { CHEER } from "../quest";
+import { CHEER, FRESH } from "../quest";
+import { goalFile, goalParts } from "../reading/aloud";
+import { RESOURCES } from "../recolte/catalogue";
+import { PLACE_NAMES } from "./places";
 import { type SceneId, SCENES, sceneVoice } from "./scenes";
 
 export interface Spoken { file: string; who: Teller; text: string }
@@ -16,3 +21,14 @@ const scenes = (): Spoken[] => (Object.keys(SCENES) as SceneId[]).flatMap((id) =
 const errands = (): Spoken[] => ERRANDS.flatMap(({ ask }, i) => { const from = MISSIONS[i]?.from; return from ? [{ file: `m${i + 1}-need`, who: from, text: ask }] : []; });
 
 export const script = (): Spoken[] => [...voiceLines(), ...errands(), ...quests(), ...scenes(), { file: "hunt-new", who: "hunter", text: NEW_HUNT }, { file: "hunt-thanks", who: "hunter", text: CHEER }];
+
+/** Toutes les consignes du bandeau, sans leur compte : la guide les lit à voix haute. */
+export function goals(): Spoken[] {
+  const chore = (what: "gather" | "beat" | "fish", id: string): string => goalParts(choreText({ do: what, id, count: 1 } as Parameters<typeof choreText>[0], 0, FRESH))[0];
+  const texts = [
+    ...(Object.keys(NAMES) as Npc[]).map(ORDERS.talk), ...(Object.keys(PLACE_NAMES) as (keyof typeof PLACE_NAMES)[]).map(ORDERS.go), ...BOSSES.flatMap(({ name }) => [ORDERS.beat(name), ORDERS.giant(name)]),
+    ...MISSIONS.flatMap((m) => [ORDERS.fetch(m), ORDERS.carry(m)]), ORDERS.hunter, ORDERS.home, ORDERS.back,
+    chore("fish", ""), ...RESOURCES.map(({ id }) => chore("gather", id)), ...IDS.map((id) => `Chasse, ${speciesOf(id).name}`),
+  ];
+  return [...new Set(texts)].map((text) => ({ file: goalFile(text), who: "conteur", text }));
+}

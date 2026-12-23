@@ -17,7 +17,7 @@ export interface Crew { town: Town; folks: readonly Neighbour[]; hero: Actor; ca
 export interface Director {
   start(id: SceneId): void;
   /** Avance ; rend le sous-titre et l'endroit filmé, ou `null` quand c'est fini. */
-  step(dt: number): { text: string; look: Spot; /** Part de gris voulue. */ grey: boolean | null; /** Il fait nuit. */ night: boolean } | null;
+  step(dt: number): { text: string; /** Son enregistrement. */ voice: string; look: Spot; /** Part de gris voulue. */ grey: boolean | null; /** Il fait nuit. */ night: boolean } | null;
   /** Coupe la scène. */
   stop(): void;
   /** Où se retrouve le héros à la fin. */
@@ -142,7 +142,7 @@ export function createDirector(crew: Crew): Director {
       const who: Teller | null = shot.who ?? null;
       gather(crew.town, crew.folks, r.places, { middle: r.middle, who, dt });
       r.extras.act(shot.fx, r.t / secsOf(r.id, r.n), dt);
-      return { text: shot.text ?? "", look: film(r, shot), grey: r.grey, night: shot.night ?? SCENES[r.id].night ?? false };
+      return { text: shot.text ?? "", voice: sceneVoice(r.id, r.n), look: film(r, shot), grey: r.grey, night: shot.night ?? SCENES[r.id].night ?? false };
     },
   };
 }

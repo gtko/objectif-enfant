@@ -81,7 +81,7 @@ const TRACKS: Readonly<Record<Track, string>> = { tale: "Histoire", mission: "Li
 function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud }) {
   return (
     <>
-      {line && <Speech line={line} />}
+      {line && <Speech line={line} level={save.level} />}
       {shop && <Shop save={save} />}
       {panel === "bag" && <BagPanel bag={save.bag} album={save.album} onClose={() => tell({ panel: null })} />}
       {panel === "chest" && <ChestPanel save={save} />}
@@ -95,12 +95,12 @@ function Screens({ hud: { save, line, shop, panel, fishing } }: { hud: StreetHud
 }
 function Game({ hud }: { hud: StreetHud }) {
   const { save, place, shout } = hud, busy = isBusy(hud), next = nextTrack(save);
-  if (hud.film !== null) return <Cinema text={hud.film} />;
+  if (hud.film !== null) return <Cinema text={hud.film} voice={hud.filmVoice} level={hud.save.level} />;
   return (
     <>
       <LookPad />
       {!hud.fishing && <Purse hud={hud} />}
-      {!busy && <Guide goal={goalText(save, place)} swap={TRACKS[next]} onSwap={() => store({ ...save, track: next })} />}
+      {!busy && <Guide goal={goalText(save, place)} level={save.level} swap={TRACKS[next]} onSwap={() => store({ ...save, track: next })} />}
       {hud.foe !== null && !busy && <div className="st-foe"><b>{hud.foeName}</b><progress max={1} value={hud.foe} aria-label={`Vie : ${hud.foeName}`} /></div>}
       {shout && <p className="st-shout" role="status">{shout}</p>}
       {!busy && <p className="st-gauge">{hud.fps ? `${Math.round(hud.fps)} images/s · au pire ${Math.round(hud.worst)}` : "Mesure en cours"} · {hud.api} · qualité {QUALITY[hud.tier]}</p>}

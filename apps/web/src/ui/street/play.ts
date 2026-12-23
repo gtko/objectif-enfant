@@ -150,7 +150,7 @@ function cinema(cast: Cast, state: State, dt: number): boolean {
   if (streetNow().film === null) return false;
   const now = orders.skip ? (director.stop(), null) : director.step(dt), { runner } = state;
   if (!now) { closeScene(cast, state); return false; }
-  tell({ film: now.text });
+  tell({ film: now.text, filmVoice: now.voice });
   hero.root.visible = true;
   hero.play("Idle_Loop");
   hero.place(runner.at.x, runner.y, runner.at.z, runner.heading);
