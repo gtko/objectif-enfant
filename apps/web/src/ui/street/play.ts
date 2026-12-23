@@ -18,6 +18,7 @@ import { awayFrom as away, PLACES, reached } from "./tale/places";
 import type { SceneId } from "./tale/scenes";
 import { advance, bridgeStands, cityStands, frescoShines, isGloomy, isNight, litFlames, lostChild, sailsTurn, sceneNow, stepNow } from "./tale/story";
 import { music, sfx } from "./voice";
+import { missingFor, toolFor } from "./tools/tools";
 import { rides } from "./wild/mount";
 
 /** Force de la nuit : on doit toujours voir où l'on marche. */
@@ -188,11 +189,11 @@ function chronicle(cast: Cast, state: State, dt: number): void {
 }
 /** Le héros à l'écran, son équipement, la lumière et le décor qui le suivent. */
 function dress(cast: Cast, state: State, dt: number): void {
-  const { runner } = state, { place, line, save, tier } = streetNow(), wild = place === "wild", ride = mounted(state), motion = motionOf(runner, ride), seat = cast.mount.carry(ride ? save.worn.mount ?? null : null, runner, dt);
+  const { runner } = state, { place, line, save, tier, beside } = streetNow(), wild = place === "wild", ride = mounted(state), motion = motionOf(runner, ride), seat = cast.mount.carry(ride ? save.worn.mount ?? null : null, runner, dt);
   cast.hero.play(motion.name, motion.speed);
   cast.hero.place(runner.at.x, runner.y + seat, runner.at.z, runner.heading);
   cast.hero.update(dt);
-  cast.gear.sync(save, wild && !streetNow().fishing);
+  cast.gear.sync(save, wild && !streetNow().fishing, beside && !missingFor(save, beside.id) ? toolFor(beside.id) : null);
   cast.gear.step({ ...runner.at, y: runner.y }, dt);
   film(cast, state, dt);
   cast.light.follow({ ...runner.at, y: runner.y });

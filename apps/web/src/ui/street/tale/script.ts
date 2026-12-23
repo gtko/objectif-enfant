@@ -9,6 +9,7 @@ import { goalFile, goalParts } from "../reading/aloud";
 import { RESOURCES } from "../recolte/catalogue";
 import { PLACE_NAMES } from "./places";
 import { type SceneId, SCENES, sceneVoice } from "./scenes";
+import { TOOL_IDS, TOOLS } from "../tools/tools";
 
 export interface Spoken { file: string; who: Teller; text: string }
 
@@ -27,8 +28,8 @@ export function goals(): Spoken[] {
   const chore = (what: "gather" | "beat" | "fish", id: string): string => goalParts(choreText({ do: what, id, count: 1 } as Parameters<typeof choreText>[0], 0, FRESH))[0];
   const texts = [
     ...(Object.keys(NAMES) as Npc[]).map(ORDERS.talk), ...(Object.keys(PLACE_NAMES) as (keyof typeof PLACE_NAMES)[]).map(ORDERS.go), ...BOSSES.flatMap(({ name }) => [ORDERS.beat(name), ORDERS.giant(name)]),
-    ...MISSIONS.flatMap((m) => [ORDERS.fetch(m), ORDERS.carry(m)]), ORDERS.hunter, ORDERS.home, ORDERS.back,
+    ...MISSIONS.flatMap((m) => [ORDERS.fetch(m), ORDERS.carry(m)]), ...TOOL_IDS.map(ORDERS.tool), ORDERS.hunter, ORDERS.home, ORDERS.back,
     chore("fish", ""), ...RESOURCES.map(({ id }) => chore("gather", id)), ...IDS.map((id) => `Chasse, ${speciesOf(id).name}`),
   ];
-  return [...new Set(texts)].map((text) => ({ file: goalFile(text), who: "conteur", text }));
+  return [...[...new Set(texts)].map((text): Spoken => ({ file: goalFile(text), who: "conteur", text })), ...TOOL_IDS.map((id): Spoken => ({ file: `outil-${id}`, who: "conteur", text: TOOLS[id].tip }))];
 }

@@ -19,6 +19,7 @@ import { technique } from "./skills/technique";
 import { defeat, isFull, reap } from "./tale/gains";
 import { awayFrom, PLACES } from "./tale/places";
 import { advance, stepNow } from "./tale/story";
+import { toolFor } from "./tools/tools";
 import { sfx } from "./voice";
 import { castWay } from "./wild/shore";
 
@@ -90,8 +91,8 @@ export function gathering(cast: Cast, state: State, dt: number): void {
   tell({ beside: isBusy(streetNow()) ? null : beside });
   orders.cut = null;
   if (cut === null) return;
-  const done = cast.harvest.cut(cut);
-  cast.hero.once("Interact", 1.8);
+  const done = cast.harvest.cut(cut), tool = done && toolFor(done.id);
+  cast.hero.once(tool ? "Sword_Attack" : "Interact", tool ? 1.3 : 1.8);
   if (!done?.got) return;
   const { save } = streetNow(), full = isFull(save);
   store(reap(save, done.id, done.got));

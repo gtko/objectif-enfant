@@ -171,9 +171,10 @@ describe("guidage", () => {
   const whoAt = (id: Npc): Spot | undefined => folks.find((f) => f.id === id)?.at;
   it("la flèche montre l'habitant, le travail, le colis, puis le destinataire", () => {
     expect(targetOf(going, world(), here)).toMatchObject({ kind: "npc", at: whoAt("baker") });
-    expect(targetOf({ ...going, step: "need" }, world(), here)).toMatchObject({ kind: "item", at: { x: 40, z: 60 } });
+    expect(targetOf({ ...going, step: "need" }, world(), here)).toMatchObject({ kind: "npc", at: whoAt("smith") });
+    expect(targetOf({ ...going, step: "need", tools: ["serpe"] }, world(), here)).toMatchObject({ kind: "item", at: { x: 40, z: 60 } });
     expect(targetOf({ ...going, step: "need", mission: 9 }, world(), here)).toMatchObject({ kind: "place", at: { x: 80, z: 80 } });
-    expect(targetOf({ ...going, step: "need" }, world({ plant: () => null }), here)).toBeNull();
+    expect(targetOf({ ...going, step: "need", tools: ["serpe"] }, world({ plant: () => null }), here)).toBeNull();
     expect(targetOf({ ...going, step: "fetch" }, world({ item: here }), here)).toMatchObject({ kind: "item", at: here });
     expect(targetOf({ ...going, step: "carry" }, world(), here)).toMatchObject({ kind: "npc", at: whoAt("seller") });
     expect(targetOf(going, world({ folks: [] }), here)).toBeNull();
@@ -186,7 +187,7 @@ describe("guidage", () => {
     expect(targetOf({ ...fight, prey: "back" }, world({ place: "wild" }), here)?.at).toEqual(whoAt("hunter"));
   });
   it("pendant l'histoire : habitant, lieu, chef, et rien pendant une cinématique", () => {
-    const boss = bossOf("grand-sanglier"), tale = (n: number, stage: number): Save => ({ ...FRESH, tale: n, stage });
+    const boss = bossOf("grand-sanglier"), tale = (n: number, stage: number): Save => ({ ...FRESH, tools: ["serpe"], tale: n, stage });
     if (!boss) throw new Error("chef inconnu");
     expect(targetOf(FRESH, world(), here)).toBeNull();
     expect(goalText(FRESH, "town")).toBe("");
@@ -203,7 +204,7 @@ describe("guidage", () => {
   });
   it("le but est dit en clair à chaque étape", () => {
     const said = (more: Partial<Save>, place: Place = "town"): string => goalText({ ...going, ...more }, place);
-    expect([said({}), said({ step: "need", bag: { ble: 2 } }), said({ step: "fetch" }), said({ step: "carry" })]).toEqual(["Va parler à Maître Froment", "Récolte des épis de blé : 2 sur 3", "Va chercher un pain chaud chez Maître Froment", "Apporte un pain chaud à Capucine"]);
+    expect([said({}), said({ step: "need" }), said({ step: "need", bag: { ble: 2 }, tools: ["serpe"] }), said({ step: "fetch" }), said({ step: "carry" })]).toEqual(["Va parler à Maître Froment", "Va chercher une serpe à la forge", "Récolte des épis de blé : 2 sur 3", "Va chercher un pain chaud chez Maître Froment", "Apporte un pain chaud à Capucine"]);
     const hunt = { track: "hunt" } as const;
     expect(said(hunt)).toContain("Gontran");
     expect(said({ ...hunt, prey: "back" })).toContain("Retourne voir");

@@ -9,7 +9,8 @@ import { errandOf, huntOf, missionOf, progressOf, type Save } from "./quest";
 import { resourceOf } from "./recolte/catalogue";
 import type { Chore } from "./tale/chapters";
 import { PLACE_NAMES, PLACES } from "./tale/places";
-import { isChore, stepNow } from "./tale/story";
+import { choreNow, isChore, stepNow } from "./tale/story";
+import { LENDERS, missingChore, TOOLS, type ToolId } from "./tools/tools";
 
 /** Dans les murs de Valdoré, ou dans la campagne. */
 export type Place = "town" | "wild";
@@ -46,7 +47,13 @@ function taleSpot(save: Save, world: World, hero: Spot): Target | null {
   return isChore(step) ? choreSpot(step, world, hero) : preyOf(world, hero, (b) => b.boss !== undefined) ?? spotOf(PLACES[step.place], "place", 3);
 }
 export const huntChore = (save: Save): Chore => { const { beast, count } = huntOf(save); return { do: "beat", id: beast, count }; };
+/** La forge la plus proche, quand il manque un outil. */
+function forge(world: World, hero: Spot): Target | null {
+  const far = ({ at }: Target): number => Math.hypot(at.x - hero.x, at.z - hero.z);
+  return LENDERS.flatMap((id) => personOf(world, id) ?? []).sort((a, b) => far(a) - far(b))[0] ?? null;
+}
 export function targetOf(save: Save, world: World, hero: Spot): Target | null {
+  if (missingChore(save, choreNow(save))) return forge(world, hero);
   if (save.track === "tale" && stepNow(save)) return taleSpot(save, world, hero);
   const giant = stalks(save);
   if (giant) return preyOf(world, hero, (b) => b.most !== undefined) ?? spotOf(PLACES[giant.place], "place", 4.6);
@@ -80,6 +87,7 @@ export const ORDERS = {
   giant: (boss: string): string => `Géant de la semaine : ${low(boss)}`,
   fetch: ({ item, from }: Pick<Mission, "item" | "from">): string => `Va chercher ${item} chez ${NAMES[from]}`,
   carry: ({ item, to }: Pick<Mission, "item" | "to">): string => `Apporte ${item} à ${NAMES[to]}`,
+  tool: (id: ToolId): string => `Va chercher ${TOOLS[id].name} à la forge`,
   hunter: "Va voir Gontran le chasseur", home: "Bravo ! Rentre à Valdoré", back: "Retourne voir Gontran le chasseur",
 } as const;
 export const choreText = (chore: Chore, done: number, save: Save): string => {
@@ -95,7 +103,8 @@ function taleText(save: Save): string {
   return isChore(step) ? choreText(step, save.tally, save) : ORDERS.beat(bossOf(step.id)?.name ?? "");
 }
 export function goalText(save: Save, place: Place): string {
-  const mission = missionOf(save);
+  const mission = missionOf(save), tool = missingChore(save, choreNow(save));
+  if (tool) return ORDERS.tool(tool);
   if (save.track === "tale" && stepNow(save)) return taleText(save);
   const giant = stalks(save);
   if (giant) return ORDERS.giant(giant.boss.name);

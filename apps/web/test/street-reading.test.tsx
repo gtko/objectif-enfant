@@ -88,7 +88,7 @@ describe("écouter la consigne", () => {
   it("le compte ne fait pas partie de l'enregistrement", () => {
     expect(goalParts("Récolte des épis de blé : 2 sur 5")).toEqual(["Récolte des épis de blé", " : 2 sur 5"]);
     expect(goalFile("Récolte des épis de blé : 2 sur 5")).toBe("but-recolte-des-epis-de-ble");
-    expect(goals().every(({ file }) => /^but-[a-z0-9-]+$/.test(file))).toBe(true);
+    expect(goals().every(({ file }) => /^(?:but|outil)-[a-z0-9-]+$/.test(file))).toBe(true);
     expect(goals().some(({ text }) => /à le |à les /.test(text))).toBe(false);
   });
   it("sans enregistrement, la voix française de l'appareil lit le texte", () => {

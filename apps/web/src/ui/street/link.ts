@@ -89,7 +89,7 @@ function celebrate(before: Save, save: Save): void {
 function follow({ save, line, event }: Turn): void {
   store(save);
   tell({ line, shop: event === "shop" });
-  if (line) say(line.voice, line.who); else hush();
+  if (line) say(line.voice, line.teller ?? line.who); else hush();
 }
 export const speakTo = (who: Npc): void => follow(meet(hud.save, who));
 export const pick = (what: Act): void => follow(act(hud.save, what));

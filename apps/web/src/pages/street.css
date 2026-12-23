@@ -81,6 +81,7 @@
 .st-film button { position: absolute; z-index: 1; top: calc(2.5% + env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); min-height: 48px; padding: 4px 22px; border-radius: 24px; border: 2px solid #f7e6c4; background: rgba(43, 26, 36, .7); color: #fff3da; font: 800 18px/1 var(--font-text); cursor: pointer; pointer-events: auto; }
 @keyframes st-bars { from { height: 0; } }
 @media (prefers-reduced-motion: reduce) { .st-film::before, .st-film::after { animation: none; } }
+.st-need { position: absolute; z-index: 4; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; margin: 0; padding: 8px 22px 8px 12px; border-radius: 22px; border: 3px solid #a8763a; background: #f7e6c4; color: #3b2414; font: 700 19px/1.25 var(--font-text); pointer-events: none; }
 /* Grande carte. */
 .st-atlas .st-chart { position: relative; flex: 1; min-height: 0; aspect-ratio: 1; max-width: 100%; margin: 0 auto; }
 .st-atlas .st-chart img { width: 100%; height: 100%; border-radius: 14px; border: 4px solid #a8763a; box-sizing: border-box; }

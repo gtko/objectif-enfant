@@ -34,7 +34,7 @@ describe("<Street>", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
     expect(screen.getByText(/il me manque 3 épis de blé/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
-    expect(screen.getByText("Récolte des épis de blé").closest("p")?.textContent).toMatch(/ : 0 sur 3$/);
+    expect(screen.getByText("Va chercher une serpe à la forge")).toBeTruthy();
     unmount();
     await vi.waitFor(() => expect(stage.stop).toHaveBeenCalled());
   });
@@ -93,6 +93,8 @@ describe("<Street>", () => {
   it("récolter et pêcher depuis l'écran", () => {
     render(<Street />);
     act(() => tell({ status: "ready", playing: true, place: "wild", save: errand, beside: { key: "a", id: "ble", growth: { hits: 0, neat: 0, rest: 0 } }, shore: "prairie" }));
+    expect(screen.getByText("une serpe")).toBeTruthy();
+    act(() => tell({ save: { ...errand, tools: ["serpe"] } }));
     const ring = screen.getByRole("button", { name: /Épi de blé/ });
     expect(ring.closest(".w-actions")).toBeNull();
     fireEvent.pointerDown(ring);

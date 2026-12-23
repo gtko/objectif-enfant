@@ -125,6 +125,9 @@
  "but-apporte-la-liste-des-courses-a-capucine": "Apporte la liste des courses à Capucine",
  "but-va-chercher-le-grand-gateau-du-bal-chez-capucine": "Va chercher le grand gâteau du bal chez Capucine",
  "but-apporte-le-grand-gateau-du-bal-a-theodule-le-maire": "Apporte le grand gâteau du bal à Théodule le maire",
+ "but-va-chercher-une-serpe-a-la-forge": "Va chercher une serpe à la forge",
+ "but-va-chercher-une-hache-a-la-forge": "Va chercher une hache à la forge",
+ "but-va-chercher-une-pioche-a-la-forge": "Va chercher une pioche à la forge",
  "but-va-voir-gontran-le-chasseur": "Va voir Gontran le chasseur",
  "but-bravo-rentre-a-valdore": "Bravo ! Rentre à Valdoré",
  "but-retourne-voir-gontran-le-chasseur": "Retourne voir Gontran le chasseur",
@@ -178,5 +181,8 @@
  "but-chasse-gazelle": "Chasse, Gazelle",
  "but-chasse-autruche": "Chasse, Autruche",
  "but-chasse-marmotte": "Chasse, Marmotte",
- "but-chasse-bouquetin": "Chasse, Bouquetin"
+ "but-chasse-bouquetin": "Chasse, Bouquetin",
+ "outil-serpe": "Aldric te prête sa serpe et sa hache. La serpe coupe le blé, la hache coupe le bois. Appuie quand l'aiguille est dans la zone dorée !",
+ "outil-hache": "Voici une hache bien solide. Vise le tronc, et prends ton élan !",
+ "outil-pioche": "Voici une pioche de forgeron. Tape fort sur la pierre, elle finira par céder !"
 }
