@@ -5,7 +5,7 @@ import type { Tier } from "../ui/street/gauge";
 import { goalText } from "../ui/street/guide";
 import { Cinema } from "../ui/street/Cinema";
 import { Guide } from "../ui/street/GuideHud";
-import { drink, endFishing, isBusy, orders, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet } from "../ui/street/link";
+import { drink, endFishing, isBusy, keepCamp, orders, resetStreet, speakTo, store, type StreetHud, streetNow, tell, useStreet } from "../ui/street/link";
 import { MapPanel } from "../ui/street/MapPanel";
 import { NAMES } from "../ui/street/missions";
 import type { Track } from "../ui/street/quest";
@@ -116,6 +116,11 @@ export function Street() {
     }).catch(() => tell({ status: "failed" }));
     return () => { gone = true; document.removeEventListener("visibilitychange", hide); hush(); music(null); stop?.(); resetStreet(); };
   }, []);
+  useEffect(() => {
+    if (!hud.playing) return;
+    const timer = setInterval(keepCamp, 30_000);
+    return () => { clearInterval(timer); };
+  }, [hud.playing]);
   if (hud.status === "failed") return <main className="st-failed"><h1>La rue ne s'affiche pas</h1><p>Cet appareil ou cette connexion a du mal avec la 3D. Recharge la page pour réessayer.</p></main>;
   return (
     <main className="st-page">

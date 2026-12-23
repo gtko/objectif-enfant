@@ -1,8 +1,10 @@
 /** Écran d'accueil : la ville au soleil couchant, l'épée qui se remplit, le choix de la classe, puis « Jouer ». */
 import { useEffect, useState } from "react";
 import { LEVEL_NAMES, LEVELS } from "./missions";
-import { store, tell } from "./link";
+import { CampPanel } from "./CampPanel";
+import { emptyChest, store, tell } from "./link";
 import type { Save } from "./quest";
+import { findsAt } from "./tale/camp";
 import { music } from "./voice";
 
 const TIPS = [
@@ -40,12 +42,13 @@ function Sword({ part }: { part: number }) {
 }
 
 export function Welcome({ part, ready, save }: { part: number; ready: boolean; save: Save }) {
-  const [tip, setTip] = useState(0);
+  const [tip, setTip] = useState(0), [camp, setCamp] = useState(false), begun = save.stage > 0 || save.tale > 0 || save.mission > 0 || save.coins > 0, finds = findsAt(save.camp, Date.now());
   useEffect(() => {
     const timer = setInterval(() => setTip((n) => n + 1), 4200);
     return () => clearInterval(timer);
   }, []);
-  const enter = (): void => { music("village"); tell({ playing: true }); };
+  /** Ce que le héros a rapporté pendant l'absence va dans le sac, même si l'on n'est pas passé par le camp. */
+  const enter = (): void => { music("village"); emptyChest(); tell({ playing: true, ...(finds > 0 ? { shout: `Ton héros a rapporté ${finds} trouvaille${finds > 1 ? "s" : ""} !` } : {}) }); };
   return (
     <div className="st-welcome">
       <img src="/rue/accueil.webp" alt="" />
@@ -55,9 +58,11 @@ export function Welcome({ part, ready, save }: { part: number; ready: boolean; s
         <div className="st-levels" role="radiogroup" aria-label="Classe">
           {LEVELS.map((level) => <button key={level} type="button" role="radio" aria-checked={save.level === level} onClick={() => store({ ...save, level })}>{LEVEL_NAMES[level]}</button>)}
         </div>
-        {ready ? <button type="button" className="btn gold st-play" onClick={enter}>{save.stage > 0 || save.tale > 0 || save.mission > 0 || save.coins > 0 ? "Continuer" : "Jouer"}</button> : <Sword part={part} />}
+        {ready ? <button type="button" className="btn gold st-play" onClick={enter}>{begun ? "Continuer" : "Jouer"}</button> : <Sword part={part} />}
+        {begun && <button type="button" className="btn st-tent" onClick={() => setCamp(true)}>{finds > 0 ? `Le camp : ${finds} trouvaille${finds > 1 ? "s" : ""}` : "Le camp"}</button>}
         <p key={tip} className="st-tip">{TIPS[tip % TIPS.length]}</p>
       </div>
+      {camp && <CampPanel save={save} onClose={() => setCamp(false)} />}
     </div>
   );
 }
