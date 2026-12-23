@@ -9,7 +9,7 @@ export type Mode = "roam" | "chase" | "aim" | "rush" | "daze" | "flee" | "home" 
 export interface Shot { at: Spot; heading: number; t: number }
 export interface Beast {
   id: SpeciesId; boss?: string;
-  at: Spot; y: number; heading: number; hp: number; mode: Mode;
+  at: Spot; y: number; heading: number; hp: number; /** Vie au départ, si elle n'est pas celle de l'espèce. */ most?: number; mode: Mode;
   /** Temps passé dans cet état. */
   t: number;
   /** Temps depuis le dernier coup reçu, pour l'affichage. */
@@ -45,7 +45,7 @@ export function traitsOf(b: Pick<Beast, "id" | "boss">): Traits {
   const s = speciesOf(b.id), boss = bossOf(b.boss);
   return { boss, hp: boss?.hp ?? s.hp, size: s.size * (boss?.scale ?? 1), coins: boss?.coins ?? s.coins, style: s.style, pace: s.pace };
 }
-export const lifeOf = (b: Beast): number => b.hp / traitsOf(b).hp;
+export const lifeOf = (b: Beast): number => b.hp / (b.most ?? traitsOf(b).hp);
 
 /** Hasard qui rend toujours la même valeur pour les mêmes nombres, de 0 à 1. */
 export function chance(seed: number, turn: number): number {
@@ -92,7 +92,7 @@ function stroll(b: Beast, arena: Arena, dt: number): Beast {
 }
 function goHome(b: Beast, arena: Arena, dt: number): Beast {
   // Un obstacle sur le chemin : au bout de quelques secondes, elle reprend sa vie sur place.
-  if (between(b.at, b.home) < 0.6 || b.t > 8) return { ...enter(b, "roam"), hp: traitsOf(b).hp };
+  if (between(b.at, b.home) < 0.6 || b.t > 8) return { ...enter(b, "roam"), hp: b.most ?? traitsOf(b).hp };
   return walk(b, arena, turnTo(b.heading, towards(b.at, b.home), dt * 5), Math.min(between(b.at, b.home), Math.max(2.2, traitsOf(b).pace) * dt));
 }
 

@@ -13,6 +13,6 @@ export const reap = (save: Save, id: string, got: number): Save => achieve({ ...
 export const land = (save: Save, { fish, cm }: { fish: string; cm: number }): Save => achieve({ ...save, bag: addTo(save.bag, fish), album: noteIn(save.album, fish, cm), xp: save.xp + XP.fish * (fishOf(fish)?.level ?? 0) }, { do: "fish", count: 1 });
 export function defeat(save: Save, beast: Beast, seed: number): Save {
   const { coins, loots } = spoils(beast, seed), kept = loots.reduce<Record<string, number>>((all, id) => ({ ...all, [id]: (all[id] ?? 0) + 1 }), { ...save.loots });
-  const won: Save = { ...save, coins: save.coins + coins, loots: kept, xp: save.xp + (beast.boss ? XP.boss : XP.beast) * speciesOf(beast.id).level };
+  const won: Save = { ...save, coins: save.coins + coins + save.picks.purse, loots: kept, xp: save.xp + (beast.boss ? XP.boss : XP.beast) * speciesOf(beast.id).level };
   return beast.boss ? won : achieve(won, { do: "beat", id: beast.id, count: 1 });
 }

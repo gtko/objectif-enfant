@@ -8,6 +8,7 @@ import { floorAt, indoors, type Spot, toWorld } from "./ground";
 import { dropSpot, type Place, type Target, targetOf, wayTo, type World } from "./guide";
 import { DEPART, type Eye, EYE, motionOf, type Runner, shotOf, stepEye, stepRunner } from "./hero";
 import { isBusy, type Near, orders, radar, store, streetNow, tell } from "./link";
+import { towerOpen } from "./late/tower";
 import { missionOf, pickUp, propOf } from "./quest";
 import { TOWNS } from "./region/atlas";
 import { biomeAt, townAt } from "./region/land";
@@ -172,6 +173,7 @@ function chronicle(cast: Cast, state: State, dt: number): void {
   cast.region.bridge(bridgeStands(save));
   cast.region.city(cityStands(save));
   cast.region.fresco(frescoShines(save));
+  cast.clouds.show(towerOpen(save), dt);
   const night = isNight(save, state.runner.at);
   darken(night ? DARK * 0.8 : 0, dt);
   cast.lamp.follow(state.runner, night, dt);
@@ -193,7 +195,7 @@ function dress(cast: Cast, state: State, dt: number): void {
 }
 
 export function createPlay(cast: Cast): Play {
-  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, look: 0, cast: 0, town: "valdore" };
+  const state: State = { runner: DEPART, eye: EYE, item: null, laid: -1, stride: 0, swing: 0, said: null, shout: 0, view: null, won: 0, breath: 0, look: 0, cast: 0, town: "valdore" };
   const rest = (): void => { Object.assign(pad, { turn: 0, tilt: 0, jump: false, hit: false }); };
   const step = (dt: number): void => {
     fade(state, dt);

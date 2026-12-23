@@ -3,6 +3,8 @@ import { useSyncExternalStore } from "react";
 import type { Tier } from "./gauge";
 import type { Spot } from "./ground";
 import type { Place, Target } from "./guide";
+import { type Find, openStarChest, wish } from "./late/chest";
+import { type Pick, pickStar, starsOf } from "./late/stars";
 import type { Npc } from "./missions";
 import { type Act, FRESH as FRESH_SAVE, type Line, type Save, type Turn } from "./quest";
 import type { Biome } from "./recolte/catalogue";
@@ -28,7 +30,7 @@ export interface StreetHud {
   near: Near; place: Place;
   save: Save; line: Line | null; shop: boolean;
   /** Écran ouvert par-dessus le jeu. */
-  panel: "bag" | "map" | null;
+  panel: "bag" | "map" | "chest" | "stars" | null;
   hearts: number;
   /** Vie de la bête combattue, de 0 à 1, et son nom ; `null` hors combat. */
   foe: number | null; foeName: string;
@@ -70,6 +72,7 @@ export function store(save: Save): void {
   tell({ save });
   const level = levelOf(save.xp), quest = questNow(before);
   if (hud.playing && save.tale > before.tale && quest) tell({ shout: `Quête réussie : ${quest.name}` });
+  if (hud.playing && starsOf(save.xp) > starsOf(before.xp)) tell({ shout: "Une étoile de plus ! Touche ton niveau pour choisir" });
   if (level > levelOf(before.xp) && hud.playing) { sfx("ecus"); tell({ shout: `Niveau ${level} !`, hearts: heartsOf(save) }); }
 }
 function follow({ save, line, event }: Turn): void {
@@ -81,6 +84,16 @@ export const speakTo = (who: Npc): void => follow(meet(hud.save, who));
 export const pick = (what: Act): void => follow(act(hud.save, what));
 export const buy = (id: string): void => store(trade(hud.save, id));
 export const sellLoot = (): void => store(sellAll(hud.save));
+/** Un coffre étoilé : ce qu'il contenait, ou rien si l'on ne peut pas l'ouvrir. */
+export function openSurprise(): Find | null {
+  const { save, find } = openStarChest(hud.save, Math.random(), Math.random());
+  store(save);
+  if (find) sfx("ecus");
+  return find;
+}
+export const wishFor = (id: string): void => store(wish(hud.save, id));
+/** Dépense une étoile ; sans choix, on part pour la tour des nuages. */
+export const chooseStar = (pick: Pick | null): void => { if (pick) store(pickStar(hud.save, pick)); else { store({ ...hud.save, track: "tower" }); tell({ panel: null }); } };
 /** Fin d'une partie de pêche ; le poisson va dans le sac. */
 export function endFishing(haul: { fish: string; cm: number } | null): void {
   const full = haul && isFull(hud.save);

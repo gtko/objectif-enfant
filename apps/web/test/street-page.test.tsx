@@ -50,8 +50,13 @@ describe("<Street>", () => {
     fireEvent.pointerDown(screen.getByRole("button", { name: "Frapper" }));
     expect(pad.hit).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Chasse" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tour" }));
     expect(screen.getByRole("button", { name: "Livraisons" })).toBeTruthy();
-    act(() => tell({ shop: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Niveau 1" }));
+    expect(screen.getByRole("dialog", { name: "Les étoiles du héros" })).toBeTruthy();
+    act(() => tell({ panel: "chest" }));
+    expect(screen.getByRole("dialog", { name: "Les coffres étoilés" })).toBeTruthy();
+    act(() => tell({ shop: true, panel: null }));
     expect(screen.getByRole("dialog", { name: "La boutique de Mélusine" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Frapper" })).toBeNull();
   });
@@ -118,7 +123,7 @@ describe("<Street>", () => {
     expect(stage.start).toHaveBeenCalledWith(expect.anything(), { tier: undefined, webgl: true });
   });
   it("le sous-titre et le niveau se montrent seuls", () => {
-    render(<><Cinema text="Brille !" /><Rank xp={0} /></>);
+    render(<><Cinema text="Brille !" /><Rank save={FRESH} /></>);
     expect(screen.getByRole("status").textContent).toBe("Brille !");
     expect(screen.getByRole("progressbar").getAttribute("value")).toBe("0");
   });

@@ -1,11 +1,13 @@
 /** Dehors : coups donnés, coups reçus, chefs, récoltes et bord de l'eau. */
 import { pad } from "../scene/game";
-import { lifeOf, traitsOf } from "./bestiaire/rules";
+import { type Arena, lifeOf, spawnBoss, traitsOf } from "./bestiaire/rules";
 import { bossOf, speciesOf } from "./bestiaire/species";
 import { floorAt } from "./ground";
+import { summit } from "./late/summit";
 import { DEPART, EYE } from "./hero";
 import { isBusy, orders, store, streetNow, tell } from "./link";
 import { resourceOf } from "./recolte/catalogue";
+import { climbs } from "./late/tower";
 import { biomeAt } from "./region/land";
 import type { Cast, State } from "./roster";
 import { heartsOf, powerOf } from "./shop";
@@ -26,12 +28,13 @@ export function rescue(cast: Cast, state: State): void {
 }
 /** Le chef attend dans sa tanière tant que l'histoire le demande. */
 function lair(cast: Cast, state: State, dt: number): void {
+  if (summit(cast, state, dt)) return;
   const step = stepNow(streetNow().save);
   if (state.won > 0 && (state.won -= dt) <= 0) { cast.pack.summon(null); store(advance(streetNow().save)); return; }
   if (state.won > 0) return;
   if (step?.do !== "boss") { cast.pack.summon(null); return; }
-  const boss = bossOf(step.id), { x, z, r } = PLACES[step.place], near = awayFrom({ x, z }, state.runner.at) < 85;
-  cast.pack.summon(boss && near ? boss : null, { x, z, r, boxes: cast.town.wide?.near({ x, z }) ?? [], floor: (p) => floorAt(cast.town, p) });
+  const boss = bossOf(step.id), { x, z, r } = PLACES[step.place], near = awayFrom({ x, z }, state.runner.at) < 85, den: Arena = { x, z, r, boxes: cast.town.wide?.near({ x, z }) ?? [], floor: (p) => floorAt(cast.town, p) };
+  cast.pack.summon(boss && near ? [spawnBoss(den, boss)] : null, den);
 }
 /** Le coup porte au milieu du geste, pas à l'appui. */
 function swing(cast: Cast, state: State, dt: number): void {
@@ -41,7 +44,7 @@ function swing(cast: Cast, state: State, dt: number): void {
   if (before <= 0.38 || state.swing > 0.38) return;
   for (const beast of pack.hit(state.runner, powerOf(streetNow().save))) {
     store(defeat(streetNow().save, beast, Math.floor(state.runner.at.x * 7 + beast.seed * 13 + beast.at.z)));
-    if (beast.boss) state.won = 1.2;
+    if (beast.boss && !climbs(streetNow().save)) state.won = 1.2;
     tell({ shout: beast.boss ? "Victoire !" : `+${traitsOf(beast).coins} écus` });
   }
 }

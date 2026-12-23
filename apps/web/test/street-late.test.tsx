@@ -1,0 +1,167 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { Matrix4, Vector3 } from "three/webgpu";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { lifeOf, spawnHerd } from "../src/ui/street/bestiaire/rules";
+import { BOSSES, speciesOf } from "../src/ui/street/bestiaire/species";
+import { goalText, targetOf } from "../src/ui/street/guide";
+import { ChestPanel } from "../src/ui/street/late/ChestPanel";
+import { canOpen, CHEST_PRICE, missing, openStarChest, RARE, SURE, SURPRISES, WISH, wish } from "../src/ui/street/late/chest";
+import { castClouds, PUFFS } from "../src/ui/street/late/clouds";
+import { StarPanel } from "../src/ui/street/late/StarPanel";
+import { canPick, freeStars, HEARTS_MAX, NO_PICKS, picksIn, pickStar, STAR, starShare, starsOf } from "../src/ui/street/late/stars";
+import { climbed, climbs, floorNow, floorOf, GRAND, guardsOf, PRIZE, prizeOf, towerOpen } from "../src/ui/street/late/tower";
+import { chooseStar, openSurprise, resetStreet, store, streetNow, tell, wishFor } from "../src/ui/street/link";
+import { FRESH, type Save } from "../src/ui/street/quest";
+import { Rank } from "../src/ui/street/Rank";
+import { readSave } from "../src/ui/street/save";
+import { Shop } from "../src/ui/street/ShopPanel";
+import { heartsOf, powerOf } from "../src/ui/street/shop";
+import { QUESTS } from "../src/ui/street/tale/chapters";
+import { defeat } from "../src/ui/street/tale/gains";
+import { PLACES } from "../src/ui/street/tale/places";
+import { STEPS } from "../src/ui/street/tale/ranks";
+
+vi.mock("../src/ui/street/voice", () => ({ say: vi.fn(), hush: vi.fn(), music: vi.fn(), sfx: vi.fn() }));
+const LAST = STEPS.at(-1) ?? 0, DONE: Save = { ...FRESH, tale: QUESTS.length, xp: LAST };
+const den = { x: 0, z: 0, r: 16, boxes: [], floor: () => 0 };
+beforeEach(() => { localStorage.clear(); resetStreet(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+describe("les étoiles du héros", () => {
+  it("viennent après le dernier niveau, une par palier", () => {
+    expect([0, LAST, LAST + STAR - 1, LAST + STAR, LAST + STAR * 3.5].map(starsOf)).toEqual([0, 0, 0, 1, 3]);
+    expect([starShare(LAST), starShare(LAST + STAR * 1.5)]).toEqual([0, 0.5]);
+  });
+  it("se changent en bonus, sans jamais en dépenser plus qu'on n'en a", () => {
+    const rich = { ...DONE, xp: LAST + STAR * 2 }, strong = pickStar(rich, "power"), both = pickStar(strong, "heart");
+    expect([freeStars(rich), freeStars(strong), freeStars(both)]).toEqual([2, 1, 0]);
+    expect(pickStar(both, "purse")).toBe(both);
+    expect([powerOf(both) - powerOf(rich), heartsOf(both) - heartsOf(rich)]).toEqual([1, 1]);
+    expect(canPick({ xp: LAST + STAR * 99, picks: { ...NO_PICKS, heart: HEARTS_MAX } }, "heart")).toBe(false);
+    const [slime] = spawnHerd(den, "slime", 1);
+    if (!slime) throw new Error("pas de gelée");
+    expect(defeat({ ...DONE, picks: { ...NO_PICKS, purse: 2 } }, slime, 1).coins - defeat(DONE, slime, 1).coins).toBe(2);
+  });
+  it("se relisent depuis l'appareil, même abîmées", () => {
+    expect([picksIn({ heart: 99, power: 2 }), picksIn({ heart: -1 }), picksIn("rien"), picksIn(undefined)]).toEqual([{ heart: HEARTS_MAX, power: 2, purse: 0 }, NO_PICKS, NO_PICKS, NO_PICKS]);
+    localStorage.setItem("oe.rue.save", JSON.stringify({ coins: 12, mission: 3 }));
+    expect(readSave()).toMatchObject({ coins: 12, tower: 0, picks: NO_PICKS, dust: 0, dry: 0 });
+  });
+  it("l'écran les fait choisir et mène à la tour", () => {
+    store({ ...DONE, xp: LAST + STAR });
+    const { rerender } = render(<StarPanel save={streetNow().save} />);
+    fireEvent.click(screen.getByRole("button", { name: "Choisir : Plus de force" }));
+    expect(streetNow().save.picks.power).toBe(1);
+    rerender(<StarPanel save={streetNow().save} />);
+    expect(screen.getByText("Joue encore pour gagner la prochaine étoile.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Monter à la tour" }));
+    expect(streetNow().save.track).toBe("tower");
+    rerender(<StarPanel save={FRESH} />);
+    expect(screen.queryByRole("button", { name: "Monter à la tour" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(streetNow().panel).toBeNull();
+  });
+  it("le niveau prévient quand une étoile attend, et s'ouvre au toucher", () => {
+    tell({ playing: true, save: DONE });
+    store({ ...DONE, xp: LAST + STAR });
+    expect(streetNow().shout).toContain("étoile");
+    render(<Rank save={streetNow().save} />);
+    fireEvent.click(screen.getByRole("button", { name: "Niveau 10, 1 étoile à choisir" }));
+    expect(streetNow().panel).toBe("stars");
+    chooseStar(null);
+    expect(streetNow().panel).toBeNull();
+  });
+});
+
+describe("la tour des nuages", () => {
+  it("s'ouvre à la fin de l'histoire", () => {
+    expect([towerOpen(FRESH), towerOpen(DONE), climbs(DONE), climbs({ ...DONE, track: "tower" }), climbs({ ...FRESH, track: "tower" })]).toEqual([false, true, false, true, false]);
+  });
+  it("un même étage est toujours le même ; plus haut, plus de gardiens et plus de vie", () => {
+    expect(floorOf(7)).toEqual(floorOf(7));
+    expect([1, 8, 16, 99].map((n) => floorOf(n).herd.length)).toEqual([3, 4, 5, 6]);
+    expect(floorOf(41).hp).toBeGreaterThan(floorOf(1).hp);
+    for (let n = 1; n < 60; n++) for (const id of floorOf(n).herd) expect(speciesOf(id).animal, `étage ${n}`).toBe(false);
+  });
+  it("tous les cinq étages, un grand monstre, et les dix y passent", () => {
+    expect(Array.from({ length: 10 }, (_, i) => floorOf((i + 1) * GRAND).boss?.id)).toEqual(BOSSES.map((b) => b.id));
+    const [chief] = guardsOf(GRAND * 11, den);
+    expect(chief && [chief.boss, chief.hp === chief.most, lifeOf(chief)]).toEqual([BOSSES[0]?.id, true, 1]);
+    expect(guardsOf(3, den).map((b) => b.id)).toEqual(floorOf(3).herd);
+    expect(guardsOf(3, den).every((b) => lifeOf(b) === 1 && b.hp > speciesOf(b.id).hp)).toBe(true);
+  });
+  it("chaque victoire monte d'un étage et rapporte, sans s'emballer", () => {
+    expect([prizeOf(1), prizeOf(5), prizeOf(49), prizeOf(500)]).toEqual([12, 40, PRIZE.top, PRIZE.top * 2]);
+    expect(climbed(DONE)).toMatchObject({ tower: 1, coins: 12, xp: LAST + PRIZE.xp });
+    expect(climbed({ ...DONE, tower: 4 }).xp).toBe(LAST + PRIZE.xp * 3);
+    expect(floorNow({ ...DONE, tower: 4 })).toBe(5);
+  });
+  it("la boussole mène à la terrasse, puis au gardien le plus proche", () => {
+    const save: Save = { ...DONE, track: "tower" }, world = { place: "wild" as const, folks: [], item: null, plant: () => null, herd: () => null, shore: () => ({ x: 0, z: 0 }) }, guards = guardsOf(1, den);
+    expect(targetOf(save, { ...world, beasts: [] }, { x: 0, z: 0 })?.at).toBe(PLACES.trone);
+    expect(targetOf(save, { ...world, beasts: guards }, { x: 0, z: 0 })?.kind).toBe("beast");
+    expect([goalText(save, "wild"), goalText({ ...save, tower: 4 }, "wild")]).toEqual(["Tour des nuages, étage 1 : bats tous les gardiens", "Tour des nuages, étage 5 : bats le grand monstre"]);
+  });
+  it("les nuages entourent la terrasse sans gêner le combat, et montent haut dans le ciel", () => {
+    const { root, show } = castClouds(42), at = new Vector3(), m = new Matrix4();
+    expect(root.visible).toBe(false);
+    show(true, 1);
+    expect([root.visible, root.rotation.y > 0, root.position.y]).toEqual([true, true, 42]);
+    let top = 0;
+    for (let i = 0; i < PUFFS; i++) { root.getMatrixAt(i, m); at.setFromMatrixPosition(m); top = Math.max(top, at.y); if (at.y < 5) expect(Math.hypot(at.x, at.z)).toBeGreaterThan(PLACES.trone.r + 4); }
+    expect(top).toBeGreaterThan(50);
+  });
+});
+
+describe("les coffres étoilés", () => {
+  const rich: Save = { ...FRESH, coins: 1000 }, commons = SURPRISES.filter((g) => g.chest === "common");
+  it("se paient en écus, et donnent un objet que l'on porte aussitôt", () => {
+    const { save, find } = openStarChest(rich, 0.9, 0);
+    expect([save.coins, find?.dust, save.dry]).toEqual([1000 - CHEST_PRICE, 0, 1]);
+    expect(find && [save.owned, save.worn[find.good.slot]]).toEqual([[find?.good.id], find?.good.id]);
+    expect(openStarChest({ ...rich, coins: CHEST_PRICE - 1 }, 0, 0)).toMatchObject({ find: null, save: { coins: CHEST_PRICE - 1 } });
+  });
+  it("donnent un objet rare selon la chance affichée, et à coup sûr au dixième", () => {
+    expect(openStarChest(rich, RARE - 0.01, 0.99).find?.good.chest).toBe("rare");
+    let save = rich;
+    const found = Array.from({ length: SURE }, () => { const next = openStarChest(save, 0.99, 0); save = next.save; return next.find?.good.chest; });
+    expect(found).toEqual([...Array<string>(SURE - 1).fill("common"), "rare"]);
+    expect(save.dry).toBe(0);
+  });
+  it("changent un doublon en poussière, et dix poussières en l'objet de son choix", () => {
+    const again = openStarChest({ ...rich, owned: [commons[0]?.id ?? ""] }, 0.9, 0);
+    expect([again.find?.dust, again.save.dust, again.save.owned.length]).toEqual([1, 1, 1]);
+    const picked = wish({ ...rich, dust: WISH }, "aurore");
+    expect(picked).toMatchObject({ dust: 0, owned: ["aurore"], worn: { mount: "aurore" } });
+    expect([wish(rich, "aurore"), wish({ ...rich, dust: WISH }, "inconnu").dust]).toEqual([rich, WISH]);
+  });
+  it("ne prennent plus d'écus quand tout est trouvé", () => {
+    const full = { ...rich, owned: SURPRISES.map((g) => g.id) };
+    expect([missing(full).length, canOpen(full), openStarChest(full, 0, 0).find]).toEqual([0, false, null]);
+    render(<ChestPanel save={full} />);
+    expect(screen.getByRole("button", { name: "Tu as tout trouvé !" }).hasAttribute("disabled")).toBe(true);
+  });
+  it("l'écran affiche les chances, ouvre, et laisse choisir", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    store({ ...rich, coins: CHEST_PRICE });
+    tell({ shop: true });
+    const shop = render(<Shop save={streetNow().save} />);
+    fireEvent.click(screen.getByRole("button", { name: "Coffres étoilés" }));
+    expect([streetNow().shop, streetNow().panel]).toEqual([false, "chest"]);
+    shop.unmount();
+    const { rerender } = render(<ChestPanel save={streetNow().save} />);
+    expect(screen.getByText(/Objet simple : 85 %. Objet rare : 15 %, et certain au plus tard dans 10 coffres/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: `Ouvrir un coffre : ${CHEST_PRICE} écus` }));
+    expect(screen.getByRole("status").textContent).toContain("Tenue d'or");
+    fireEvent.click(screen.getByRole("button", { name: "Super !" }));
+    store({ ...streetNow().save, dust: WISH, dry: 9 });
+    rerender(<ChestPanel save={streetNow().save} />);
+    fireEvent.click(screen.getByRole("button", { name: "Choisir : Minuit" }));
+    expect(streetNow().save.owned).toEqual(["or", "minuit"]);
+    expect(openSurprise()).toBeNull();
+    wishFor("caramel");
+    expect(streetNow().save.owned).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(streetNow().panel).toBeNull();
+  });
+});

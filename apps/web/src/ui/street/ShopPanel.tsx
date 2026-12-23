@@ -29,6 +29,7 @@ export function Shop({ save }: { save: Save }) {
         <h2>La boutique de Mélusine</h2>
         <span className="st-price" aria-label={`${save.coins} écus`}>{save.coins}</span>
         <button type="button" className="btn gold" disabled={!worth} onClick={sellLoot}>{worth ? `Vendre butin et poissons : ${worth} écus` : "Rien à vendre"}</button>
+        <button type="button" className="btn gold" onClick={() => tell({ shop: false, panel: "chest" })}>Coffres étoilés</button>
         <button type="button" className="btn" onClick={() => tell({ shop: false })}>Fermer</button>
       </header>
       <ul>{GOODS.filter((good) => !good.gift || save.owned.includes(good.id)).map((good) => <Ware key={good.id} good={good} save={save} />)}</ul>

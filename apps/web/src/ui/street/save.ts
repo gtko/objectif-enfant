@@ -1,5 +1,6 @@
 /** La partie est gardée sur l'appareil : écus, achats, missions, histoire, sac. */
 import { LOOTS } from "./bestiaire/species";
+import { picksIn } from "./late/stars";
 import { LEVELS } from "./missions";
 import { FRESH, type Save } from "./quest";
 import { readCounts } from "./recolte/bag";
@@ -8,14 +9,14 @@ import { campIn } from "./tale/camp";
 
 const KEY = "oe.rue.save";
 export const hasSave = (): boolean => localStorage.getItem(KEY) !== null;
-const COUNTS = ["coins", "mission", "hunt", "potions", "kills", "chore", "tale", "stage", "tally", "xp"] as const;
+const COUNTS = ["coins", "mission", "hunt", "potions", "kills", "chore", "tale", "stage", "tally", "xp", "tower", "dust", "dry"] as const;
 const lootsIn = (raw: unknown): Save["loots"] => (typeof raw === "object" && raw !== null ? Object.fromEntries(Object.entries(raw).filter((e): e is [string, number] => e[0] in LOOTS && Number.isInteger(e[1]) && e[1] > 0)) : {});
 const townsIn = (raw: unknown): string[] => TOWNS.map((t) => t.id as string).filter((id) => id === "valdore" || (Array.isArray(raw) && raw.includes(id)));
 export function readSave(): Save {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Save> | null, save = { ...FRESH, ...kept };
     const sound = COUNTS.every((key) => Number.isInteger(save[key]) && save[key] >= 0) && LEVELS.includes(save.level) && Array.isArray(save.owned);
-    return sound ? { ...save, bag: readCounts(save.bag), album: readCounts(save.album), loots: lootsIn(save.loots), camp: campIn(save.camp), seen: townsIn(save.seen) } : FRESH;
+    return sound ? { ...save, bag: readCounts(save.bag), album: readCounts(save.album), loots: lootsIn(save.loots), camp: campIn(save.camp), picks: picksIn(save.picks), seen: townsIn(save.seen) } : FRESH;
   } catch {
     return FRESH;
   }

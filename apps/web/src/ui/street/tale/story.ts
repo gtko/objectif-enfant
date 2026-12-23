@@ -124,9 +124,10 @@ export function act(save: Save, what: Act): Turn {
   const turn = choose(save, what);
   return { ...turn, save: ripen(turn.save) };
 }
-/** Le suivi suivant de la boussole : histoire, livraisons, chasse ; l'histoire disparaît quand elle est finie. */
+/** Le suivi suivant de la boussole : histoire, livraisons, chasse ; une fois l'histoire finie, la tour des nuages la remplace. */
 export function nextTrack(save: Save): Save["track"] {
   if (save.track === "tale") return "mission";
   if (save.track === "mission") return "hunt";
-  return questNow(save) ? "tale" : "mission";
+  if (save.track === "hunt") return questNow(save) ? "tale" : "tower";
+  return "mission";
 }

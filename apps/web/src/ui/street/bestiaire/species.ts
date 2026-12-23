@@ -107,6 +107,9 @@ export const FRIENDS: readonly Boss[] = [
   { id: "braise", name: "Braise", biome: "montagne", level: 10, kind: "dragonnet", scale: 4, hp: 1, coins: 0, tint: [1.5, 0.75, 0.6] },
   { id: "aurele", name: "Le roi Aurèle", biome: "montagne", level: 10, kind: "feufollet", model: "roi", gait: "float", scale: 1.3, hp: 1, coins: 0, tint: [1.7, 1.3, 1.45] },
   { id: "flocon", name: "Flocon", biome: "montagne", level: 9, kind: "bouquetin", scale: 1.25, hp: 1, coins: 0, tint: [2.3, 2.6, 3.2] },
+  { id: "caramel", name: "Caramel", biome: "montagne", level: 9, kind: "bouquetin", scale: 1.25, hp: 1, coins: 0, tint: [1.5, 0.95, 0.5] },
+  { id: "minuit", name: "Minuit", biome: "montagne", level: 9, kind: "bouquetin", scale: 1.25, hp: 1, coins: 0, tint: [0.35, 0.5, 1.6] },
+  { id: "aurore", name: "Aurore", biome: "montagne", level: 9, kind: "bouquetin", scale: 1.25, hp: 1, coins: 0, tint: [2.7, 1.5, 2.6] },
 ];
 export const bossOf = (id: string | undefined): Boss | undefined => [...BOSSES, ...FRIENDS].find((b) => b.id === id);
 
