@@ -11,7 +11,7 @@ export interface Cast<T> { root: Group; show(state: T, dt: number): void }
 export function castResource(id: string, models: Group, matter: Matter): Cast<Growth> {
   const root = new Group(), body = castProp(models, id, matter);
   root.add(body);
-  let hits = 0, sore = 9, size = 1;
+  let hits = 0, sore = 9, size = 0;
   return {
     root,
     show: (growth, dt) => {

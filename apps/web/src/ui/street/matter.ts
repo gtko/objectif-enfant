@@ -3,6 +3,7 @@ import { Color, DataTexture, DoubleSide, EquirectangularReflectionMapping, Front
 import { cameraViewMatrix, color, float, luminance, mix, mx_noise_float, normalView, positionGeometry, positionLocal, positionViewDirection, positionWorld, sin, smoothstep, texture as sample, time, uniform, uv, vec2, vec3, vec4, vertexColor } from "three/tsl";
 import type { Assets } from "./assets";
 import { ember, flame, spark } from "./fire";
+import { nearMask } from "./region/mist";
 
 interface Look { map?: string; rough?: number; metal?: number; tint?: number; cut?: number; sway?: number; /** Couleur peinte sur les sommets. */ painted?: boolean; /** Lumière qui traverse les feuilles. */ glow?: number }
 const LOOKS: Readonly<Record<string, Look>> = {
@@ -45,7 +46,7 @@ export function mirrorSky(): Texture {
   return t;
 }
 
-export interface MatterOptions { /** Image de lumière à poser. */ light?: "near" | "far"; /** Teinture d'une tenue : l'étoffe prend cette couleur et garde ses plis. */ dye?: number; /** Ombres douces peintes sur les sommets : bâtiments et plantes de la région. */ shade?: boolean; /** Couleur propre à une ville. */ tint?: number }
+export interface MatterOptions { /** Image de lumière à poser. */ light?: "near" | "far"; /** Teinture d'une tenue : l'étoffe prend cette couleur et garde ses plis. */ dye?: number; /** Ombres douces peintes sur les sommets : bâtiments et plantes de la région. */ shade?: boolean; /** Couleur propre à une ville. */ tint?: number; /** Se fond au bord de sa portée (`userData.reach`). */ fade?: boolean }
 export type Matter = (name: string, options?: MatterOptions) => Material;
 
 function water(): Material {
@@ -104,6 +105,7 @@ function dress(l: Look, options: MatterOptions, { texture, sky }: Palette): Mate
   drape(m, l, options, texture);
   if (metal) m.envMap = sky;
   if (light) m.lightMapNode = decode(texture(`light-${light}`));
+  if (options.fade) m.maskNode = nearMask();
   if (sway) m.positionNode = positionLocal.add(breeze(sway, Boolean(shade)));
   return m;
 }
@@ -115,7 +117,7 @@ export function matterOf(texture: Assets["texture"]): Matter {
   const paint = (name: string, options: MatterOptions): Material => special[name]?.() ?? dress(LOOKS[name] ?? {}, options, { texture, sky });
   special.MI_WindowPane = () => new MeshStandardNodeMaterial({ color: 0x4b6274, roughness: 0.15, metalness: 0.3, envMap: sky });
   return (name, options = {}) => {
-    const key = `${name}|${options.light ?? ""}|${options.dye ?? ""}|${options.shade ? "s" : ""}|${options.tint ?? ""}`, known = cache.get(key);
+    const key = `${name}|${options.light ?? ""}|${options.dye ?? ""}|${options.shade ? "s" : ""}${options.fade ? "f" : ""}|${options.tint ?? ""}`, known = cache.get(key);
     if (known) return known;
     const made = paint(name, options);
     made.name = key;

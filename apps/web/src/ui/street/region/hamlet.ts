@@ -123,7 +123,7 @@ function castCity(land: Land, parts: PartsOf, matter: Matter): { root: Group; li
   };
 }
 /** Une ville lointaine n'est pas dessinée. */
-const SEEN = 270;
+const SEEN = 340;
 export function buildHamlets(land: Land, parts: PartsOf, matter: Matter): Hamlets {
   const root = new Group(), towns = everyPiece(land).map((pieces) => castHamlet(land, pieces, parts, matter)), wheels = towns.flatMap((t) => t.spinners), span = castBridge(parts, matter), old = castCity(land, parts, matter), wall = castFresco(land, matter);
   let pull = 0.5, pace = 0.5, up = false, awake = false;

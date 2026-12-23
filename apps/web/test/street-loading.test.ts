@@ -1,7 +1,10 @@
 import { gzipSync } from "node:zlib";
-import { Group, Mesh } from "three/webgpu";
+import { Group, Mesh, type MeshStandardNodeMaterial, Texture } from "three/webgpu";
+import { uniform, vec2 } from "three/tsl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readPack } from "../src/data/pack";
+import { matterOf } from "../src/ui/street/matter";
+import { BAND, farMask, nearMask } from "../src/ui/street/region/mist";
 import { openReveal } from "../src/ui/street/reveal";
 import { QUIET } from "../src/ui/street/wild/quiet";
 import { DEPART } from "../src/ui/street/hero";
@@ -44,5 +47,15 @@ describe("avant l'arrivée du royaume", () => {
     angler.show(null, null, 0.1);
     fox.step(DEPART.at, null, { shown: true, dt: 0.1 });
     expect([pack.step(DEPART, 0.1).hurt, pack.hit(DEPART, 1), pack.resting("a"), harvest.step(DEPART.at, 0.1), harvest.resting("a"), harvest.cut(true), mount.carry("flocon", DEPART, 0.1)]).toEqual([false, [], false, null, false, null, 0]);
+  });
+});
+
+describe("apparaître en douceur", () => {
+  it("l'image d'un arbre lointain et le vrai modèle se relaient ; la portée se lit sur chaque objet", () => {
+    expect(BAND).toBeGreaterThan(5);
+    expect([nearMask(), farMask(vec2(1, 2), uniform(42), uniform(330))].every((n) => (n as { isNode?: boolean }).isNode)).toBe(true);
+    const matter = matterOf(() => new Texture()), faded = matter("Leaves", { shade: true, fade: true }) as MeshStandardNodeMaterial;
+    expect(faded).not.toBe(matter("Leaves", { shade: true }));
+    expect(faded.maskNode).not.toBeNull();
   });
 });

@@ -16,7 +16,7 @@ export const COME = 62, LEAVE = 80, BACK = 50;
 /** Répit après une morsure. */
 const SAFE = 1.5;
 
-interface Band { key: string; arena: Arena; beasts: Beast[]; actors: BeastActor[] }
+interface Band { key: string; arena: Arena; beasts: Beast[]; actors: BeastActor[]; /** Temps depuis l'arrivée : les bêtes grandissent au lieu de surgir. */ age: number }
 export interface Pack {
   readonly beasts: readonly Beast[];
   /** Fait venir un chef ou des gardiens, ou les renvoie. */
@@ -51,7 +51,7 @@ export function openPack(scene: Scene, { herds, models, matter, den, noise, luck
   const open = (key: string, arena: Arena, beasts: Beast[]): void => {
     const actors = beasts.map((b) => castBestiary(b.id, models, matter, b.gold ? GOLDEN : b.boss));
     actors.forEach((a) => { a.root.visible = false; scene.add(a.root); });
-    bands.set(key, { key, arena, beasts, actors });
+    bands.set(key, { key, arena, beasts, actors, age: 0 });
   };
   const close = (key: string): void => { bands.get(key)?.actors.forEach((a) => a.root.removeFromParent()); bands.delete(key); };
   /** Deux fois par seconde : qui arrive, qui s'en va. */
@@ -76,10 +76,12 @@ export function openPack(scene: Scene, { herds, models, matter, den, noise, luck
       let hurt = false, at = hero.at;
       for (const band of bands.values()) {
         const { arena, actors } = band, high = hero.y - arena.floor(hero.at);
+        band.age += dt;
+        const grown = Math.min(1, 0.05 + band.age * 2);
         band.beasts = band.beasts.map((b, i) => {
           const next = hidden ? b : stepBeast(b, arena, hero.at, dt), actor = actors[i];
           hear(b, next, noise);
-          if (actor) { actor.show(next, dt); actor.root.position.y += arena.floor(next.at); actor.root.visible &&= !hidden; }
+          if (actor) { actor.show(next, dt); actor.root.position.y += arena.floor(next.at); actor.root.scale.multiplyScalar(grown); actor.root.visible &&= !hidden; }
           return next;
         });
         if (hidden) continue;
