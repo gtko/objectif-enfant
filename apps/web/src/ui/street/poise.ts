@@ -20,7 +20,7 @@ export function glance(clock: number, luck: number): number {
 }
 export interface Tilt { /** Vers le côté. */ roll: number; /** Vers l'avant. */ pitch: number }
 /** `turn` : vitesse de rotation ; `push` : accélération. Les enfants penchent dans le virage, comme à vélo, mais à peine. */
-export const tiltOf = ({ speed, turn, push }: { speed: number; turn: number; push: number }): Tilt => ({ roll: within(-turn * speed * 0.011, 0.15), pitch: within(push * 0.011, 0.12) });
+export const tiltOf = ({ speed, turn, push }: { speed: number; turn: number; push: number }): Tilt => ({ roll: within(-turn * speed * 0.011, 0.15), pitch: within(push * 0.007, 0.07) });
 
 const UP = new Vector3(0, 1, 0), axis = new Vector3(), above = new Quaternion(), twist = new Quaternion();
 interface Joint { bone: Object3D; share: number; clean: Quaternion }

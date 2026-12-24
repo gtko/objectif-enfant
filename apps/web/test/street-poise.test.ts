@@ -40,8 +40,8 @@ describe("regard", () => {
 
 describe("élan", () => {
   it("penche dans le virage et vers l'avant au départ, avec mesure", () => {
-    expect(tiltOf({ speed: 4, turn: 2, push: 5 })).toEqual({ roll: expect.closeTo(-0.088), pitch: expect.closeTo(0.055) });
-    expect(tiltOf({ speed: 12, turn: -30, push: -90 })).toEqual({ roll: 0.15, pitch: -0.12 });
+    expect(tiltOf({ speed: 4, turn: 2, push: 5 })).toEqual({ roll: expect.closeTo(-0.088), pitch: expect.closeTo(0.035) });
+    expect(tiltOf({ speed: 12, turn: -30, push: -90 })).toEqual({ roll: 0.15, pitch: -0.07 });
   });
   it("un personnage qui démarre se penche, puis se redresse à allure régulière", () => {
     const still = new AnimationClip("Idle_Loop", 1, [new QuaternionKeyframeTrack("Head.quaternion", [0, 1], [0, 0, 0, 1, 0, 0, 0, 1])]), actor = castActor(doll(), [still], () => new MeshBasicMaterial(), { size: 1, head: 1 }), sway = actor.root.children[0];
@@ -52,7 +52,7 @@ describe("élan", () => {
     expect(facingOf(actor.root)).toBeGreaterThan(0.5);
     let z = 0, most = 0;
     for (let i = 0; i < 90; i++) { z += Math.min(4, i * 0.4) / 30; actor.place(0, 0, z, 0); actor.update(1 / 30); most = Math.max(most, sway?.rotation.x ?? 0); }
-    expect(most).toBeGreaterThan(0.04);
+    expect(most).toBeGreaterThan(0.025);
     expect(Math.abs(sway?.rotation.x ?? 1)).toBeLessThan(0.01);
   });
 });
