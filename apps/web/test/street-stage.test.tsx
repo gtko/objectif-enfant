@@ -1,4 +1,4 @@
-import { AnimationClip, Bone, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Texture } from "three/webgpu";
+import { AnimationClip, Bone, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedMesh, type MeshStandardNodeMaterial, Matrix4, Mesh, MeshBasicMaterial, NumberKeyframeTrack, Texture } from "three/webgpu";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pad, resetPad } from "../src/ui/scene/game";
 import { loadAssets, PEOPLE } from "../src/ui/street/assets";
@@ -102,6 +102,10 @@ describe("décor de la rue", () => {
     expect(matter("MI_Peasant", { dye: 0xff0000 })).not.toBe(matter("MI_Peasant"));
     expect(matter("MI_Plaster", { light: "near" })).toMatchObject({ vertexColors: true });
     expect((matter("MI_Vine") as unknown as { color: Color }).color.getHex()).toBe(0xb9f060);
+  });
+  it("la peau garde un peu de lumière à l'ombre, avec ou sans teint choisi ; pas le tissu", () => {
+    const matter = matterOf(() => new Texture()), lit = (name: string, dye?: number): boolean => Boolean((matter(name, dye === undefined ? {} : { dye }) as MeshStandardNodeMaterial).emissiveNode);
+    expect([lit("MI_Superhero_Male"), lit("MI_Superhero_Female", 0xc58a5e), lit("MI_Peasant")]).toEqual([true, true, false]);
   });
 });
 

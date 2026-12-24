@@ -90,6 +90,7 @@ function drape(m: MeshStandardNodeMaterial, l: Look, { dye, tint, shade }: Matte
   if (!FLAT.has(l.map)) m.normalMap = texture(`${l.map}-n`);
   if (dye !== undefined) m.colorNode = l.map.startsWith("Skin") ? skinned(image, dye) : l.map === "Eye" ? iris(image, dye) : l.map.startsWith("Hair") ? dyed(image, dye, 0.94) : dyed(image, dye);
   if (tint !== undefined) m.colorNode = dyed(image, tint, 1);
+  if (l.map.startsWith("Skin")) flush(m, skinned(image, dye ?? TAN));
   if (l.glow) m.emissiveNode = sample(image, uv()).rgb.mul(uniform(m.color)).mul(uniform(l.glow));
   // L'herbe de la campagne prend la lumière du sol qui la porte : sinon elle paraît noire.
   if (shade && l.cut) { m.normalNode = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz; m.colorNode = lush(image).mul(vec4(uniform(m.color), 1)).mul(vec4(1.75, 1.75, 1.6, 1)); }
@@ -137,10 +138,17 @@ function dyed(image: Texture, dye: number, share = 0.72) {
   const raw = sample(image, uv()).rgb;
   return mix(raw, uniform(new Color(dye)).mul(luminance(raw).mul(3.2)), uniform(share));
 }
-/** Couleur de peau : l'image garde ses ombres, ses joues et ses lèvres. */
+/** Teint des habitants. */
+const TAN = 0xd99a6c;
+/** Couleur de peau : l'image garde ses joues et ses lèvres ; ses ombres peintes sont adoucies, car elles rendaient le visage plus sombre que la nuque. */
 function skinned(image: Texture, tone: number) {
   const raw = sample(image, uv()).rgb, light = luminance(raw).div(0.24), warm = raw.div(luminance(raw).max(0.02)).div(vec3(1.75, 0.87, 0.42));
-  return uniform(new Color(tone)).mul(light.pow(0.85)).mul(mix(vec3(1), warm, 0.55));
+  return uniform(new Color(tone)).mul(light.pow(0.45)).mul(mix(vec3(1), warm, 0.55));
+}
+/** La lumière traverse un peu la peau : à l'ombre, le visage reste chaud au lieu de devenir gris, et au soleil il ne blanchit pas. */
+function flush(m: MeshStandardNodeMaterial, skin: ReturnType<typeof skinned>): void {
+  m.colorNode = skin.mul(0.8);
+  m.emissiveNode = skin.mul(vec3(0.34, 0.25, 0.19));
 }
 /** Couleur des yeux : seul l'iris change ; la pupille reste noire et le reflet blanc. */
 function iris(image: Texture, tone: number) {
