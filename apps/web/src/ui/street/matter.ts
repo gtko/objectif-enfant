@@ -5,7 +5,7 @@ import type { Assets } from "./assets";
 import { ember, flame, spark } from "./fire";
 import { nearMask } from "./region/mist";
 
-interface Look { map?: string; rough?: number; metal?: number; tint?: number; cut?: number; sway?: number; /** Couleur peinte sur les sommets. */ painted?: boolean; /** Lumière qui traverse les feuilles. */ glow?: number }
+interface Look { map?: string; rough?: number; metal?: number; tint?: number; cut?: number; sway?: number; /** Couleur peinte sur les sommets. */ painted?: boolean; /** Vêtement : on voit aussi l'intérieur du col et des manches. */ worn?: boolean; /** Lumière qui traverse les feuilles. */ glow?: number }
 const LOOKS: Readonly<Record<string, Look>> = {
   MI_WoodTrim: { map: "WoodTrim", rough: 0.78 }, MI_WoodTrim_Wear: { map: "WoodTrim", rough: 0.85, tint: 0xe9ddcf },
   MI_RockTrim: { map: "RockTrim", rough: 0.9 }, MI_Plaster: { map: "Plaster", rough: 0.92, tint: 0xfff6e6 },
@@ -20,7 +20,7 @@ const LOOKS: Readonly<Record<string, Look>> = {
   Bark_TwistedTree: { map: "BarkTwisted", rough: 0.9 }, Leaves_TwistedTree: { map: "LeafTwisted", rough: 0.8, tint: 0xffd0e8, glow: 0.25, cut: 0.4, sway: 0.05 }, Bark_DeadTree: { map: "BarkDead", rough: 0.9 },
   Rocks: { map: "Rocks", rough: 0.9, glow: 0.45 }, Mushrooms: { map: "Mushrooms", rough: 0.6 }, MI_Page_Empty: { rough: 0.9, tint: 0xf3e2ba },
   MI_Beast: { rough: 0.8, painted: true }, MI_Gloss: { rough: 0.14, painted: true }, MI_Gold: { rough: 0.28, metal: 0.9, painted: true }, MI_Steel: { rough: 0.35, metal: 0.8, painted: true },
-  MI_Ranger: { map: "Ranger", rough: 0.75 }, MI_Peasant: { map: "Peasant", rough: 0.85 }, MI_Superhero_Male: { map: "SkinM", rough: 0.55 }, MI_Superhero_Female: { map: "SkinF", rough: 0.55 },
+  MI_Ranger: { map: "Ranger", rough: 0.75, worn: true }, MI_Peasant: { map: "Peasant", rough: 0.85, worn: true }, MI_Superhero_Male: { map: "SkinM", rough: 0.55 }, MI_Superhero_Female: { map: "SkinF", rough: 0.55 },
   MI_Mouth: { rough: 0.45, painted: true }, MI_Eyes: { map: "Eye", rough: 0.15 }, MI_Hair_1: { map: "Hair1", rough: 0.6 }, MI_Hair_2: { map: "Hair2", rough: 0.6 },
 };
 /** Ces textures n'ont pas de carte de relief. */
@@ -100,9 +100,11 @@ function lush(image: Texture) {
   const raw = sample(image, uv());
   return vec4(mix(color(0x466f20), raw.rgb, smoothstep(0.015, 0.14, luminance(raw.rgb))), raw.a);
 }
+/** Feuilles, vêtements et toits de la région se voient des deux côtés. */
+const sidesOf = ({ cut, worn, painted }: Look, shade: boolean): typeof DoubleSide | typeof FrontSide => (cut || worn || (shade && painted) ? DoubleSide : FrontSide);
 function dress(l: Look, options: MatterOptions, { texture, sky }: Palette): Material {
   const { light, shade } = options, { tint = 0xffffff, rough = 0.8, metal = 0, cut = 0, sway } = l;
-  const m = new MeshStandardNodeMaterial({ color: tint, roughness: rough, metalness: metal, vertexColors: Boolean(light) || (Boolean(l.painted) && options.dye === undefined) || Boolean(shade), side: cut || (shade && l.painted) ? DoubleSide : FrontSide, alphaTest: cut });
+  const m = new MeshStandardNodeMaterial({ color: tint, roughness: rough, metalness: metal, vertexColors: Boolean(light) || (Boolean(l.painted) && options.dye === undefined) || Boolean(shade), side: sidesOf(l, Boolean(shade)), alphaTest: cut });
   drape(m, l, options, texture);
   if (metal) m.envMap = sky;
   if (light) m.lightMapNode = decode(texture(`light-${light}`));
