@@ -4,24 +4,24 @@ body.w-on { overflow: hidden; overscroll-behavior: none; }
 .w-game .k-section, body.w-on .k-section { padding: 22px; border-radius: 28px; background: var(--panel); }
 .w-look { position: fixed; inset: 0; z-index: 0; touch-action: none; cursor: grab; }
 /* En jeu, l'en-tête se fait tout petit : la vallée d'abord. */
-body.w-on .k-page::before { display: none; }
-body.w-on .k-header { position: relative; z-index: 2; width: fit-content; max-width: 100%; padding: 6px; gap: 10px; border-radius: 28px; background: var(--panel); }
-body.w-on .k-header .k-salut, body.w-on .k-header .k-hello > button { display: none; }
-body.w-on .k-header h1 { font-size: 16px; }
+body.w-on .k-header { position: relative; z-index: 2; justify-content: flex-start; }
+body.w-on .k-id { padding: 4px 16px 4px 6px; }
+body.w-on .k-header .k-hello > button { display: none; }
+body.w-on .k-header h1 { font-size: 21px; }
 body.w-on .k-header .avatar { width: 40px !important; height: 40px !important; }
-body.w-on .k-header .k-wallet { min-height: 40px; font-size: 19px; padding: 4px 16px 4px 8px; }
+body.w-on .k-header .k-wallet { min-height: 48px; font-size: 22px; padding: 4px 16px 4px 8px; }
 body.w-on .k-page { gap: 10px; }
 .w-score { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
-.w-score span, .w-score button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 4px 16px 4px 12px; border-radius: 22px; border: 0; background: linear-gradient(#3B2894, #24156A); color: var(--ink); font: 700 19px/1 var(--font-text); }
+.w-score span, .w-score button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 4px 16px 4px 12px; border-radius: 22px; border: 0; background: #fff; color: var(--ink); font: 700 19px/1 var(--font-text); }
 .w-score small { font-size: 15px; font-weight: 500; }
 .w-score button { pointer-events: auto; cursor: pointer; font-size: 16px; padding: 4px 16px; margin-left: auto; }
-.w-score button[aria-pressed="false"] { background: rgba(27, 13, 80, .92); color: #fff; }
+.w-score button[aria-pressed="false"] { background: rgba(13, 58, 76, .92); color: #fff; }
 .w-gem { width: 16px; height: 22px; background: linear-gradient(120deg, #b8fbff 45%, #1cc3ee 46%); clip-path: polygon(50% 0, 100% 45%, 50% 100%, 0 45%); }
 .w-chest { width: 24px; height: 18px; border-radius: 6px 6px 3px 3px; background: linear-gradient(#ffb74d 0 38%, #7a4319 38% 48%, #d9843a 48%); box-shadow: inset 0 0 0 2px #7a4319; }
 .w-foe { width: 22px; height: 18px; border-radius: 12px 12px 6px 6px; background: radial-gradient(circle at 32% 48%, #14204a 0 2.4px, transparent 3px), radial-gradient(circle at 68% 48%, #14204a 0 2.4px, transparent 3px), #7be04a; }
 .w-note {
   position: relative; z-index: 1; width: fit-content; max-width: 100%; margin: 14px auto 0; padding: 9px 18px; border-radius: 16px; pointer-events: none;
-  background: rgba(27, 13, 80, .92); color: #fff; font-weight: 700; text-align: center;
+  background: rgba(13, 58, 76, .92); color: #fff; font-weight: 700; text-align: center;
 }
 .w-stick {
   position: fixed; z-index: 3; left: max(22px, env(safe-area-inset-left)); bottom: calc(118px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%;

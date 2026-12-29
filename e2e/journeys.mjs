@@ -14,6 +14,8 @@ import { startWorker } from './worker.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = 8799;
 const STEP_TIMEOUT_MS = 15_000;
+/** La tablette dessine « Aventure » et « Héros » en 3D ; sans carte graphique (CI), préparer la scène bloque la page plus de 10 s. */
+const TABLET_TIMEOUT_MS = 45_000;
 const CHROME = process.env.CHROME_PATH ?? ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(existsSync);
 
 if (!existsSync(join(root, 'apps', 'web', 'dist', 'index.html'))) {
@@ -36,9 +38,9 @@ async function check(name, fn) {
 }
 
 /** Contexte isolé (un appareil) qui bloque toute requête hors du Worker local. */
-async function device(browser, base, viewport) {
+async function device(browser, base, viewport, timeout = STEP_TIMEOUT_MS) {
   const ctx = await browser.newContext({ viewport, locale: 'fr-FR', timezoneId: 'Europe/Paris' });
-  ctx.setDefaultTimeout(STEP_TIMEOUT_MS);
+  ctx.setDefaultTimeout(timeout);
   await ctx.route('**/*', (route) => (route.request().url().startsWith(base) || route.request().url().startsWith('data:') ? route.continue() : route.abort()));
   return ctx.newPage();
 }
@@ -83,7 +85,7 @@ try {
   });
 
   await check('la tablette de l’enfant s’appaire et voit ses 49 points', async () => {
-    tablet = await device(browser, server.base, { width: 1024, height: 768 });
+    tablet = await device(browser, server.base, { width: 1024, height: 768 }, TABLET_TIMEOUT_MS);
     await tablet.goto(server.base);
     await tablet.getByText('Je suis un enfant').click();
     await tablet.getByPlaceholder('••••••').fill(code);

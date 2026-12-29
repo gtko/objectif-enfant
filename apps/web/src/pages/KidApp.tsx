@@ -8,7 +8,7 @@ import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen
 import { tickedText } from "../ui/auto";
 import { deltaLabel, deltaTone, methodWords, positiveMood } from "../ui/positive";
 import { kidNews, seenNow, type Seen } from "../ui/progress";
-import { KidPlanet, Planet } from "../ui/Space";
+import { pathShare, Pips, Trail } from "../ui/Trail";
 import { usePlace, type Place } from "../ui/scene/store";
 import { JokerCard } from "./KidJokers";
 import { KidHero } from "./KidHero";
@@ -188,14 +188,15 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
 function KidHeader({ child, onProgress }: { child: Child; onProgress: () => void }) {
   return (
     <header className="k-header">
-      <Avatar child={child} size={60} />
-      <div className="k-hello">
-        <span className="k-salut">Salut</span>
-        <h1>{child.name} !</h1>
-        <LevelChip child={child} onOpen={onProgress} />
+      <div className="k-id">
+        <Avatar child={child} size={60} />
+        <div className="k-hello">
+          <h1>{child.name} !</h1>
+          <LevelChip child={child} onOpen={onProgress} />
+        </div>
       </div>
       <span className="k-wallet" aria-label={`Ma cagnotte : ${child.wallet} points`}>
-        <Coin size={26} />
+        <Coin size={40} />
         {child.wallet}
       </span>
     </header>
@@ -212,7 +213,7 @@ function HomeTab({ home, onPick, onShop, onTick, onGive }: HomeTabProps) {
   const wishes = rewards.filter((r) => r.id !== child.targetRewardId);
   return (
     <div className="k-home">
-      <WeekCard child={child} family={family} tip={savingsTip(home)} />
+      <WeekCard child={child} family={family} goal={rewards.find((r) => r.id === child.targetRewardId)} tip={savingsTip(home)} />
       <GoalCard home={home} onPick={onPick} onShop={onShop} />
       <Missions missions={home.missions} paused={!week || week.paused} auto={family.autoClaims} onClaim={onTick} onCancel={onTick} />
       <JokerCard jokers={week?.jokers} privilege={family.jokerPrivilege} daily={words.daily} />
@@ -257,7 +258,7 @@ function GoalCard({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward)
     if (rewards.length === 0) return null;
     return (
       <button type="button" className="k-goal empty" onClick={onShop}>
-        <span className="k-goal-pic"><Planet color="#2FBF85" ring /><Art value={artValue("mascot-think")} size={84} /></span>
+        <span className="k-goal-pic"><Art value={artValue("mascot-think")} size={112} /></span>
         <span className="k-goal-text">
           <span className="k-goal-title">Choisis ton objectif</span>
           <span className="k-goal-count">Ouvre la boutique et épingle la récompense qui te fait rêver.</span>
@@ -268,7 +269,7 @@ function GoalCard({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward)
   const price = priceOf(goal);
   return (
     <button type="button" className="k-goal" aria-label={`Mon objectif : ${goal.title}`} onClick={() => onPick(goal)}>
-      <span className="k-goal-pic"><Planet color="#FF9A4D" ring /><RewardPic reward={goal} size={84} /></span>
+      <span className="k-goal-pic"><RewardPic reward={goal} size={112} /></span>
       <span className="k-goal-text">
         <span className="k-goal-eyebrow">Mon objectif</span>
         <span className="k-goal-title">{goal.title}</span>
@@ -299,7 +300,8 @@ function ShopTab({ home, onPick }: { home: KidHome; onPick: (r: Reward) => void 
   );
 }
 
-function WeekCard({ child, family, tip }: { child: Child; family: Family; tip: string | null }) {
+/** Le sentier vers l'objectif : la cagnotte fait avancer l'enfant, les points de la période s'affichent au départ. */
+function WeekCard({ child, family, goal, tip }: { child: Child; family: Family; goal: Reward | undefined; tip: string | null }) {
   const week = child.week;
   const { period } = rhythmWords(family);
   if (!week) {
@@ -319,14 +321,22 @@ function WeekCard({ child, family, tip }: { child: Child; family: Family; tip: s
   const mood = week.jokers ? positiveMood(week.score, week.max, period) : weekMood(week.score, week.max, period);
   return (
     <section className="k-week">
-      <KidPlanet child={child} score={{ value: week.score, max: week.max }} size={340}>
-        <div className="k-score"><span className="big-number">{week.score}</span><span className="k-ring-max">sur {week.max}</span></div>
-      </KidPlanet>
+      <div className="k-week-top">
+        <h2>{mood.text}</h2>
+        <div className="k-score" role="img" aria-label={`${week.score} sur ${week.max}`}>
+          <p><span className="big-number">{week.score}</span> sur {week.max} points</p>
+          <Pips value={week.score} max={week.max} />
+        </div>
+      </div>
+      <Trail child={child} photo={assetUrl(child.avatarUrl)} share={goal ? pathShare(child.wallet, priceOf(goal)) : 0}
+        end={goal ? { emoji: goal.emoji, url: assetUrl(goal.imageUrl) } : { emoji: artValue("rw-gift"), url: null }} />
       <div className="k-week-text">
-        <Mascot pose={mood.pose} size={72} bubble={mood.text} />
+        <Art value={artValue(`mascot-${mood.pose}`)} size={92} className="mascot-img" />
+        <div>
         <p className="muted small">Bilan dans {countdown(week.endAt)} : tes points iront dans ta cagnotte.</p>
         <p className="muted small">Ta cagnotte vaut environ {pointsValue(child.wallet, family)}.</p>
         {tip && <p className="k-tip"><Art value={artValue("mascot-coins")} size={32} />{tip}</p>}
+        </div>
       </div>
     </section>
   );

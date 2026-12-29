@@ -95,7 +95,7 @@ export function artLabel(value: string | null | undefined): string {
   return value;
 }
 
-/** La couleur d'un enfant en variable CSS : sa planète et la lueur de sa tablette. */
+/** La couleur d'un enfant en variable CSS : son galet sur le sentier et sa colline. */
 export const kidTint = (hex: string): Record<string, string> => ({ "--kid": hex });
 
 /** Fond pastel tiré d'une couleur #rrggbb (mélange avec du blanc). */

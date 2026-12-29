@@ -6,7 +6,7 @@
 .h-veil { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #fff; font-weight: 700; pointer-events: none; }
 .h-plate, .h-foe { position: absolute; top: 14px; left: 14px; pointer-events: none; background: var(--panel); border-radius: 22px; padding: 10px 18px; }
 .h-plate { display: flex; flex-direction: column; font-weight: 600; font-size: 15px; }
-.h-plate h2, .h-foe h2 { font-size: 17px; }
+.h-plate h2, .h-foe h2 { font-size: 24px; }
 .h-plate span { color: var(--muted); }
 .h-foe { left: auto; right: 14px; width: min(320px, calc(100% - 28px)); display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; }
 .h-foe .bar { height: 16px; }
@@ -26,13 +26,13 @@
 .h-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .h-moves .btn.ghost { grid-column: 1 / -1; --face: var(--glass); }
 .h-big { min-height: 72px; font-size: 21px; flex-wrap: wrap; }
-.h-big.coral { --face: var(--coral-strong); --on: #fff; }
+.h-big.coral { --face: var(--coral-strong); --edge: #962205; --on: #fff; }
 .h-pips { display: inline-flex; gap: 4px; }
-.h-pips i { width: 10px; height: 10px; border-radius: 50%; background: rgba(43, 18, 0, .25); }
-.h-pips i.on { background: var(--night); }
+.h-pips i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, .4); }
+.h-pips i.on { background: #fff; }
 
 .h-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 22px; border-radius: var(--radius); background: var(--panel); box-shadow: var(--rim); }
-.h-mood { font-family: var(--font-title); font-size: 16px; font-weight: 700; }
+.h-mood { font-family: var(--font-title); font-size: 22px; font-weight: 700; }
 .h-gauge { display: grid; grid-template-columns: 66px 1fr 62px; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
 .h-gauge b { text-align: right; font-variant-numeric: tabular-nums; }
 .h-gauge .bar, .h-growth .bar { height: 16px; }

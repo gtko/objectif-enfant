@@ -2,7 +2,6 @@ import { useState, type FormEvent } from "react";
 import { api, ApiError, tokenStore } from "../data/api";
 import { artValue } from "../ui/art";
 import { Art, Mascot } from "../ui/components";
-import { Planet } from "../ui/Space";
 import { usePlace } from "../ui/scene/store";
 import { PasswordField } from "../ui/PasswordField";
 import "./kid.css";
@@ -82,17 +81,17 @@ export function Welcome({ onLogged }: { onLogged: () => void }) {
   );
 }
 
-/** Animaux sur leur planète, autour du titre sur grand écran : clé, position en %, taille et couleur. Décoratifs. */
-const FLOATERS: ReadonlyArray<readonly [string, number, number, number, string]> = [
-  ["av-fox", 6, 8, 150, "#4C8DFF"], ["av-octopus", 11, 41, 112, "#FFC94D"], ["av-robot", 2.5, 63, 136, "#FF7AB6"],
-  ["av-dino", 82, 9, 146, "#FF9A4D"], ["av-unicorn", 80, 42, 116, "#8E62F5"], ["av-penguin", 85, 69, 140, "#2ED3A0"],
+/** Animaux autour du titre sur grand écran : clé, position en % et taille. Décoratifs. */
+const FLOATERS: ReadonlyArray<readonly [string, number, number, number]> = [
+  ["av-fox", 6, 8, 150], ["av-octopus", 11, 41, 112], ["av-robot", 2.5, 63, 136],
+  ["av-dino", 82, 9, 146], ["av-unicorn", 80, 42, 116], ["av-penguin", 85, 69, 140],
 ];
 
 function Floaters() {
   return (
     <div className="w-float" aria-hidden="true">
-      {FLOATERS.map(([key, left, top, size, color]) => (
-        <span key={key} className="w-item" style={{ left: `${left}%`, top: `${top}%`, width: size }}><Planet color={color} /><Art value={artValue(key)} size={size * 0.62} /></span>
+      {FLOATERS.map(([key, left, top, size]) => (
+        <span key={key} className="w-item" style={{ left: `${left}%`, top: `${top}%`, width: size }}><Art value={artValue(key)} size={size} /></span>
       ))}
     </div>
   );

@@ -4,10 +4,11 @@ Toutes les nouveautés d'Objectif Enfant, version par version.
 
 ## [À venir]
 
-### Mission spatiale : une interface toute neuve
-- Toute l'app part dans l'espace : **ciel étoilé, nébuleuses et planètes**, sur la tablette des enfants comme chez les parents. Finis le parchemin et l'ardoise.
-- **Chaque enfant a sa planète**, à sa couleur. Une orbite lumineuse se referme autour d'elle à mesure que les points montent.
-- L'**objectif** devient une planète à atteindre, avec le chemin qu'il reste à faire.
+### Le sentier : une interface toute neuve
+- Toute l'app passe **au grand jour** : ciel bleu, collines, cartes blanches et gros boutons, sur la tablette des enfants comme chez les parents. Finis le parchemin et l'ardoise.
+- Sur l'écran « Moi », l'enfant avance sur **un sentier jusqu'à son objectif** : plus sa cagnotte grandit, plus il s'approche de sa récompense.
+- Les points de la journée ou de la semaine se lisent d'un coup d'œil, en **galets dorés**.
+- Chez les parents, **chaque enfant a sa colline**, à sa couleur, avec les boutons rapides juste dessous. Sur ordinateur, le menu est dans une colonne à gauche.
 - Les missions, la boutique, le héros, les règles et les réglages ont tous été redessinés, avec des images plus grandes et mieux détourées.
 - Le monde en 3D ne se charge que dans l'onglet **« Aventure »** : les autres écrans ne le font plus tourner derrière eux.
 
