@@ -8,6 +8,7 @@ import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen
 import { tickedText } from "../ui/auto";
 import { deltaLabel, deltaTone, methodWords, positiveMood } from "../ui/positive";
 import { kidNews, seenNow, type Seen } from "../ui/progress";
+import { KidPlanet, Planet } from "../ui/Space";
 import { usePlace, type Place } from "../ui/scene/store";
 import { JokerCard } from "./KidJokers";
 import { KidHero } from "./KidHero";
@@ -211,11 +212,11 @@ function HomeTab({ home, onPick, onShop, onTick, onGive }: HomeTabProps) {
   const wishes = rewards.filter((r) => r.id !== child.targetRewardId);
   return (
     <div className="k-home">
-      <GoalCard home={home} onPick={onPick} onShop={onShop} />
       <WeekCard child={child} family={family} tip={savingsTip(home)} />
+      <GoalCard home={home} onPick={onPick} onShop={onShop} />
+      <Missions missions={home.missions} paused={!week || week.paused} auto={family.autoClaims} onClaim={onTick} onCancel={onTick} />
       <JokerCard jokers={week?.jokers} privilege={family.jokerPrivilege} daily={words.daily} />
       {home.streak && <StreakCard streak={home.streak} when={interestWhen(family)} />}
-      <Missions missions={home.missions} paused={!week || week.paused} auto={family.autoClaims} onClaim={onTick} onCancel={onTick} />
       <KidPot pot={home.pot} child={child} period={words.period} onGive={onGive} />
       <div className="k-col">
         <Wishes title="Mes envies" rewards={wishes.slice(0, HOME_WISHES)} child={child} redemptions={home.redemptions} onPick={onPick} />
@@ -256,7 +257,7 @@ function GoalCard({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward)
     if (rewards.length === 0) return null;
     return (
       <button type="button" className="k-goal empty" onClick={onShop}>
-        <Art value={artValue("mascot-think")} size={64} />
+        <span className="k-goal-pic"><Planet color="#2FBF85" ring /><Art value={artValue("mascot-think")} size={84} /></span>
         <span className="k-goal-text">
           <span className="k-goal-title">Choisis ton objectif</span>
           <span className="k-goal-count">Ouvre la boutique et épingle la récompense qui te fait rêver.</span>
@@ -267,7 +268,7 @@ function GoalCard({ home, onPick, onShop }: { home: KidHome; onPick: (r: Reward)
   const price = priceOf(goal);
   return (
     <button type="button" className="k-goal" aria-label={`Mon objectif : ${goal.title}`} onClick={() => onPick(goal)}>
-      <RewardPic reward={goal} size={84} />
+      <span className="k-goal-pic"><Planet color="#FF9A4D" ring /><RewardPic reward={goal} size={84} /></span>
       <span className="k-goal-text">
         <span className="k-goal-eyebrow">Mon objectif</span>
         <span className="k-goal-title">{goal.title}</span>
@@ -316,15 +317,11 @@ function WeekCard({ child, family, tip }: { child: Child; family: Family; tip: s
     );
   }
   const mood = week.jokers ? positiveMood(week.score, week.max, period) : weekMood(week.score, week.max, period);
-  const pct = week.max > 0 ? Math.min(100, Math.round((week.score / week.max) * 100)) : 0;
   return (
     <section className="k-week">
-      <div className="k-ring" role="img" aria-label={`${week.score} sur ${week.max}`} style={{ ["--pct" as string]: `${pct}%` }}>
-        <div className="k-ring-in" aria-hidden="true">
-          <span className="big-number">{week.score}</span>
-          <span className="k-ring-max">sur {week.max}</span>
-        </div>
-      </div>
+      <KidPlanet child={child} score={{ value: week.score, max: week.max }} size={340}>
+        <div className="k-score"><span className="big-number">{week.score}</span><span className="k-ring-max">sur {week.max}</span></div>
+      </KidPlanet>
       <div className="k-week-text">
         <Mascot pose={mood.pose} size={72} bubble={mood.text} />
         <p className="muted small">Bilan dans {countdown(week.endAt)} : tes points iront dans ta cagnotte.</p>

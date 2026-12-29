@@ -189,13 +189,14 @@ describe("<KidApp>", () => {
     await waitFor(() => expect(target).toHaveBeenCalledWith(null));
   });
 
-  it("épingle l'objectif en haut avec sa tirelire, et le retire des envies", async () => {
+  it("épingle l'objectif sous la planète avec sa tirelire, et le retire des envies", async () => {
     await mount(home({ child: child({ targetRewardId: "b" }) }));
     const goal = screen.getByRole("button", { name: "Mon objectif : Récompense b" });
     expect(goal.textContent).toContain("60 / 200 pts");
     expect(goal.textContent).toContain("encore 140 pts, environ 3 semaines");
     expect((goal.querySelector(".bar > span") as HTMLElement).style.width).toBe("30%");
-    expect(document.querySelector(".k-home")?.firstElementChild).toBe(goal);
+    // juste après la planète de l'enfant, avant tout le reste
+    expect(document.querySelector(".k-home")?.children[1]).toBe(goal);
     expect(within(screen.getByRole("region", { name: "Mes envies" })).queryByText("Récompense b")).toBeNull();
     fireEvent.click(goal);
     expect(screen.getByRole("dialog", { name: "Récompense b" })).toBeTruthy();

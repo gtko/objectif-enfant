@@ -95,8 +95,8 @@ export function artLabel(value: string | null | undefined): string {
   return value;
 }
 
-/** Les teintes d'un enfant, en variables CSS : sa couleur, l'aplat de ses cartes et le fond de sa tablette. */
-export const kidTint = (hex: string): Record<string, string> => ({ "--kid": hex, "--kid-soft": pastel(hex, 0.62), "--kid-wash": pastel(hex, 0.84) });
+/** La couleur d'un enfant en variable CSS : sa planète et la lueur de sa tablette. */
+export const kidTint = (hex: string): Record<string, string> => ({ "--kid": hex });
 
 /** Fond pastel tiré d'une couleur #rrggbb (mélange avec du blanc). */
 export function pastel(hex: string, whiteRatio = 0.82): string {

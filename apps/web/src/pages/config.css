@@ -2,8 +2,8 @@
 .c-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .c-head-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 /* En-tête d'onglet : posé sur le fond, sans carte autour. */
-.c-banner { background: none; padding: 4px 4px 0; border-radius: 0; }
-.c-banner h2 { font-size: 32px; }
+.c-banner { background: none; box-shadow: none; padding: 4px 4px 0; border-radius: 0; }
+.c-banner h2 { font-size: 24px; }
 .c-section .empty-state { padding: 12px 8px 4px; }
 .c-section .empty-state .art { width: 104px; height: 104px; }
 
@@ -15,25 +15,25 @@
 .c-item-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 700; line-height: 1.25; }
 .c-item > .pill { white-space: nowrap; }
 .c-item > .btn.small { padding: 8px 14px; font-size: 14px; }
-.c-preview { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 22px; background: var(--blue-soft); flex-wrap: wrap; }
+.c-preview { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 22px; background: var(--glass); flex-wrap: wrap; }
 
 /* Boutique : l'illustration en grand, puis le nom et le prix */
 .c-rewards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.c-reward { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; cursor: pointer; color: var(--ink); padding: 8px 8px 16px; transition: transform .25s var(--spring); }
+.c-reward { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; cursor: pointer; color: var(--ink); padding: 8px 8px 16px; box-shadow: var(--rim); transition: transform .25s var(--spring); }
 .c-reward > :not(.c-pic, .c-flag) { margin-left: 8px; margin-right: 8px; }
 .c-pic { align-self: stretch; display: grid; place-items: center; height: 132px; border-radius: 22px; background: var(--soft); margin-bottom: 6px; overflow: hidden; }
 .c-pic .art { transition: transform .35s var(--spring); }
 @media (hover: hover) { .c-reward:hover { transform: translateY(-3px); } .c-reward:hover .c-pic .art { transform: scale(1.1) rotate(-3deg); } }
 .c-reward:active { transform: scale(.98); }
 .c-reward.off .c-pic, .c-reward.off .c-reward-title { opacity: .5; }
-.c-reward-title { font-family: var(--font-title); font-size: 18px; font-weight: 700; line-height: 1.15; }
+.c-reward-title { font-family: var(--font-text); font-size: 18px; font-weight: 800; line-height: 1.15; }
 .c-price { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .c-euros, .c-old { font-weight: 600; color: var(--muted); font-size: 14px; }
-.c-flag { position: absolute; z-index: 1; top: 16px; right: 16px; background: var(--ink); color: #fff; }
+.c-flag { position: absolute; z-index: 1; top: 16px; right: 16px; background: #fff; color: #24156A; }
 .c-photo { object-fit: cover; border-radius: 16px; }
 .c-pic .c-photo { width: 100%; height: 100%; border-radius: 0; }
 .c-suggest { padding: 12px 16px; border-radius: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.c-advice { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 22px; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.c-advice, .c-advice.pill { background: #56376F; display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 22px; font-size: 15px; font-weight: 600; line-height: 1.35; }
 
 /* Achats */
 .c-purchases { gap: 12px; }
@@ -43,18 +43,18 @@
 .c-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 /* Projet de famille (cagnotte commune) */
-.c-pot { background: var(--mint-soft); }
+.c-pot { box-shadow: inset 0 0 0 2px rgba(77, 226, 165, .55); }
 .c-pot .muted { color: var(--mint-text); }
-.c-pot .bar { background: #fff; height: 16px; }
+.c-pot .bar { height: 16px; }
 .c-pot .bar > span { background: var(--mint); }
 .c-pot-shares { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.c-pot-shares .pill { white-space: normal; background: #fff; }
-.btn.c-pot-cancel { align-self: flex-start; --face: #fff; }
+.c-pot-shares .pill { white-space: normal; background: var(--chip); }
+.btn.c-pot-cancel { align-self: flex-start; --face: var(--glass); }
 
 /* Réglages */
 .c-days { display: flex; flex-wrap: wrap; gap: 6px; }
 .c-day { border: 0; background: var(--soft); color: var(--muted); border-radius: 14px; font-size: 14px; font-weight: 700; cursor: pointer; min-width: 52px; min-height: 46px; }
-.c-day[aria-pressed="true"] { background: var(--blue); color: #fff; }
+.c-day[aria-pressed="true"] { background: var(--accent); color: var(--night); }
 .c-day:disabled { cursor: not-allowed; opacity: .75; }
 .c-parent { flex-wrap: wrap; }
 .c-parent-email { font-weight: 500; overflow-wrap: anywhere; }
@@ -68,12 +68,12 @@
 @media (min-width: 1100px) {
   .c-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
   .c-rules > .c-advice { grid-column: 1 / -1; }
-  .c-settings { max-width: 980px; }
+  .c-settings { max-width: 980px; width: 100%; margin: 0 auto; }
   .c-settings > .c-section { display: grid; grid-template-columns: 250px minmax(0, 1fr); column-gap: 40px; row-gap: 0; padding: 28px; }
   .c-settings > .c-section > * { grid-column: 2; margin-top: 18px; }
   .c-settings > .c-section > .c-head { grid-column: 1; grid-row: 1 / span 14; margin: 0; flex-direction: column; align-items: flex-start; align-self: start; flex-wrap: nowrap; }
   .c-settings > .c-section > .c-head .c-head-text { flex: none; }
   .c-settings > .c-section > .c-head + * { margin-top: 0; }
   .c-settings > .c-section > .btn { justify-self: start; }
-  .c-save { position: sticky; z-index: 5; align-self: flex-end; bottom: 24px; min-width: 220px; box-shadow: var(--shadow-pop); }
+  .c-save { position: sticky; z-index: 5; align-self: flex-end; bottom: 116px; min-width: 220px; box-shadow: var(--shadow-pop); }
 }

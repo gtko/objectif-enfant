@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import confetti from "canvas-confetti";
 import {
-  Art, Avatar, Bar, buzz, celebrate, chime, Coin, ColorPicker, COLORS, EmojiPicker, EmptyState, FALLBACK_EMOJIS, IconPicker, Mascot, Modal, Ring, Toast,
+  Art, Avatar, Bar, buzz, celebrate, chime, Coin, ColorPicker, COLORS, EmojiPicker, EmptyState, FALLBACK_EMOJIS, IconPicker, Mascot, Modal, Toast,
   useToast,
 } from "../src/ui/components";
 import { ART_SRC, AVATAR_KEYS, BEHAVIOR_KEYS, REWARD_KEYS, pastel } from "../src/ui/art";
@@ -150,11 +150,8 @@ describe("<IconPicker>", () => {
 });
 
 describe("composants existants restylés", () => {
-  it("Ring et Bar", () => {
-    const { container } = render(<><Ring value={42} max={50} /><Bar value={30} max={60} /><Bar value={1} max={0} /></>);
-    expect(container.querySelector(".big")?.textContent).toBe("42");
-    expect(screen.getByText("sur 50")).toBeTruthy();
-    expect(container.querySelectorAll("circle")[1]?.getAttribute("stroke")).toBe("#2A54F5");
+  it("Bar", () => {
+    const { container } = render(<><Bar value={30} max={60} /><Bar value={1} max={0} /></>);
     const bars = container.querySelectorAll<HTMLElement>(".bar > span");
     expect(bars[0]?.style.width).toBe("50%");
     expect(bars[1]?.style.width).toBe("0%");
@@ -199,7 +196,7 @@ describe("composants existants restylés", () => {
 describe("célébration", () => {
   it("lance des confettis aux couleurs de Pépite et fait vibrer si possible", () => {
     celebrate();
-    expect(vi.mocked(confetti)).toHaveBeenCalledWith(expect.objectContaining({ colors: expect.arrayContaining(["#FFC72E", "#2A54F5"]) }));
+    expect(vi.mocked(confetti)).toHaveBeenCalledWith(expect.objectContaining({ colors: expect.arrayContaining(["#FFC94D", "#FF7AC6"]) }));
     const vibrate = vi.fn();
     Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true });
     buzz(12);

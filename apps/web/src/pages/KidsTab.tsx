@@ -3,8 +3,9 @@ import { dayClosed, pointsPerWeek } from "@objectif-enfant/core";
 import { api, assetUrl, type SettledChild } from "../data/api";
 import type { Child, PointEvent, Reward } from "../data/types";
 import { artValue, kidTint } from "../ui/art";
-import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyState, Modal, Ring } from "../ui/components";
+import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyState, Modal } from "../ui/components";
 import { claimsPillText } from "../ui/auto";
+import { KidPlanet, Planet } from "../ui/Space";
 import { countdown, plural, pointsValue, priceOf, rhythmWords } from "../ui/format";
 import { deltaLabel, deltaTone, methodWords, tapText } from "../ui/positive";
 import { BonusPoints, cappedText } from "./BonusPoints";
@@ -53,7 +54,7 @@ export function KidsTab({ ctx, parentName = "", onShop }: KidsTabProps) {
   );
 }
 
-/** Bandeau sombre : Pépite, compte à rebours du bilan et totaux de la famille. */
+/** En plein ciel : Pépite sur sa planète, compte à rebours du bilan et totaux de la famille. */
 function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
   const weeks = ctx.data.children.flatMap((c) => (c.week ? [c.week] : []));
   const endAt = weeks.length > 0 ? Math.min(...weeks.map((w) => w.endAt)) : null;
@@ -70,7 +71,7 @@ function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
   const title = validated ? "Journée validée, à demain !" : `Bilan de la ${words.period} dans ${countdown(endAt ?? 0)}`;
   return (
     <section className="p-hero">
-      <Art value={artValue("mascot-coins")} size={132} className="p-hero-mascot mascot-img" />
+      <div className="p-hero-mascot"><Planet color="#FF9A4D" ring /><Art value={artValue("mascot-coins")} size={150} className="mascot-img" /></div>
       <div className="p-hero-text">
         <span className="p-eyebrow">Bonjour {parentName}</span>
         <h1>{endAt === null ? `Votre ${words.period} commence` : title}</h1>
@@ -142,16 +143,12 @@ function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen:
   return (
     <article className="card clickable p-kid" tabIndex={0} style={kidTint(child.color)} aria-label={`Fiche de ${child.name}`} onClick={onOpen} onKeyDown={onKey}>
       <div className="p-kid-top">
-        <Avatar child={child} size={72} />
+        <KidPlanet child={child} score={week && !week.paused ? { value: week.score, max: week.max } : null} size={136} />
         <div className="p-kid-id">
           <h2>{child.name}</h2>
+          {week && !week.paused && <span className="p-score" aria-hidden="true">{week.score}<small> / {week.max}</small></span>}
           <Coin value={`${child.wallet} pts · ${pointsValue(child.wallet, ctx.data.family)}`} />
         </div>
-        {week && !week.paused && (
-          <div className="p-ring" role="img" aria-label={`${week.score} sur ${week.max}`}>
-            <Ring value={week.score} max={week.max} size={72} color={child.color} />
-          </div>
-        )}
       </div>
       <LastAction event={last} jokers={ctx.data.family.jokers} />
       <JokerPill week={week} />

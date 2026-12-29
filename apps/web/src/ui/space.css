@@ -1,0 +1,27 @@
+/* Le ciel et les planètes, communs à toute l'application. */
+.sky { position: fixed; inset: 0; z-index: -2; overflow: hidden; background:
+  radial-gradient(80vmax 60vmax at 32% 22%, rgba(178, 59, 224, .5), transparent 68%),
+  radial-gradient(70vmax 60vmax at 94% 88%, rgba(45, 107, 255, .5), transparent 68%),
+  radial-gradient(50vmax 44vmax at 0% 96%, rgba(255, 92, 147, .38), transparent 68%), var(--bg); }
+.sky-stars { position: absolute; inset: 0; fill: #fff; }
+.sky-spark { position: absolute; width: var(--size); height: var(--size); background: #FFE9A8; clip-path: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%); animation: twinkle 4s ease-in-out infinite; }
+@keyframes twinkle { 50% { transform: scale(.45); opacity: .4; } }
+.planet { display: block; overflow: visible; }
+.planet-bands { fill: #1A0A55; opacity: .17; }
+.planet-ring { fill: none; stroke: #FFD98A; stroke-width: 10; stroke-linecap: round; }
+.planet-ring.back { opacity: .65; }
+.sky .planet { position: absolute; }
+.sky-far { width: 230px; left: -78px; bottom: -58px; }
+.sky-near { width: 58px; left: 66%; top: 2.5%; opacity: .85; }
+
+.orbit { position: relative; flex: none; width: var(--size); height: var(--size); display: grid; place-items: center; }
+.orbit > * { grid-area: 1 / 1; }
+.orbit > .planet { width: 82%; }
+.orbit-track { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
+.orbit-track circle { fill: none; stroke-width: 7; }
+.orbit-track circle:not(.orbit-done) { stroke: rgba(255, 255, 255, .2); }
+.orbit-track .orbit-done { stroke-linecap: round; transition: stroke-dasharray .8s cubic-bezier(.2, 1, .3, 1); }
+.orbit .avatar { z-index: 1; width: 50% !important; height: 50% !important; background: none !important; overflow: visible; filter: drop-shadow(0 8px 10px rgba(20, 6, 60, .55)); }
+.orbit .avatar img:not(.art) { border-radius: 50%; border: 3px solid #fff; }
+.orbit .avatar img.art { width: 100%; height: 100%; }
+@media (max-width: 899px) { .sky-far { width: 150px; left: -60px; bottom: 60px; } .sky-near { display: none; } }

@@ -57,12 +57,12 @@ importers:
 
   apps/web:
     dependencies:
-      '@fontsource-variable/figtree':
-        specifier: ^6.0.0
-        version: 6.0.0
-      '@fontsource-variable/gabarito':
-        specifier: ^6.0.0
-        version: 6.0.0
+      '@fontsource-variable/onest':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource-variable/unbounded':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@fontsource/alegreya-sans':
         specifier: ^5.3.1
         version: 5.3.1
@@ -583,11 +583,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/figtree@6.0.0':
-    resolution: {integrity: sha512-fJjZUuNjKa3b/zyJzZC6+47M28sVtfJbaQjHziDSazPwhd+YpV9M967ygkPwVSvm6KHoZWBLG1aOruprrYh2Iw==}
+  '@fontsource-variable/onest@6.0.1':
+    resolution: {integrity: sha512-ymKWxa6+mKh7KUeYizYFyLdnNVj0NiM/QdaYMpHNOS/ePFyw5lw8uFesgjWZ7LZiCzRWQQFX0wR0khcVhlzCUw==}
 
-  '@fontsource-variable/gabarito@6.0.0':
-    resolution: {integrity: sha512-IN/BAAkPkBMyVUvlE+abc/rVHFctQQgOViJtjvDubX369nPmrybDFkXvW9r64W+aVgm+E8Xwr6l3HLo9U6+auA==}
+  '@fontsource-variable/unbounded@6.0.1':
+    resolution: {integrity: sha512-aaDZu2l9bA++xvcAwsgMe38dqDE7Zz6QT9dD4FinDJQQHIxJz6ZzHWJKb3YgB9MMWxa+H68blW2BkupmAdjvKw==}
 
   '@fontsource/alegreya-sans@5.3.1':
     resolution: {integrity: sha512-EH/iPckWBdlqaMAmm3nnr8JSa/7uFQ+3SzEpSM9ATPz7tHI06Ik4NPkYS/U3c7SpS3GAU3LBR6i4qADLPnChKg==}
@@ -2796,9 +2796,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource-variable/figtree@6.0.0': {}
+  '@fontsource-variable/onest@6.0.1': {}
 
-  '@fontsource-variable/gabarito@6.0.0': {}
+  '@fontsource-variable/unbounded@6.0.1': {}
 
   '@fontsource/alegreya-sans@5.3.1': {}
 

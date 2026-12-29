@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../data/api";
 import type { Behavior, Child, PointEvent } from "../data/types";
 import { artLabel, artValue, kidTint } from "../ui/art";
-import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
+import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal } from "../ui/components";
+import { KidPlanet } from "../ui/Space";
 import { capitalize, countdown, plural, pointsValue, rhythmWords } from "../ui/format";
 import { jokerPill, ruleCost, tapText } from "../ui/positive";
 import { earnedKeys, levelLabel } from "../ui/progress";
@@ -96,7 +97,7 @@ function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   const words = rhythmWords(ctx.data.family);
   return (
     <div className="p-kid-hero" style={kidTint(child.color)}>
-      <Avatar child={child} size={88} />
+      <KidPlanet child={child} score={week && !week.paused ? { value: week.score, max: week.max } : null} size={176} />
       <div className="p-kid-id" style={{ flex: 1 }}>
         <h1>{child.name}</h1>
         <Coin value={`Cagnotte : ${child.wallet} pts ≈ ${pointsValue(child.wallet, ctx.data.family)}`} />
@@ -105,9 +106,7 @@ function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
         {week && <span className="muted small">{week.paused ? `${capitalize(words.period)} en pause` : `Bilan de la ${words.period} dans ${countdown(week.endAt)}`}</span>}
       </div>
       {week && !week.paused && (
-        <div className="p-ring" role="img" aria-label={`${week.score} sur ${week.max}`}>
-          <Ring value={week.score} max={week.max} size={120} color={child.color} label={words.now} />
-        </div>
+        <span className="p-score big" aria-hidden="true">{week.score}<small> / {week.max}</small><em>{words.now}</em></span>
       )}
     </div>
   );
