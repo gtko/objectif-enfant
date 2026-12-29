@@ -25,7 +25,7 @@ export function RulesTab({ ctx }: { ctx: ParentCtx }) {
   const cost = family.positive ? (family.jokers > 0 ? "−1 joker" : "noté") : undefined;
   const create = (kind: Behavior["kind"]) => setEditing({ kind, emoji: DEFAULT_BEHAVIOR_ART[kind], points: 1, title: "" });
   return (
-    <div className="stack">
+    <div className="stack c-rules">
       {advice && <p className="pill gold c-advice" role="note">{advice}</p>}
       <BehaviorSection kind="rule" hint={hints.rule} cost={cost}
         items={behaviors.filter((b) => b.kind === "rule")} onAdd={create} onEdit={setEditing} />

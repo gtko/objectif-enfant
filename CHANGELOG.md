@@ -4,6 +4,13 @@ Toutes les nouveautés d'Objectif Enfant, version par version.
 
 ## [À venir]
 
+### Une interface toute neuve
+- Toute l'app change de style : **plus claire, plus simple, plus colorée**. Finis le parchemin, l'ardoise et le décor chargé derrière chaque écran.
+- **Chaque enfant a sa couleur** : elle remplit sa carte côté parents et toute sa tablette.
+- Sur ordinateur et sur tablette, le menu passe **sur le côté** ; sur téléphone, il reste en bas, sous le pouce.
+- Les images des récompenses, des missions et des règles sont plus grandes, avec les prix et les progrès bien visibles.
+- Le monde en 3D ne se charge que dans l'onglet **« Aventure »** : les autres écrans s'ouvrent plus vite et usent moins la batterie.
+
 ### Valider après minuit
 - Une journée va maintenant **jusqu'au matin (6 h)** : valider à minuit et demi ou à 1 h 30 compte pour la veille, et le soir suivant se valide normalement.
 - Nouveau bouton **« Rouvrir la journée »** une fois la journée validée : les points versés sont repris, vous corrigez un oubli, puis vous validez de nouveau. Si l'enfant a déjà dépensé ces points, sa journée reste validée.

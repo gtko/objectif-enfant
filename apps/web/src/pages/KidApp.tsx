@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { canBuy } from "@objectif-enfant/core";
 import { api, ApiError, assetUrl } from "../data/api";
 import type { Child, Family, Hero, KidHome, Mission, PointEvent, Pot, Redemption, Reward } from "../data/types";
-import { artLabel, artValue } from "../ui/art";
+import { artLabel, artValue, kidTint } from "../ui/art";
 import { Art, Avatar, Bar, celebrate, chime, Coin, EmptyState, Mascot, Modal, Toast, useToast, type MascotPose } from "../ui/components";
 import { afford, byTier, capitalize, comeBack, countdown, goalText, interestWhen, limitLabel, pointsValue, priceOf, relativeTime, rewardLock, rhythmWords, savingsTip, streakText, TIER_WORDS, waitCount } from "../ui/format";
 import { tickedText } from "../ui/auto";
@@ -109,18 +109,13 @@ function useScenery(home: KidHome | null, tab: KidTab): void {
   usePlace(home ? PLACES[tab] : "welcome", beaconPower(home?.child.week ?? null));
 }
 
-/** Fenêtre ouverte sur le décor ; le jeu et le camp du héros ont déjà leur image. */
-function Vista({ tab }: { tab: KidTab }) {
-  return tab === "hero" || tab === "world" ? null : <div className="k-vista" aria-hidden="true" />;
-}
-
 export function KidApp({ onLogout }: { onLogout: () => void }) {
   const toast = useToast();
   const { home, load, sawPot, setHero } = useKidHome(toast.show);
   const [buying, setBuying] = useState<Reward | null>(null);
   const [tab, setTab] = useState<KidTab>("world");
   const [progressOpen, setProgressOpen] = useState(false);
-  // Chaque onglet s'ouvre en haut de page, là où le décor est visible.
+  // Chaque onglet s'ouvre en haut de page.
   useEffect(() => { window.scrollTo(0, 0); }, [tab]);
   useScenery(home, tab);
 
@@ -170,9 +165,8 @@ export function KidApp({ onLogout }: { onLogout: () => void }) {
 
   return (
     <>
-      <div className="page k-page">
+      <div className="page k-page" style={kidTint(child.color)}>
         <KidHeader child={child} onProgress={() => setProgressOpen(true)} />
-        <Vista tab={tab} />
         {tab === "world" && <KidWorld hero={home.hero ?? null} xp={child.progress.xp} onEnter={setTab} />}
         {tab === "home" && <HomeTab home={home} onPick={setBuying} onShop={() => setTab("shop")} onTick={(m) => void tick(m)} onGive={give} />}
         {tab === "hero" && <KidHero hero={home.hero ?? null} xp={child.progress.xp} onHero={setHero} show={toast.show} />}
@@ -309,14 +303,14 @@ function WeekCard({ child, family, tip }: { child: Child; family: Family; tip: s
   const { period } = rhythmWords(family);
   if (!week) {
     return (
-      <section className="card dark k-week">
+      <section className="k-week">
         <Mascot pose="sleep" size={96} bubble={`Ta ${period} commence bientôt. Pépite se repose en attendant !`} />
       </section>
     );
   }
   if (week.paused) {
     return (
-      <section className="card dark k-week">
+      <section className="k-week">
         <Mascot pose="sleep" size={96} bubble={`Ta ${period} est en pause : pas de points à gagner pour l'instant. Ta cagnotte t'attend !`} />
       </section>
     );
@@ -324,7 +318,7 @@ function WeekCard({ child, family, tip }: { child: Child; family: Family; tip: s
   const mood = week.jokers ? positiveMood(week.score, week.max, period) : weekMood(week.score, week.max, period);
   const pct = week.max > 0 ? Math.min(100, Math.round((week.score / week.max) * 100)) : 0;
   return (
-    <section className="card dark k-week">
+    <section className="k-week">
       <div className="k-ring" role="img" aria-label={`${week.score} sur ${week.max}`} style={{ ["--pct" as string]: `${pct}%` }}>
         <div className="k-ring-in" aria-hidden="true">
           <span className="big-number">{week.score}</span>
@@ -378,7 +372,7 @@ function WishCard({ reward, child, until, onPick }: { reward: Reward; child: Chi
   return (
     <button type="button" className={`k-wish${status.ok ? " ok" : ""}${until !== null ? " locked" : ""}${isTarget ? " target" : ""}`} onClick={() => onPick(reward)}>
       {isTarget && <span className="k-flag">Mon objectif</span>}
-      <RewardPic reward={reward} size={72} />
+      <span className="k-wish-pic"><RewardPic reward={reward} size={88} /></span>
       <span className="k-wish-title">{reward.title}</span>
       <Coin value={`${price} pts`} />
       {reward.boostPercent > 0 && <span className="k-boost">Coup de pouce −{reward.boostPercent} %</span>}

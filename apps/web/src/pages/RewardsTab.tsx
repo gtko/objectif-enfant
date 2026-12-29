@@ -71,7 +71,7 @@ function RewardTile({ reward: r, family, onEdit }: { reward: Reward; family: Fam
   return (
     <button type="button" className={`card c-reward${r.active ? "" : " off"}`} onClick={() => onEdit(r)}>
       {!r.active && <span className="pill c-flag">Masquée</span>}
-      <RewardPic imageUrl={r.imageUrl} emoji={r.emoji} size={80} />
+      <span className="c-pic"><RewardPic imageUrl={r.imageUrl} emoji={r.emoji} size={92} /></span>
       <span className="c-reward-title">{r.title}</span>
       {r.description && <span className="muted small">{r.description}</span>}
       <span className="c-price">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../data/api";
 import type { Behavior, Child, PointEvent } from "../data/types";
-import { artLabel, artValue, pastel } from "../ui/art";
+import { artLabel, artValue, kidTint } from "../ui/art";
 import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
 import { capitalize, countdown, plural, pointsValue, rhythmWords } from "../ui/format";
 import { jokerPill, ruleCost, tapText } from "../ui/positive";
@@ -95,7 +95,7 @@ function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   const week = child.week;
   const words = rhythmWords(ctx.data.family);
   return (
-    <div className="card p-kid-hero" style={{ background: pastel(child.color, 0.9) }}>
+    <div className="p-kid-hero" style={kidTint(child.color)}>
       <Avatar child={child} size={88} />
       <div className="p-kid-id" style={{ flex: 1 }}>
         <h1>{child.name}</h1>

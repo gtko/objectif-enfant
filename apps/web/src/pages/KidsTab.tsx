@@ -2,7 +2,7 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { dayClosed, pointsPerWeek } from "@objectif-enfant/core";
 import { api, assetUrl, type SettledChild } from "../data/api";
 import type { Child, PointEvent, Reward } from "../data/types";
-import { artValue } from "../ui/art";
+import { artValue, kidTint } from "../ui/art";
 import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyState, Modal, Ring } from "../ui/components";
 import { claimsPillText } from "../ui/auto";
 import { countdown, plural, pointsValue, priceOf, rhythmWords } from "../ui/format";
@@ -37,7 +37,7 @@ export function KidsTab({ ctx, parentName = "", onShop }: KidsTabProps) {
   }
 
   return (
-    <div className="stack" style={{ gap: 24 }}>
+    <div className="p-dashboard">
       <DashHero ctx={ctx} parentName={parentName} />
       <div className="p-dash">
         <section className="p-kids" aria-label="Enfants">
@@ -140,7 +140,7 @@ function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen:
     if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onOpen(); }
   };
   return (
-    <article className="card clickable p-kid" tabIndex={0} aria-label={`Fiche de ${child.name}`} onClick={onOpen} onKeyDown={onKey}>
+    <article className="card clickable p-kid" tabIndex={0} style={kidTint(child.color)} aria-label={`Fiche de ${child.name}`} onClick={onOpen} onKeyDown={onKey}>
       <div className="p-kid-top">
         <Avatar child={child} size={72} />
         <div className="p-kid-id">
@@ -149,7 +149,7 @@ function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen:
         </div>
         {week && !week.paused && (
           <div className="p-ring" role="img" aria-label={`${week.score} sur ${week.max}`}>
-            <Ring value={week.score} max={week.max} size={80} color={child.color} />
+            <Ring value={week.score} max={week.max} size={72} color={child.color} />
           </div>
         )}
       </div>
