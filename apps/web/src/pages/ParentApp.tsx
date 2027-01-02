@@ -73,7 +73,7 @@ export function ParentApp({ me, onLogout }: { me: Me; onLogout: () => void }) {
 
   return (
     <>
-      <div className="page stack">
+      <div className="page p-page stack">
         <BrandHeader family={data.family.name} />
         {tab === "kids" && <KidsTab ctx={ctx} parentName={me.parent?.name ?? ""} onShop={() => setTab("rewards")} />}
         {tab === "rules" && <RulesTab ctx={ctx} />}

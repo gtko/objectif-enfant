@@ -4,6 +4,14 @@ Toutes les nouveautés d'Objectif Enfant, version par version.
 
 ## [À venir]
 
+### Le sentier : une interface toute neuve
+- Toute l'app passe **au grand jour** : ciel bleu, collines, cartes blanches et gros boutons, sur la tablette des enfants comme chez les parents. Finis le parchemin et l'ardoise.
+- Sur l'écran « Moi », l'enfant avance sur **un sentier jusqu'à son objectif** : plus sa cagnotte grandit, plus il s'approche de sa récompense.
+- Les points de la journée ou de la semaine se lisent d'un coup d'œil, en **galets dorés**.
+- Chez les parents, **chaque enfant a sa colline**, à sa couleur, avec les boutons rapides juste dessous. Sur ordinateur, le menu est dans une colonne à gauche.
+- Les missions, la boutique, le héros, les règles et les réglages ont tous été redessinés, avec des images plus grandes et mieux détourées.
+- Le monde en 3D ne se charge que dans l'onglet **« Aventure »** : les autres écrans ne le font plus tourner derrière eux.
+
 ### Valider après minuit
 - Une journée va maintenant **jusqu'au matin (6 h)** : valider à minuit et demi ou à 1 h 30 compte pour la veille, et le soir suivant se valide normalement.
 - Nouveau bouton **« Rouvrir la journée »** une fois la journée validée : les points versés sont repris, vous corrigez un oubli, puis vous validez de nouveau. Si l'enfant a déjà dépensé ces points, sa journée reste validée.

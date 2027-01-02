@@ -16,26 +16,6 @@ export function Avatar({ child, size = 64 }: { child: Pick<Child, "emoji" | "col
   );
 }
 
-export function Ring({ value, max, size = 120, color = "#2F5D9B", label }: { value: number; max: number; size?: number; color?: string; label?: string }) {
-  const stroke = size * 0.11;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const pct = max > 0 ? Math.min(1, value / max) : 0;
-  return (
-    <div className="ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size}>
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="#CDB889" strokeWidth={stroke} fill="none" />
-        <circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: "stroke-dashoffset .6s cubic-bezier(.2,1.4,.4,1)" }} />
-      </svg>
-      <div className="center">
-        <div className="big" style={{ fontSize: size * 0.28 }}>{value}</div>
-        <div className="muted small">{label ?? `sur ${max}`}</div>
-      </div>
-    </div>
-  );
-}
-
 export function Bar({ value, max }: { value: number; max: number }) {
   return <div className="bar"><span style={{ width: `${max > 0 ? Math.min(100, (value / max) * 100) : 0}%` }} /></div>;
 }
@@ -99,7 +79,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (c: 
 /** Une pluie de pièces d'or devant l'écran, et un feu d'artifice au-dessus du château dans le décor. */
 export function celebrate(): void {
   cheer();
-  void confetti({ particleCount: 130, spread: 85, startVelocity: 48, origin: { y: 0.65 }, shapes: ["circle", "circle", "star"], scalar: 1.25, colors: ["#FFD36B", "#E5A92E", "#B8790F", "#FFF0B8", "#8FE6F7"] });
+  void confetti({ particleCount: 130, spread: 85, startVelocity: 48, origin: { y: 0.65 }, shapes: ["circle", "circle", "star"], scalar: 1.25, colors: ["#FFC94D", "#FF7AC6", "#8E62F5", "#45DCA2", "#FFFFFF"] });
 }
 
 /** Tintement de pièces (deux notes aiguës) pour les validations ; silencieux si l'appareil n'a pas de son. */

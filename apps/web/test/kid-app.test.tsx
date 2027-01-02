@@ -82,12 +82,12 @@ describe("<KidApp>", () => {
     expect(screen.getByRole("status", { name: "Chargement" })).toBeTruthy();
   });
 
-  it("affiche l'en-tête, l'anneau de la semaine, les envies et la semaine", async () => {
+  it("affiche l'en-tête, les points de la semaine, les envies et la semaine", async () => {
     await mount(home());
     expect(screen.getByLabelText("49 sur 50")).toBeTruthy();
     expect(document.querySelector(".big-number")?.textContent).toBe("49");
     expect(screen.getByLabelText("Ma cagnotte : 60 points")).toBeTruthy();
-    expect(screen.getByText("Super semaine, continue !").tagName).toBe("P");
+    expect(screen.getByText("Super semaine, continue !").tagName).toBe("H2");
     expect(screen.getByText("Je peux l'avoir !")).toBeTruthy();
     expect(screen.getByText("Encore 140 pts")).toBeTruthy();
     expect(screen.getByText("Aide à la maison")).toBeTruthy();
@@ -189,13 +189,14 @@ describe("<KidApp>", () => {
     await waitFor(() => expect(target).toHaveBeenCalledWith(null));
   });
 
-  it("épingle l'objectif en haut avec sa tirelire, et le retire des envies", async () => {
+  it("épingle l'objectif sous le sentier avec sa tirelire, et le retire des envies", async () => {
     await mount(home({ child: child({ targetRewardId: "b" }) }));
     const goal = screen.getByRole("button", { name: "Mon objectif : Récompense b" });
     expect(goal.textContent).toContain("60 / 200 pts");
     expect(goal.textContent).toContain("encore 140 pts, environ 3 semaines");
     expect((goal.querySelector(".bar > span") as HTMLElement).style.width).toBe("30%");
-    expect(document.querySelector(".k-home")?.firstElementChild).toBe(goal);
+    // juste après le sentier, avant tout le reste
+    expect(document.querySelector(".k-home")?.children[1]).toBe(goal);
     expect(within(screen.getByRole("region", { name: "Mes envies" })).queryByText("Récompense b")).toBeNull();
     fireEvent.click(goal);
     expect(screen.getByRole("dialog", { name: "Récompense b" })).toBeTruthy();

@@ -1,253 +1,221 @@
-/* Écran enfant (tablette d'abord) : maquette Enfant.dc.html. Préfixe .k- */
-.k-page { max-width: 980px; display: flex; flex-direction: column; gap: 18px; }
-.k-loading { min-height: 70vh; display: grid; place-items: center; }
+/* Tablette de l'enfant : son sentier jusqu'à la récompense, ses missions à côté. Préfixe .k- */
+.k-page { display: flex; flex-direction: column; gap: 18px; max-width: 1180px; }
+.k-loading { min-height: 90vh; display: grid; place-items: center; }
 
-/* En-tête : avatar, « Salut », prénom, pastille cagnotte */
-.k-header {
-  display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-radius: 12px; border: 2px solid #0E131B; color: var(--on-slate);
-  background: var(--grain), linear-gradient(180deg, var(--slate-2), var(--slate)); box-shadow: inset 0 0 0 2px #B98324, var(--shadow);
-}
-/* Fenêtre ouverte sur le décor 3D, entre l'en-tête et les cartes. */
-.k-vista { height: clamp(120px, 27vh, 280px); pointer-events: none; }
-.k-hello { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.k-salut { font-size: 14px; font-weight: 700; color: var(--on-slate-2); }
-.k-hello h1 { font-size: 28px; line-height: 1; overflow-wrap: anywhere; }
+/* En-tête : avatar, prénom, niveau, cagnotte */
+.k-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.k-id { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 7px 18px 7px 8px; border-radius: 26px; background: #fff; box-shadow: var(--rim); }
+.k-header .avatar { background: none !important; overflow: visible; }
+.k-header .avatar img.art { width: 100%; height: 100%; }
+.k-hello { min-width: 0; display: flex; flex-direction: column; }
+.k-hello h1 { font-size: 25px; line-height: 1; overflow-wrap: anywhere; }
 .k-wallet {
-  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px 6px 8px; border-radius: 8px; border: 2px solid #1E130B; box-shadow: inset 0 0 0 2px #C08A2B;
-  background: var(--gold-soft); color: var(--gold-ink); font-weight: 800; font-size: 20px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 62px; padding: 6px 20px 6px 12px; border-radius: 24px; box-shadow: 0 6px 0 #DE9500;
+  background: var(--sun); color: var(--ink); font-family: var(--font-title); font-weight: 800; font-size: 29px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
+.k-level { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; min-height: 30px; padding: 0; background: none; color: var(--muted); font-weight: 800; font-size: 14px; }
+.k-level .bar { width: 70px; }
 
-/* Écran « Moi » : une colonne sur téléphone, deux sur tablette paysage */
-.k-home { display: flex; flex-direction: column; gap: 18px; }
+/* Écran « Moi » */
+.k-home { display: flex; flex-direction: column; gap: 16px; }
 .k-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-/* Sections : tenture d'ardoise translucide, les cartes de parchemin sont posées dessus. */
-.k-section {
-  display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px; border-radius: 12px; color: var(--on-slate);
-  background: rgba(24, 31, 42, .84); border: 2px solid #0E131B; box-shadow: inset 0 0 0 2px rgba(185, 131, 36, .75), var(--shadow);
-}
-.k-section > .muted, .k-section .k-tier-hint, .k-section .k-last { color: var(--on-slate-2); }
-/* À l'arrivée sur un écran, les panneaux montent l'un après l'autre. */
-.k-home > *, .k-shop > * { animation: rise .5s cubic-bezier(.2, 1, .3, 1) backwards; }
-.k-home > :nth-child(2) { animation-delay: .07s; }
-.k-home > :nth-child(3) { animation-delay: .14s; }
-.k-home > :nth-child(4) { animation-delay: .21s; }
-.k-home > :nth-child(n + 5) { animation-delay: .28s; }
-@keyframes rise { from { transform: translateY(36px); opacity: 0; } }
-.k-section h2 { font-size: 22px; }
+.k-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.k-section h2 { font-size: 27px; margin-top: 8px; }
+.k-section .muted { color: var(--ink); }
+.k-home > *, .k-shop > * { animation: rise .45s cubic-bezier(.2, 1, .3, 1) backwards; }
+.k-home > :nth-child(2) { animation-delay: .05s; }
+.k-home > :nth-child(3) { animation-delay: .1s; }
+.k-home > :nth-child(n + 4) { animation-delay: .15s; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 
-/* Carte sombre de la semaine : anneau or + message de Pépite */
-.k-week { display: flex; align-items: center; justify-content: center; gap: 26px; padding: 16px 18px; flex-wrap: wrap; }
-.k-ring {
-  --pct: 0%;
-  width: 124px; height: 124px; flex: none; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(#FFD36B, var(--gold) var(--pct), rgba(10, 14, 20, .75) var(--pct) 100%);
-  border: 3px solid #D9A33A; box-shadow: 0 0 0 3px #0E131B, 0 0 26px rgba(229, 169, 46, .45); position: relative;
-}
-/* Cercle de runes qui tourne lentement autour du score. */
-.k-ring::before {
-  content: ""; position: absolute; inset: -13px; border-radius: 50%; border: 5px dotted rgba(143, 230, 247, .7); animation: spin 40s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
-.k-ring-in {
-  width: 98px; height: 98px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, var(--slate-2), #141B26); display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 2px;
-}
-.k-ring .big-number { font-size: 40px; }
-.k-ring-max { font-size: 13px; font-weight: 700; color: var(--on-slate-2); }
-.k-week-text { flex: 1 1 220px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.k-week .bubble { font-family: var(--font-title); font-size: 17px; font-weight: 600; }
-.k-week .mascot { gap: 16px; }
+/* Le sentier : les points de la période en haut, le chemin vers la récompense, Pépite au départ */
+.k-week { position: relative; display: flex; flex-direction: column; }
+.k-week > .mascot { background: #fff; border-radius: 32px; padding: 20px; box-shadow: var(--rim); }
+.k-week-top { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; }
+.k-week-top h2 { font-size: 34px; max-width: 13ch; }
+.k-score { width: 212px; padding: 10px 18px 18px; border-radius: 26px; background: #fff; box-shadow: var(--rim); }
+.k-score p { font-family: var(--font-title); font-weight: 800; font-size: 19px; line-height: 1; }
+.k-score .t-pips i { height: 12px; }
+.k-week .t-trail { width: min(100%, 660px); margin: -104px auto 0; }
+.k-week-text { display: flex; align-items: center; gap: 12px; padding: 14px 20px 14px 12px; border-radius: 28px; background: #fff; box-shadow: var(--rim); }
+.k-week-text > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.k-tip { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; }
 
-/* Mes envies : grille 2 colonnes, plus sur grande tablette */
-.k-wishes { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.k-wish {
-  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left;
-  background: var(--grain), radial-gradient(120% 90% at 50% 35%, var(--card) 50%, var(--card-2)); background-origin: border-box; cursor: pointer;
-  border: 12px solid transparent; border-image: url("../assets/frames/parchment.svg") 20 / 12px / 0 stretch; border-radius: 8px; padding: 6px;
-  color: var(--ink); min-height: 200px; transition: transform .25s cubic-bezier(.2, 1.4, .4, 1), box-shadow .25s; box-shadow: var(--shadow);
-}
-@media (hover: hover) {
-  .k-wish:hover { transform: perspective(700px) rotateX(5deg) rotateY(-5deg) translateY(-5px); box-shadow: 0 22px 30px -10px rgba(8, 10, 14, .75); }
-}
-.k-wish:active { transform: scale(.97); }
-.k-wish .art, .k-wish .k-photo { width: 72px; height: 72px; }
-.k-wish .bar { align-self: stretch; height: 8px; margin-top: auto; }
-.k-wish.ok .bar > span { background: var(--mint); }
-.k-wish.target { box-shadow: 0 0 0 3px var(--gold), 0 0 24px rgba(229, 169, 46, .6); }
-.k-wish-title { font-weight: 800; font-size: 16px; line-height: 1.2; }
-.k-can { font-size: 14px; font-weight: 800; color: var(--mint-text); }
-.k-left { font-size: 14px; font-weight: 800; color: var(--muted); }
-.k-flag {
-  position: absolute; top: 4px; right: 4px; padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: 800;
-  background: var(--gold); color: var(--ink);
-}
-.k-photo { object-fit: cover; border-radius: 18px; }
+/* Objectif épinglé : la tirelire de la récompense visée */
+.k-goal { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer; color: #fff; border: 0; border-radius: 32px; padding: 18px 16px 20px 22px; transition: transform .2s var(--spring);
+  background: radial-gradient(circle at 84% 54%, #8B72F0 0 76px, transparent 77px), radial-gradient(circle at 84% 54%, #7A5FE8 0 118px, transparent 119px), var(--violet); box-shadow: 0 7px 0 #4A31AE; }
+.k-goal:active { transform: translateY(4px); }
+.k-goal-pic { flex: none; order: 2; width: 128px; display: grid; place-items: center; }
+.k-goal-pic .k-photo { border-radius: 50%; border: 4px solid #fff; }
+.k-goal-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.k-goal-eyebrow { font-size: 15px; font-weight: 800; }
+.k-goal-title { font-family: var(--font-title); font-size: 26px; font-weight: 800; line-height: 1; overflow-wrap: anywhere; }
+.k-goal .bar { height: 18px; margin: 3px 0; background: #4A31AE; }
+.k-goal-count { font-size: 15px; font-weight: 700; }
 
-/* Niveau sous le prénom, fenêtre « Ma progression » et badges */
-.k-level {
-  align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; margin-top: 4px;
-  padding: 4px 12px 4px 6px; border-radius: 6px; background: rgba(10, 14, 20, .55); color: #FFE9B0; box-shadow: inset 0 0 0 1px #B98324; font-weight: 700; font-size: 15px;
-}
-.k-level .bar { width: 54px; height: 9px; }
-.k-level .bar > span { background: var(--gold); }
-.k-prog-level { display: flex; align-items: center; gap: 14px; }
-.k-prog-num {
-  flex: none; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--gold); color: var(--ink);
-  font-family: var(--font-title); font-size: 36px; font-weight: 700; border: 3px solid #1E130B; box-shadow: inset 0 0 0 2px #FFE6A3, 0 4px 0 var(--gold-dark);
-}
-.k-prog-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.k-prog-name { font-family: var(--font-title); font-size: 21px; font-weight: 700; }
-.k-prog-text .bar { height: 12px; }
-.k-prog-text .bar > span { background: var(--gold); }
-.k-prog-title { font-size: 19px; display: flex; align-items: baseline; gap: 10px; }
-.k-badges { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.k-badge {
-  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 10px 6px; border-radius: 8px;
-  background: var(--violet-soft); opacity: .6;
-}
-.k-badge .art { filter: grayscale(1); }
-.k-badge.earned { background: var(--gold-soft); opacity: 1; box-shadow: 0 0 0 2px var(--gold); }
-.k-badge.earned .art { filter: none; }
-.k-badge-title { font-weight: 800; font-size: 14px; line-height: 1.2; }
-.k-badge-how { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.25; }
-.k-badge.earned .k-badge-how { color: var(--gold-ink); }
-
-/* Série de la semaine : pastilles des journées et bonus à la clé */
-.k-streak { display: flex; align-items: center; gap: 12px; background: var(--grain), var(--mint-soft); border: 3px solid #1E130B; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--bronze), var(--shadow); padding: 12px 16px; }
-.k-streak.lost { background: var(--violet-soft); }
-.k-streak > .art { flex: none; }
-/* Mes jokers (méthode positive) : des étoiles qui s'éteignent, jamais de points en jeu */
-.k-jokers { display: flex; align-items: center; gap: 12px; background: var(--grain), var(--gold-soft); border: 3px solid #1E130B; border-radius: 10px; box-shadow: inset 0 0 0 2px var(--bronze), var(--shadow); padding: 12px 16px; }
-.k-jokers.out { background: var(--violet-soft); }
-.k-jokers > .art { flex: none; }
-.k-jokers p { margin: 0; font-weight: 700; font-size: 15px; line-height: 1.3; }
-.k-joker-row { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; font-size: 28px; line-height: 1; }
-.k-joker-row li.on { color: var(--gold-ink); }
-.k-joker-row li.off { color: var(--ink); opacity: 0.22; }
+/* Série et jokers */
+.k-streak, .k-jokers { display: flex; align-items: center; gap: 14px; background: var(--panel); border-radius: var(--radius); padding: 16px 20px; box-shadow: var(--rim); }
 .k-streak-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.k-streak p { margin: 0; font-weight: 700; font-size: 15px; line-height: 1.3; }
+.k-streak p, .k-jokers p { font-weight: 700; font-size: 16px; line-height: 1.3; }
+.k-joker-row { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; font-size: 32px; line-height: 1; }
+.k-joker-row li.on { color: #F0A400; }
+.k-joker-row li.off { color: var(--line); }
 .k-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
-.k-dots li { width: 20px; height: 20px; border-radius: 50%; }
+.k-dots li { width: 24px; height: 24px; border-radius: 50%; }
 .k-dots li.ok { background: var(--mint); }
-.k-dots li.ko { background: var(--card); box-shadow: inset 0 0 0 3px var(--coral-soft); }
+.k-dots li.ko { background: var(--coral-soft); }
 
-/* Mes missions : tuiles à cocher, en attente d'un parent, validées ou refusées */
-.k-missions { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Mes missions : une rangée = une pastille à cocher */
+.k-missions { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .k-mission {
-  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; cursor: pointer;
-  border: 3px dashed var(--bronze); background: var(--card); color: var(--ink); border-radius: 9px; padding: 12px 8px; min-height: 132px;
+  position: relative; width: 100%; height: 100%; min-height: 84px; display: grid; grid-template-columns: auto 1fr 40px; grid-template-rows: 1fr 1fr; column-gap: 14px; row-gap: 2px; text-align: left; cursor: pointer;
+  border: 0; background: var(--soft); color: var(--ink); border-radius: 24px; box-shadow: inset 0 -5px 0 #C9E8EF; padding: 10px 16px 14px 12px; transition: transform .2s var(--spring), background .2s;
 }
-.k-mission-title { font-weight: 800; font-size: 15px; line-height: 1.2; }
-.k-mission-state { font-size: 13px; font-weight: 800; color: var(--violet-dark); }
-.k-mission.wait { border: 3px solid var(--gold); background: var(--gold-soft); }
-.k-mission.wait .k-mission-state { color: var(--gold-ink); }
-.k-mission.done { border: 3px solid var(--mint); background: var(--mint-soft); cursor: default; opacity: 1; }
+.k-mission:active { transform: scale(.97); }
+.k-mission > .art { grid-row: 1 / -1; align-self: center; width: 60px; height: 60px; }
+.k-missions-box { background: var(--panel); border-radius: 32px; padding: 20px; box-shadow: var(--rim); }
+.k-missions-box h2 { margin-top: 0; }
+.k-mission-title { align-self: end; font-family: var(--font-title); font-weight: 800; font-size: 20px; line-height: 1.05; }
+.k-mission-state { font-size: 14px; font-weight: 600; line-height: 1.25; color: var(--link); }
+.k-mission::after {
+  content: ""; grid-column: 3; grid-row: 1 / -1; align-self: center; width: 40px; height: 40px; border-radius: 50%; border: 4px solid #A9CFDA; background: #fff; transition: background .2s, border-color .2s;
+}
+.k-mission.wait::after, .k-mission.done::after { border-color: transparent; background: var(--mint-strong) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 26px no-repeat; animation: pop .3s var(--spring); }
+.k-mission.wait::after { background-color: #D98E00; }
+.k-mission.wait { background: var(--sun-soft); box-shadow: inset 0 -5px 0 #FBD974; }
+.k-mission.wait .k-mission-state { color: var(--sun-ink); }
+.k-mission.done { background: var(--mint-soft); box-shadow: inset 0 -5px 0 #B4E6C0; cursor: default; }
 .k-mission.done .k-mission-state { color: var(--mint-text); }
-.k-mission.no { border-style: solid; cursor: default; opacity: .6; }
+.k-mission.no { cursor: default; opacity: .65; }
+.k-mission.no .k-mission-state { color: var(--muted); }
 
-/* Objectif épinglé : la tirelire en haut de l'écran */
-.k-goal {
-  display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer; color: var(--ink);
-  background: var(--grain), linear-gradient(120deg, var(--gold-soft), var(--card) 75%); background-origin: border-box; padding: 6px 8px;
-  border: 14px solid transparent; border-image: url("../assets/frames/parchment.svg") 20 / 14px / 0 stretch; border-radius: 8px;
-  box-shadow: 0 0 26px rgba(229, 169, 46, .5), var(--shadow); transition: transform .15s;
-}
-.k-goal:active { transform: scale(.98); }
-.k-goal.empty { box-shadow: var(--shadow); }
-.k-goal > .art, .k-goal > .k-photo { flex: none; }
-.k-goal-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.k-goal-eyebrow { font-size: 13px; font-weight: 800; color: var(--gold-ink); text-transform: uppercase; letter-spacing: .04em; }
-.k-goal-title { font-family: var(--font-title); font-size: 22px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
-.k-goal .bar { height: 14px; }
-.k-goal .bar > span { background: var(--gold); }
-.k-goal-count { font-size: 15px; font-weight: 700; color: var(--muted); }
-.k-goal-count b { color: var(--ink); font-size: 17px; }
+/* Envies et boutique : l'illustration en grand, le prix, ce qu'il manque */
+.k-wishes { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.k-wish { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; text-align: left; background: var(--panel); color: var(--ink); cursor: pointer; border: 0; border-radius: var(--radius); padding: 8px 8px 16px; box-shadow: var(--rim); transition: transform .25s var(--spring); }
+.k-wish > :not(.k-wish-pic, .k-flag) { margin-left: 8px; margin-right: 8px; }
+.k-wish-pic { align-self: stretch; display: grid; place-items: center; height: 124px; border-radius: 22px; background: var(--soft); overflow: hidden; margin-bottom: 5px; }
+.k-wish-pic .art { width: 88px; height: 88px; transition: transform .35s var(--spring); }
+.k-wish-pic .k-photo { width: 100%; height: 100%; border-radius: 0; }
+@media (hover: hover) { .k-wish:hover { transform: translateY(-3px); } .k-wish:hover .k-wish-pic .art { transform: scale(1.12) rotate(-4deg); } }
+.k-wish:active { transform: scale(.97); }
+.k-wish .bar { align-self: stretch; height: 10px; margin-top: auto; }
+.k-wish.ok .k-wish-pic { background: var(--mint-soft); }
+.k-wish.ok .bar > span { background: var(--mint); }
+.k-wish.target { box-shadow: 0 0 0 4px var(--accent), 0 11px 0 var(--accent-edge); }
+.k-wish.locked .k-wish-pic { opacity: .5; filter: grayscale(.7); }
+.k-wish-title { font-family: var(--font-title); font-weight: 800; font-size: 20px; line-height: 1.05; }
+.k-can, .k-left { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+.k-can { color: var(--mint-text); }
+.k-left { color: var(--muted); font-weight: 600; }
+.k-flag { position: absolute; z-index: 1; top: 14px; left: 14px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--accent); color: #431000; }
+.k-photo { object-fit: cover; border-radius: 24px; }
+.k-limit, .k-boost { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 2px 10px; }
+.k-limit { color: var(--link); background: var(--glass); }
+.k-boost { color: var(--mint-text); background: var(--mint-soft); }
+.k-tier { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+.k-tier h3 { font-size: 22px; display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.k-tier-hint { font-family: var(--font-text); font-size: 15px; font-weight: 500; letter-spacing: 0; }
+.k-shop > h2 { font-size: 36px; }
 
-/* Boutique en trois vitesses */
-.k-tier { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-.k-tier h3 { font-size: 19px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.k-tier-hint { font-family: var(--font-body, inherit); font-size: 14px; font-weight: 700; color: var(--muted); }
+/* Journal */
+.k-events { list-style: none; margin: 0; padding: 6px 18px; background: var(--panel); border-radius: var(--radius); box-shadow: var(--rim); }
+.k-event { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.k-event + .k-event { border-top: 1px solid var(--line); }
+.k-event-label { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 700; }
+.k-event-label .muted { font-weight: 500; color: var(--muted); }
+.k-event .plus, .k-event .minus, .k-event .joker { font-family: var(--font-text); font-weight: 800; font-size: 19px; white-space: nowrap; }
+.k-event.undone { opacity: .5; text-decoration: line-through; }
+.k-last { font-size: 15px; }
+.btn.k-logout { align-self: center; margin-top: 8px; --face: var(--glass); }
+.k-section .empty-state { box-shadow: var(--rim); background: var(--panel); border-radius: var(--radius); padding: 24px 16px; }
+.k-section .empty-state .art { width: 104px; height: 104px; }
 
-/* Événements illustrés */
-.k-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.k-event { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 7px; color: var(--ink); padding: 8px 14px; box-shadow: 0 2px 0 var(--line); }
-.k-event-label { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 700; font-size: 15px; }
-.k-event .joker { color: var(--gold-ink); }
-.k-event .plus, .k-event .minus, .k-event .joker { font-weight: 800; font-size: 17px; white-space: nowrap; }
-.k-event.undone { opacity: .45; text-decoration: line-through; }
-.k-last { color: var(--muted); font-size: 15px; }
-.k-logout { align-self: center; margin-top: 8px; }
-.k-section .empty-state { background: var(--grain), var(--card); color: var(--ink); border-radius: 8px; padding: 20px 14px; }
-.k-section .empty-state .art { width: 96px; height: 96px; }
+/* Cagnotte de la famille (projet commun) */
+.k-pot { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--panel); border-radius: 32px; padding: 18px 22px; box-shadow: var(--rim); }
+.k-pot.full { background: var(--mint-soft); }
+.k-pot-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.k-pot .bar { height: 16px; margin: 3px 0; }
+.k-pot .bar > span { background: var(--mint); }
+.k-pot-mine { font-size: 15px; font-weight: 700; color: var(--mint-text); }
+.k-pot-team { font-size: 14px; color: var(--muted); }
+.k-gifts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.k-gifts .btn { min-width: 60px; }
 
-/* Onglets : gros boutons tactiles */
-.k-tabbar button { min-width: 62px; min-height: 56px; }
-
-/* Modale d'achat */
-.k-buy-pic { display: grid; place-items: center; padding: 6px; border-radius: 8px; border: 2px solid var(--bronze); background: var(--violet-soft); }
-.k-buy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; }
+/* Fenêtres : achat, progression */
+.k-buy-pic { display: grid; place-items: center; padding: 16px; border-radius: 26px; background: var(--soft); }
+.k-buy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; }
 .k-buy-full span:last-child { text-decoration: line-through; color: var(--muted); }
 .k-buy-gift { color: var(--mint-text); }
-.k-limit { font-size: 13px; font-weight: 800; color: var(--violet-dark); background: var(--violet-soft); border-radius: 999px; padding: 2px 10px; }
-.k-wish.locked { opacity: .72; }
-.k-wish.locked .art, .k-wish.locked .k-photo { filter: grayscale(.6); }
-.k-boost { font-size: 13px; font-weight: 800; color: var(--mint-text); background: var(--mint-soft); border-radius: 999px; padding: 2px 10px; }
-.k-tip { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 700; }
-.k-tip .art { flex: none; }
-.modal .mascot .bubble { font-size: 15px; }
+.k-prog-level { display: flex; align-items: center; gap: 16px; }
+.k-prog-num { flex: none; width: 80px; height: 80px; border-radius: 28px; display: grid; place-items: center; background: var(--sun); color: var(--night); font-family: var(--font-title); font-size: 32px; font-weight: 800; }
+.k-prog-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.k-prog-name { font-family: var(--font-title); font-size: 21px; font-weight: 700; }
+.k-prog-title { display: flex; align-items: baseline; gap: 10px; }
+.k-badges { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.k-badge { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 14px 6px; border-radius: 20px; background: var(--soft); }
+.k-badge .art { filter: grayscale(1); opacity: .5; }
+.k-badge.earned { background: var(--sun-soft); }
+.k-badge.earned .art { filter: none; opacity: 1; }
+.k-badge-title { font-weight: 700; font-size: 14px; line-height: 1.2; }
+.k-badge-how { font-size: 13px; color: var(--muted); line-height: 1.25; }
+.k-badge.earned .k-badge-how { color: var(--sun-ink); }
 
 @media (max-width: 480px) {
   .k-level .bar { display: none; }
+  .k-level { max-width: 100%; }
+  .k-level-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .k-goal-pic { width: 92px; }
+  .k-goal-pic .art, .k-goal-pic .k-photo { width: 88px; height: 88px; }
+  .k-week-top h2 { font-size: 29px; }
+  .k-week .t-trail { margin-top: -66px; }
 }
 @media (min-width: 600px) {
   .k-wishes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .k-missions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .k-hello h1 { font-size: 34px; }
-  .k-ring { width: 150px; height: 150px; }
-  .k-ring-in { width: 120px; height: 120px; }
-  .k-ring .big-number { font-size: 52px; }
+  .k-missions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .k-hello h1 { font-size: 29px; }
 }
-
-/* Tablette paysage : semaine en haut, envies et journal côte à côte */
+/* Tablette paysage : le sentier à gauche, l'objectif et les missions à droite. */
 @media (min-width: 900px) {
-  .k-home { display: grid; grid-template-columns: 1.4fr 1fr; align-items: start; gap: 22px; }
-  .k-home > .k-week, .k-home > .k-goal, .k-home > .k-streak, .k-home > .k-jokers, .k-home > .k-missions-box, .k-home > .k-pot { grid-column: 1 / -1; }
-  .k-missions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .k-home { display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; gap: 20px 32px; }
+  .k-home > .k-week { grid-column: 1; grid-row: 1 / span 4; }
+  .k-home > .k-goal, .k-home > .k-missions-box, .k-home > .k-jokers, .k-home > .k-streak { grid-column: 2; }
+  .k-home > .k-pot { grid-column: 1 / -1; }
+  .k-missions-box .k-missions { grid-template-columns: 1fr; }
   .k-home .k-wishes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
   .k-shop .k-wishes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-/* Accueil (Welcome) : Pépite en grand, marque, deux grandes cartes. Préfixe .w- */
-.w-page { max-width: 760px; display: flex; flex-direction: column; gap: 22px; }
-.w-hero { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 20px 8px 4px; color: var(--on-slate); }
-.w-brand, .w-pitch { text-shadow: 0 2px 0 #1E130B, 0 0 18px rgba(10, 13, 18, .95), 0 0 6px rgba(10, 13, 18, .9); }
-.w-hero .w-pitch { color: var(--on-slate); font-weight: 700; }
-.w-brand { font-size: 46px; }
-.w-pitch { max-width: 40ch; font-size: 17px; }
-.w-choice { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.w-card {
-  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; cursor: pointer;
-  color: var(--ink); padding: 14px 10px; min-height: 230px; transition: transform .15s, box-shadow .15s;
-}
-.w-card:hover { transform: translateY(-5px); box-shadow: 0 22px 34px -10px rgba(8, 10, 14, .75); }
+/* Accueil : le titre dans le ciel, les animaux autour. Préfixe .w- */
+.w-page { min-height: 100vh; min-height: 100dvh; max-width: 900px; padding-bottom: 32px; display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+.w-hero { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.w-brand { font-size: clamp(46px, 12vw, 92px); font-weight: 800; line-height: .95; }
+.w-hero .w-pitch { color: var(--ink); max-width: 38ch; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.w-choice { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.w-card { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; align-items: center; text-align: left; cursor: pointer; color: var(--ink); padding: 18px 20px; border-radius: 32px; transition: transform .25s var(--spring); }
+.w-card.w-kid { background: var(--gold); box-shadow: 0 7px 0 #DE9500; }
+.w-card.w-kid .muted { color: var(--ink); }
+.w-card .art { grid-row: 1 / span 2; width: 84px; height: 84px; transition: transform .35s var(--spring); }
+@media (hover: hover) { .w-card:hover { transform: translateY(-4px); } .w-card:hover .art { transform: scale(1.1) rotate(-5deg); } }
 .w-card:active { transform: scale(.98); }
-.w-card-title { font-family: var(--font-title); font-size: 26px; font-weight: 700; line-height: 1.1; }
-.w-form { display: flex; flex-direction: column; gap: 14px; max-width: 460px; width: 100%; margin: 0 auto; }
+.w-card-title { align-self: end; font-family: var(--font-title); font-size: 27px; font-weight: 700; line-height: 1.1; }
+.w-card .muted { align-self: start; font-size: 15px; line-height: 1.3; }
+.w-form { display: flex; flex-direction: column; gap: 16px; max-width: 460px; width: 100%; margin: 0 auto; padding: 24px; border-radius: 32px; }
 .w-form-head { display: flex; align-items: center; gap: 12px; }
-.w-error { padding: 10px; }
-@media (min-width: 600px) {
-  .w-brand { font-size: 64px; }
-  .w-card { min-height: 280px; }
+.w-form-head h2 { font-size: 28px; }
+.w-error { padding: 10px 16px; }
+.code-input { font-family: var(--font-text); font-size: 38px; letter-spacing: 12px; text-align: center; font-weight: 800; min-height: 76px; }
+.w-float { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.w-item { position: absolute; animation: float 5s ease-in-out infinite; }
+.w-item:nth-child(even) { animation-duration: 6.5s; animation-delay: -2s; }
+@media (max-width: 899px) { .w-float { display: none; } }
+@media (min-width: 700px) {
+  .w-card { display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 6px; padding: 26px 20px 30px; }
+  .w-card .art { width: 128px; height: 128px; }
+  .w-card-title, .w-card .muted { align-self: center; }
 }
-
-/* Cagnotte de la famille (projet commun) */
-.k-pot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--grain), var(--card); border: 3px solid #1E130B; border-radius: 10px; padding: 14px 18px; box-shadow: inset 0 0 0 3px var(--mint), var(--shadow); }
-.k-pot.full { background: var(--mint-soft); }
-.k-pot > .art { flex: none; }
-.k-pot-text { flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.k-pot .bar { height: 14px; }
-.k-pot .bar > span { background: var(--mint); }
-.k-pot-mine { font-size: 14px; font-weight: 800; color: var(--mint-text); }
-.k-pot-team { font-size: 13px; font-weight: 700; color: var(--muted); }
-.k-gifts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.k-gifts .btn { min-width: 56px; }
+@media (min-width: 900px) {
+  .k-week .t-trail { margin-top: -186px; }
+  .k-week-top h2 { max-width: 11ch; }
+}

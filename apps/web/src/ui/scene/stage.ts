@@ -1,4 +1,4 @@
-/** Dessine la vallée dans un canvas : 30 images par seconde au plus (60 dans le jeu), en pause quand l'écran est caché. */
+/** Dessine la vallée dans un canvas : 60 images par seconde au plus, en pause hors de l'écran « Aventure » ou quand l'appli est cachée. */
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three";
 import { setHud } from "./game";
 import { enough, firstQuality, nextQuality, type Quality } from "./quality";
@@ -9,7 +9,7 @@ import { buildWorld, type View } from "./world";
 export type Painter = Pick<WebGLRenderer, "render" | "setPixelRatio" | "setSize" | "dispose" | "shadowMap">;
 export interface StageOptions { hour: number; still: boolean; paint?: (canvas: HTMLCanvasElement) => Painter }
 
-const FRAME_MS = 1000 / 30, GAME_FRAME_MS = 1000 / 60;
+const FRAME_MS = 1000 / 60;
 
 export function webgl(canvas: HTMLCanvasElement): Painter {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
@@ -47,7 +47,7 @@ export function startStage(canvas: HTMLCanvasElement, { hour, still, paint = web
     if (warm > 0) { warm--; return; }
     spent += ms;
     if (!enough(++frames, spent)) return;
-    const next = nextQuality(quality, spent / frames, sceneState().place === "world");
+    const next = nextQuality(quality, spent / frames, true);
     frames = spent = 0;
     if (next === quality) return;
     quality = next;
@@ -68,13 +68,16 @@ export function startStage(canvas: HTMLCanvasElement, { hour, still, paint = web
   const tick = (now: number): void => {
     raf = requestAnimationFrame(tick);
     const { place } = sceneState();
-    if (now - last < (place === "world" ? GAME_FRAME_MS : FRAME_MS) - 2) return;
+    if (now - last < FRAME_MS - 2) return;
     // Écart plafonné : un retour d'arrière-plan ou un chargement ne compte pas comme une lenteur.
     const real = Math.min(1500, now - last), gap = Math.min(100, real);
     last = now;
     if (place !== where) { where = place; warm = 2; frames = spent = 0; }
-    if (place === "world" && slow()) setHud({ status: "failed" });
-    if (slow() || (place !== "world" && (quality.frozen || place === "hero"))) return drawStill();
+    if (place !== "world") return;
+    if (slow()) {
+      setHud({ status: "failed" });
+      return drawStill();
+    }
     drawn = "";
     world.update(gap / 1000, sceneState(), viewNow());
     painter.render(world.scene, world.camera);

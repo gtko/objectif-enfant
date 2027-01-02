@@ -95,6 +95,9 @@ export function artLabel(value: string | null | undefined): string {
   return value;
 }
 
+/** La couleur d'un enfant en variable CSS : son galet sur le sentier et sa colline. */
+export const kidTint = (hex: string): Record<string, string> => ({ "--kid": hex });
+
 /** Fond pastel tiré d'une couleur #rrggbb (mélange avec du blanc). */
 export function pastel(hex: string, whiteRatio = 0.82): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());

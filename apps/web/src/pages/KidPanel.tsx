@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../data/api";
 import type { Behavior, Child, PointEvent } from "../data/types";
-import { artLabel, artValue, pastel } from "../ui/art";
-import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal, Ring } from "../ui/components";
+import { artLabel, artValue, kidTint } from "../ui/art";
+import { Art, Avatar, buzz, Coin, ColorPicker, EmojiPicker, Modal } from "../ui/components";
+import { KidHill } from "../ui/Trail";
 import { capitalize, countdown, plural, pointsValue, rhythmWords } from "../ui/format";
 import { jokerPill, ruleCost, tapText } from "../ui/positive";
 import { earnedKeys, levelLabel } from "../ui/progress";
@@ -95,20 +96,17 @@ function KidHero({ ctx, child }: { ctx: ParentCtx; child: Child }) {
   const week = child.week;
   const words = rhythmWords(ctx.data.family);
   return (
-    <div className="card p-kid-hero" style={{ background: pastel(child.color, 0.9) }}>
-      <Avatar child={child} size={88} />
-      <div className="p-kid-id" style={{ flex: 1 }}>
+    <div className="p-kid-hero" style={kidTint(child.color)}>
+      <KidHill child={child} score={week && !week.paused ? { value: week.score, max: week.max } : null}>
         <h1>{child.name}</h1>
+        {week && !week.paused && <span className="p-score big" aria-hidden="true">{week.score}<small> sur {week.max}</small><em>{words.now}</em></span>}
+      </KidHill>
+      <div className="p-kid-id">
         <Coin value={`Cagnotte : ${child.wallet} pts ≈ ${pointsValue(child.wallet, ctx.data.family)}`} />
         <span className="pill p-level">{levelLabel(child.progress)} · {plural(earnedKeys(child.progress).length, "badge")}</span>
         <JokerPill week={week} />
         {week && <span className="muted small">{week.paused ? `${capitalize(words.period)} en pause` : `Bilan de la ${words.period} dans ${countdown(week.endAt)}`}</span>}
       </div>
-      {week && !week.paused && (
-        <div className="p-ring" role="img" aria-label={`${week.score} sur ${week.max}`}>
-          <Ring value={week.score} max={week.max} size={120} color={child.color} label={words.now} />
-        </div>
-      )}
     </div>
   );
 }

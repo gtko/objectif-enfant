@@ -1,0 +1,54 @@
+/* Le paysage et le sentier, communs à toute l'application. */
+.scenery { position: absolute; top: 0; left: 0; right: 0; height: 440px; z-index: -2; overflow: hidden; background: linear-gradient(#6BCFF0, #C6F0F3 62%); }
+.t-hills { position: absolute; left: 0; bottom: 0; width: 100%; height: 62%; }
+.t-sun { position: absolute; left: 71%; top: 26px; width: 92px; height: 92px; border-radius: 50%; background: #FFD23F; box-shadow: 0 0 0 24px rgba(255, 229, 138, .5); }
+.t-cloud { position: absolute; fill: #fff; width: 110px; }
+.t-cloud.a { left: 80%; top: 132px; width: 84px; }
+.t-cloud.b { right: 4%; top: 40px; width: 140px; opacity: .9; }
+.t-cloud.c { left: 3%; top: 150px; opacity: .65; }
+.t-shade { fill: #000; opacity: .13; }
+.t-wood { position: absolute; width: 230px; bottom: 21%; }
+.t-wood.left { left: 1%; }
+.t-wood.right { right: 1%; }
+/* L'accueil et l'écran « Moi » ont droit au grand paysage. */
+body:has(.w-page) .scenery { position: fixed; height: auto; bottom: 0; }
+body:has(.w-page) .t-hills { height: 48%; bottom: -8%; }
+body:has(.w-page) .t-wood { bottom: 4%; width: 300px; }
+body:has(.k-home) .scenery { height: 900px; }
+body:has(.k-home) .t-hills { height: 76%; }
+body:has(.k-home) .t-wood { display: none; }
+
+.t-trail { display: block; width: 100%; height: auto; overflow: visible; }
+.t-path { fill: none; stroke: #FFE0A3; stroke-width: 58; stroke-linecap: round; }
+.t-path.edge { stroke: #C98B45; stroke-width: 60; }
+.t-path.dots { stroke: #F1C06C; stroke-width: 5; stroke-dasharray: 2 22; }
+.t-stone .edge { fill: #A9B9C0; }
+.t-stone .top { fill: #EEF5F6; }
+.t-stone.on .edge { fill: #DE9500; }
+.t-stone.on .top { fill: #FFD23F; }
+.t-stone path { fill: #fff; stroke: #fff; stroke-width: 3; stroke-linejoin: round; }
+.t-kid { transition: transform .9s cubic-bezier(.3, 1.1, .4, 1); }
+.t-kid .edge { fill: color-mix(in srgb, var(--kid), #000 28%); }
+.t-kid .top { fill: var(--kid); }
+.t-photo { clip-path: inset(0 round 50%); }
+
+.t-pips { display: flex; gap: 5px; }
+.t-pips i { flex: 1 1 0; max-width: 24px; height: 16px; border-radius: 50%; background: #E2F6E6; box-shadow: 0 4px 0 #22804A; }
+.t-pips i.on { background: #FFD23F; box-shadow: 0 4px 0 #C98500; }
+
+.t-hill { position: relative; overflow: hidden; background: color-mix(in srgb, var(--kid) 28%, #fff); padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.t-hill > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.t-hill > div { position: relative; }
+.t-hill-row { display: flex; align-items: flex-start; gap: 14px; }
+.t-hill .avatar { background: none !important; overflow: visible; }
+.t-hill .avatar img.art { width: 100%; height: 100%; }
+.t-hill .avatar img:not(.art) { border-radius: 50%; border: 4px solid #fff; }
+.t-hill-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.t-hill .t-pips { justify-content: space-between; }
+@media (max-width: 899px) {
+  .t-sun { width: 60px; height: 60px; left: auto; right: 24%; box-shadow: 0 0 0 15px rgba(255, 229, 138, .5); }
+  .t-cloud { width: 76px; }
+  .t-cloud.a, .t-cloud.c, body:not(:has(.w-page)) .t-wood { display: none; }
+  .t-cloud.b { width: 90px; }
+  .t-wood { width: 130px; }
+}

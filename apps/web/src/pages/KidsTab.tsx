@@ -2,9 +2,10 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { dayClosed, pointsPerWeek } from "@objectif-enfant/core";
 import { api, assetUrl, type SettledChild } from "../data/api";
 import type { Child, PointEvent, Reward } from "../data/types";
-import { artValue } from "../ui/art";
-import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyState, Modal, Ring } from "../ui/components";
+import { artValue, kidTint } from "../ui/art";
+import { Art, Avatar, buzz, celebrate, Coin, ColorPicker, EmojiPicker, EmptyState, Modal } from "../ui/components";
 import { claimsPillText } from "../ui/auto";
+import { KidHill } from "../ui/Trail";
 import { countdown, plural, pointsValue, priceOf, rhythmWords } from "../ui/format";
 import { deltaLabel, deltaTone, methodWords, tapText } from "../ui/positive";
 import { BonusPoints, cappedText } from "./BonusPoints";
@@ -37,7 +38,7 @@ export function KidsTab({ ctx, parentName = "", onShop }: KidsTabProps) {
   }
 
   return (
-    <div className="stack" style={{ gap: 24 }}>
+    <div className="p-dashboard">
       <DashHero ctx={ctx} parentName={parentName} />
       <div className="p-dash">
         <section className="p-kids" aria-label="Enfants">
@@ -53,7 +54,7 @@ export function KidsTab({ ctx, parentName = "", onShop }: KidsTabProps) {
   );
 }
 
-/** Bandeau sombre : Pépite, compte à rebours du bilan et totaux de la famille. */
+/** Devant le paysage : Pépite et ses pièces, compte à rebours du bilan et totaux de la famille. */
 function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
   const weeks = ctx.data.children.flatMap((c) => (c.week ? [c.week] : []));
   const endAt = weeks.length > 0 ? Math.min(...weeks.map((w) => w.endAt)) : null;
@@ -70,7 +71,7 @@ function DashHero({ ctx, parentName }: { ctx: ParentCtx; parentName: string }) {
   const title = validated ? "Journée validée, à demain !" : `Bilan de la ${words.period} dans ${countdown(endAt ?? 0)}`;
   return (
     <section className="p-hero">
-      <Art value={artValue("mascot-coins")} size={132} className="p-hero-mascot mascot-img" />
+      <div className="p-hero-mascot"><Art value={artValue("mascot-coins")} size={200} className="mascot-img" /></div>
       <div className="p-hero-text">
         <span className="p-eyebrow">Bonjour {parentName}</span>
         <h1>{endAt === null ? `Votre ${words.period} commence` : title}</h1>
@@ -110,7 +111,7 @@ function ValidateDay({ ctx }: { ctx: ParentCtx }) {
       setBusy(false);
     }
   };
-  return <button className="btn gold p-validate" disabled={busy} onClick={() => void validate()}>Valider la journée</button>;
+  return <button className="btn p-validate" disabled={busy} onClick={() => void validate()}>Valider la journée</button>;
 }
 
 /** Dernière action non annulée d'un enfant, rechargée quand sa cagnotte ou son score bouge. */
@@ -140,21 +141,16 @@ function KidCard({ child, ctx, onOpen }: { child: Child; ctx: ParentCtx; onOpen:
     if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onOpen(); }
   };
   return (
-    <article className="card clickable p-kid" tabIndex={0} aria-label={`Fiche de ${child.name}`} onClick={onOpen} onKeyDown={onKey}>
-      <div className="p-kid-top">
-        <Avatar child={child} size={72} />
-        <div className="p-kid-id">
-          <h2>{child.name}</h2>
-          <Coin value={`${child.wallet} pts · ${pointsValue(child.wallet, ctx.data.family)}`} />
-        </div>
-        {week && !week.paused && (
-          <div className="p-ring" role="img" aria-label={`${week.score} sur ${week.max}`}>
-            <Ring value={week.score} max={week.max} size={80} color={child.color} />
-          </div>
-        )}
+    <article className="card clickable p-kid" tabIndex={0} style={kidTint(child.color)} aria-label={`Fiche de ${child.name}`} onClick={onOpen} onKeyDown={onKey}>
+      <KidHill child={child} score={week && !week.paused ? { value: week.score, max: week.max } : null}>
+        <h2>{child.name}</h2>
+        {week && !week.paused && <span className="p-score" aria-hidden="true">{week.score}<small> sur {week.max} points</small></span>}
+      </KidHill>
+      <div className="p-kid-row">
+        <Coin value={`${child.wallet} pts · ${pointsValue(child.wallet, ctx.data.family)}`} />
+        <JokerPill week={week} />
       </div>
       <LastAction event={last} jokers={ctx.data.family.jokers} />
-      <JokerPill week={week} />
       <ClaimsPill count={claimsOf(ctx.data.claims, child.id).length} auto={ctx.data.family.autoClaims} />
       {!isPaused(child) && <QuickActions ctx={ctx} child={child} />}
       <PresenceToggle ctx={ctx} child={child} />

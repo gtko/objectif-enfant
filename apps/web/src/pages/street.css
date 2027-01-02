@@ -1,3 +1,29 @@
+/* Le royaume garde ses polices et ses plaques d'émail : elles font partie du monde du jeu, pas de l'application. */
+@import "@fontsource/almendra/latin-400.css";
+@import "@fontsource/almendra/latin-700.css";
+@import "@fontsource/alegreya-sans/latin-500.css";
+@import "@fontsource/alegreya-sans/latin-700.css";
+@import "@fontsource/alegreya-sans/latin-800.css";
+/* Les chiffres d'Almendra sont elzéviriens (le 1 ressemble à un I) : ceux des titres viennent d'Alegreya Sans. */
+@font-face {
+  font-family: "Chiffres";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../../node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+0030-0039, U+002B, U+2212, U+0025;
+}
+.st-page, .st-failed, .h-kingdom {
+  --font-title: "Chiffres", "Almendra", "Alegreya Sans", Georgia, serif;
+  --font-text: "Alegreya Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: var(--font-text); font-size: 18px; line-height: 1.35;
+}
+.st-page .btn, .h-kingdom .btn {
+  --face: #2F5D9B; --on: #fff; --deep: #1D3E6E; --rim: #F0C767;
+  border: 2px solid #1E130B; border-radius: 9px; min-height: 48px; padding: 10px 20px; font: 800 18px/1.35 var(--font-text);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, .14)), var(--face); box-shadow: inset 0 0 0 2px var(--rim), 0 4px 0 var(--deep), 0 8px 12px -4px rgba(8, 10, 14, .5);
+}
+.st-page .btn:active, .h-kingdom .btn:active { transform: translateY(3px); box-shadow: inset 0 0 0 2px var(--rim), 0 1px 0 var(--deep); }
+.st-page .btn.gold, .h-kingdom .btn.gold { --face: #E5A92E; --on: #2B1C12; --deep: #97630F; --rim: #FFE6A3; }
 /* Rue témoin : le monde occupe tout l'écran, les commandes flottent dessus. */
 .st-page { position: fixed; inset: 0; overflow: hidden; background: #2b2233; overscroll-behavior: none; user-select: none; }
 .st-page canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

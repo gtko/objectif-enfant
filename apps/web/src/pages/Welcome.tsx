@@ -53,6 +53,7 @@ export function Welcome({ onLogged }: { onLogged: () => void }) {
 
   return (
     <div className="page w-page">
+      <Floaters />
       <div className="w-hero">
         <Mascot pose="wave" size={mode === "choose" ? 168 : 112} />
         <h1 className="brand w-brand">Objectif<span> Enfant</span></h1>
@@ -76,6 +77,22 @@ export function Welcome({ onLogged }: { onLogged: () => void }) {
           </div>
         </form>
       )}
+    </div>
+  );
+}
+
+/** Animaux autour du titre sur grand écran : clé, position en % et taille. Décoratifs. */
+const FLOATERS: ReadonlyArray<readonly [string, number, number, number]> = [
+  ["av-fox", 6, 8, 150], ["av-octopus", 11, 41, 112], ["av-robot", 2.5, 63, 136],
+  ["av-dino", 82, 9, 146], ["av-unicorn", 80, 42, 116], ["av-penguin", 85, 69, 140],
+];
+
+function Floaters() {
+  return (
+    <div className="w-float" aria-hidden="true">
+      {FLOATERS.map(([key, left, top, size]) => (
+        <span key={key} className="w-item" style={{ left: `${left}%`, top: `${top}%`, width: size }}><Art value={artValue(key)} size={size} /></span>
+      ))}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Backdrop } from "../src/ui/scene/Backdrop";
 import { hudNow } from "../src/ui/scene/game";
@@ -21,28 +21,31 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => { frame = f; return 1; });
   vi.stubGlobal("cancelAnimationFrame", () => { frame = null; });
-  setScene({ place: "kid", power: 0.5 });
+  setScene({ place: "world", power: 0.5 });
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const start = (still: boolean) => startStage(document.createElement("canvas"), { hour: 12, still, paint: () => engine as unknown as Painter });
 
 describe("startStage", () => {
-  it("dessine au plus 30 images par seconde", () => {
+  it("dessine au plus 60 images par seconde", () => {
     const stop = start(false);
-    step(40);
-    step(10);
+    step(20);
+    step(5);
     expect(engine.render).toHaveBeenCalledTimes(1);
-    step(30);
+    step(15);
     expect(engine.render).toHaveBeenCalledTimes(2);
     stop();
     expect(engine.dispose).toHaveBeenCalledOnce();
     expect(frame).toBeNull();
   });
-  it("se met en pause quand l'écran du héros a sa propre scène, ou que l'appli est cachée", () => {
+  it("se met en pause hors de l'écran « Aventure », ou quand l'appli est cachée", () => {
     const stop = start(false);
     setScene({ place: "hero" });
     step(40, 3);
+    expect(engine.render).not.toHaveBeenCalled();
+    setScene({ place: "world" });
+    step(40);
     expect(engine.render).toHaveBeenCalledTimes(1);
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     document.dispatchEvent(new Event("visibilitychange"));
@@ -53,27 +56,26 @@ describe("startStage", () => {
   it("baisse la définition sur un appareil lent, puis fige l'image", () => {
     const stop = start(false);
     engine.setPixelRatio.mockClear();
-    step(90, SAMPLE * 4);
-    expect(engine.setPixelRatio.mock.calls.length).toBeGreaterThan(1);
+    step(200, SAMPLE * 4);
+    expect(engine.setPixelRatio).toHaveBeenCalled();
     engine.render.mockClear();
-    step(90, 10);
+    step(200, 10);
     expect(engine.render.mock.calls.length).toBeLessThanOrEqual(1);
     stop();
   });
-  it("mouvements réduits : une image par lieu, redessinée si la taille change ou si le contexte revient", () => {
+  it("appareil trop lent : redessine l'image figée si la taille change ou si le contexte revient", () => {
     const canvas = document.createElement("canvas");
-    const stop = startStage(canvas, { hour: 22, still: true, paint: () => engine as unknown as Painter });
+    const stop = startStage(canvas, { hour: 22, still: false, paint: () => engine as unknown as Painter });
+    step(1000, 8);
+    engine.render.mockClear();
     step(40, 5);
-    expect(engine.render).toHaveBeenCalledTimes(1);
-    setScene({ place: "shop" });
-    step(40, 5);
-    expect(engine.render).toHaveBeenCalledTimes(2);
+    expect(engine.render).not.toHaveBeenCalled();
     window.dispatchEvent(new Event("resize"));
     step(40, 5);
-    expect(engine.render).toHaveBeenCalledTimes(3);
+    expect(engine.render).toHaveBeenCalledTimes(1);
     canvas.dispatchEvent(new Event("webglcontextrestored"));
     step(40, 5);
-    expect(engine.render).toHaveBeenCalledTimes(4);
+    expect(engine.render).toHaveBeenCalledTimes(2);
     stop();
   });
   it("arrête le jeu sur un appareil incapable de le suivre, et le dit à l'écran", () => {
@@ -93,6 +95,18 @@ describe("startStage", () => {
 });
 
 describe("Backdrop", () => {
+  it("ne charge rien avant la première visite de l'écran « Aventure », puis se cache en le quittant", async () => {
+    setScene({ place: "parent" });
+    const { container } = render(<Backdrop />);
+    const scene = container.querySelector(".scene") as HTMLElement;
+    await new Promise((r) => setTimeout(r, 20));
+    expect([engine.setSize.mock.calls.length, scene.className]).toEqual([0, "scene"]);
+    act(() => setScene({ place: "world" }));
+    expect(scene.className).toBe("scene shown");
+    await waitFor(() => expect(container.querySelector("canvas")?.className).toBe("on"));
+    act(() => setScene({ place: "shop" }));
+    expect([scene.className, engine.dispose.mock.calls.length]).toEqual(["scene", 0]);
+  });
   it("montre le décor une fois chargé, caché des lecteurs d'écran, et l'arrête en partant", async () => {
     const { container, unmount } = render(<Backdrop />);
     expect(container.querySelector(".scene")?.getAttribute("aria-hidden")).toBe("true");
